@@ -42,8 +42,8 @@ z=zones((await S()).st)[0];if(z.tg.length!==3)fail('three things should be linke
 if(!/1 dynamite, 1 fire, 1 door/.test(await p.textContent('#zlinked')))fail('linked summary: '+await p.textContent('#zlinked'));
 if(await p.isHidden('#zdrrow'))fail('door action should show once a door is linked');
 // mark the squares it reveals: columns 8-10, rows 3-6 of the room; a second box, then a click on it removes it
-if(await p.inputValue('#zrv')!=='2')fail('new zones should reveal an area the DM marks');
-await p.click('#zmark');if(!(await p.isHidden('#zname')))fail('marking should shrink the editor');
+if(await p.inputValue('#zrv')!=='0')fail('new zones should reveal nothing by default');
+await p.selectOption('#zrv','2');   // picking "An area I mark" starts markingif(!(await p.isHidden('#zname')))fail('marking should shrink the editor');
 await dragMap([8*16+8,3*16+8],[10*16+8,6*16+8],6);
 await dragMap([12*16+8,8*16+8],[12*16+8,9*16+8],4);
 z=zones((await S()).st)[0];if(JSON.stringify(z.ra)!=='[[8,3,10,6],[12,8,12,9]]')fail('two areas should be marked: '+JSON.stringify(z.ra));
