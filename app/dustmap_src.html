@@ -115,6 +115,7 @@ kbd{font-family:ui-monospace,monospace;font-size:11px;background:var(--bg);borde
 .seg.walkr{align-items:center}.seg.walkr button{min-width:30px;font-size:16px}.seg.walkr span{min-width:38px;text-align:center;font-size:12px;font-weight:600;color:var(--fg);font-variant-numeric:tabular-nums}.seg[hidden]{display:none}
 .seg.col{flex-direction:column;padding:2px}
 .seg.col button{height:22px;font-size:11px;padding:0 8px}
+.seg.col.sub{display:grid;grid-template-rows:repeat(3,22px);grid-auto-flow:column;gap:2px}.seg.col.sub[hidden]{display:none}
 .seg .dot{display:block;border-radius:50%;background:currentColor}
 .trnote{font-size:12px;color:var(--muted);padding:0 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .gbadge{position:absolute;bottom:2px;right:3px;font-size:10px;font-weight:600;color:var(--accent)}
@@ -1318,18 +1319,41 @@ const OBJCATS=[['decor','Decor','Decoration'],['light','Lights','Light sources']
 const LIGHTK=new Set(['torch','campfire','lantern','crystals']),INTERK=new Set(['sign','dynamite','landing','zone','plate']);
 const objCatOf=k=>k.startsWith('stamp:')?'decor':LIGHTK.has(k)?'light':INTERK.has(k)||(OBJ.find(o=>o.k===k)||{}).g==='Doors & stairs'?'interact':'decor';
 let objCat='decor',objAuto=null;   // objAuto: what was picked before a tab switch auto-picked that tab's first object, so a Ctrl-click mix starts from it
-function showObjCat(){const box=$('objs');box.querySelectorAll('[data-cat]').forEach(el=>el.hidden=el.dataset.cat!==objCat);OBJCATS.forEach(([c])=>{const b=$('oc-'+c);if(b)b.setAttribute('aria-pressed',String(c===objCat))})}
+// Decor is split again into subcategories, picked from a second column to the right of the Decor/Lights/Interact column.
+const DECORSUBS=[['town','Town','Buildings & town'],['outdoors','Outdoors','Rocks, cacti & trees'],['cave','Cave','Cave & mine'],
+  ['interior','Interior','Furniture, supplies & clutter'],['treasure','Treasure','Treasure & loot'],['grim','Grim','Blood, bones & graves'],['stamps','Stamps','Your stamps']];
+const DECORSUB={shack:'town',saloon:'town',hotel:'town',well:'town',wagon:'town',trough:'town',
+  boulder:'outdoors',rock:'outdoors',cactus:'outdoors',tree:'outdoors',
+  cart:'cave',timber:'cave',rubble:'cave',stalagmites:'cave',mushrooms:'cave',
+  barrels:'interior',crates:'interior',sacks:'interior',haybale:'interior',bedroll:'interior',table:'interior',banner:'interior',papers:'interior',scroll:'interior',books:'interior',potions:'interior',
+  chest:'treasure',gold:'treasure',key:'treasure',
+  blood:'grim',gore:'grim',bones:'grim',skulls:'grim',cobweb:'grim',coffin:'grim',grave:'grim'};
+const decorSubOf=k=>k.startsWith('stamp:')?'stamps':DECORSUB[k]||'interior';
+let objSub='town';
+// a decor swatch shows only under its subcategory; every swatch stays in the tray so a mix can still span them
+function showObjCat(){const box=$('objs');box.querySelectorAll('[data-cat]').forEach(el=>el.hidden=el.dataset.cat!==objCat||(el.dataset.dsub!==undefined&&el.dataset.dsub!==objSub));
+  OBJCATS.forEach(([c])=>{const b=$('oc-'+c);if(b)b.setAttribute('aria-pressed',String(c===objCat))});
+  const ss=$('osub');if(ss)ss.hidden=objCat!=='decor';DECORSUBS.forEach(([c])=>{const b=$('os-'+c);if(b)b.setAttribute('aria-pressed',String(c===objSub))})}
+// switching tab or subcategory picks its first object (unless mixing), remembering what was picked before for a Ctrl-click mix
+function objAutoPick(o){if(objMix||!o)return;const prev=objAuto&&objAuto[1]===objKind?objAuto[0]:objKind;objAuto=prev.startsWith('tok:')?null:[prev,o.k];objKind=o.k}
+function firstDecor(sub){if(sub==='stamps')return stamps.length?{k:'stamp:0'}:null;return OBJ.find(o=>objCatOf(o.k)==='decor'&&decorSubOf(o.k)===sub)}
 function buildObjs(){$('objs').replaceChildren();buildGridPick();const box=$('objs');
+  if(objSub==='stamps'&&!stamps.length)objSub='town';
   const seg=document.createElement('div');seg.className='seg col';seg.setAttribute('role','group');seg.setAttribute('aria-label','Object category');
   OBJCATS.forEach(([c,short,full])=>{const b=document.createElement('button');b.id='oc-'+c;b.textContent=short;b.dataset.tip=full;b.setAttribute('aria-pressed',String(c===objCat));
-    b.onclick=()=>{if(objCat===c)return;objCat=c;if(!objMix){const o=OBJ.find(o=>objCatOf(o.k)===c);if(o){const prev=objAuto&&objAuto[1]===objKind?objAuto[0]:objKind;objAuto=prev.startsWith('tok:')?null:[prev,o.k];objKind=o.k}}showObjCat();syncUI()};seg.append(b)});
-  box.append(seg,tsep());
-  OBJCATS.forEach(([c])=>{let g='',n=0;OBJ.forEach(o=>{if(objCatOf(o.k)!==c)return;if(o.g!==g){if(g){const t=tsep();t.dataset.cat=c;box.append(t)}g=o.g}n++;
-  const b=itemBtn('o-'+o.k,objSwatch(o.k),o.name,(o.sub||o.g)+'. Ctrl-click to mix.',n<=9?String(n):'',ev=>{const seed=objAuto&&objAuto[1]===objKind?objAuto[0]:objKind;objAuto=null;if((ev.ctrlKey||ev.metaKey)&&!objMix){objMix=true;mixKinds.clear();if(!seed.startsWith('stamp:'))mixKinds.add(seed);if(seed===o.k){objKind=o.k;syncUI();return}}if(objMix&&!objKind.startsWith('stamp:')){if(mixKinds.has(o.k))mixKinds.delete(o.k);else mixKinds.add(o.k)}objKind=o.k;syncUI()});
-  b.dataset.cat=c;box.append(b)})});
-  if(stamps.length){const t=tsep();t.dataset.cat='decor';box.append(t);
-    stamps.forEach((sp,i)=>{const b=itemBtn('o-stamp:'+i,stampCanvas(sp),sp.name,'Your stamp · '+sp.items.length+' objects','',()=>{objKind='stamp:'+i;objMix=false;stampRot=0;syncUI()});
-      const x=document.createElement('span');x.className='del';x.textContent='×';x.setAttribute('aria-label','Delete this stamp');x.onclick=e=>{e.stopPropagation();stamps.splice(i,1);saveStamps();if(objKind==='stamp:'+i)objKind='crates';buildObjs();syncUI()};b.append(x);b.dataset.cat='decor';box.append(b)})}showObjCat()}
+    b.onclick=()=>{if(objCat===c)return;objCat=c;objAutoPick(c==='decor'?firstDecor(objSub):OBJ.find(o=>objCatOf(o.k)===c));showObjCat();syncUI()};seg.append(b)});
+  const sub=document.createElement('div');sub.className='seg col sub';sub.id='osub';sub.setAttribute('role','group');sub.setAttribute('aria-label','Decor kind');
+  DECORSUBS.forEach(([c,short,full])=>{if(c==='stamps'&&!stamps.length)return;const b=document.createElement('button');b.id='os-'+c;b.textContent=short;b.dataset.tip=full;b.setAttribute('aria-pressed',String(c===objSub));
+    b.onclick=()=>{if(objSub===c)return;objSub=c;objAutoPick(firstDecor(c));showObjCat();syncUI()};sub.append(b)});
+  box.append(seg,sub,tsep());
+  const swatch=(o,n,c)=>{const b=itemBtn('o-'+o.k,objSwatch(o.k),o.name,(o.sub||o.g)+'. Ctrl-click to mix.',n<=9?String(n):'',ev=>{const seed=objAuto&&objAuto[1]===objKind?objAuto[0]:objKind;objAuto=null;if((ev.ctrlKey||ev.metaKey)&&!objMix){objMix=true;mixKinds.clear();if(!seed.startsWith('stamp:'))mixKinds.add(seed);if(seed===o.k){objKind=o.k;syncUI();return}}if(objMix&&!objKind.startsWith('stamp:')){if(mixKinds.has(o.k))mixKinds.delete(o.k);else mixKinds.add(o.k)}objKind=o.k;syncUI()});
+    b.dataset.cat=c;return b};
+  // decor: one run per subcategory, numbered 1-9 within it
+  DECORSUBS.forEach(([d])=>{let n=0;OBJ.forEach(o=>{if(objCatOf(o.k)!=='decor'||decorSubOf(o.k)!==d)return;const b=swatch(o,++n,'decor');b.dataset.dsub=d;box.append(b)})});
+  ['light','interact'].forEach(c=>{let g='',n=0;OBJ.forEach(o=>{if(objCatOf(o.k)!==c)return;if(o.g!==g){if(g){const t=tsep();t.dataset.cat=c;box.append(t)}g=o.g}box.append(swatch(o,++n,c))})});
+  stamps.forEach((sp,i)=>{const b=itemBtn('o-stamp:'+i,stampCanvas(sp),sp.name,'Your stamp · '+sp.items.length+' objects',i<9?String(i+1):'',()=>{objKind='stamp:'+i;objMix=false;stampRot=0;syncUI()});
+    const x=document.createElement('span');x.className='del';x.textContent='×';x.setAttribute('aria-label','Delete this stamp');x.onclick=e=>{e.stopPropagation();stamps.splice(i,1);saveStamps();if(objKind==='stamp:'+i)objKind='crates';buildObjs();syncUI()};b.append(x);b.dataset.cat='decor';b.dataset.dsub='stamps';box.append(b)});
+  showObjCat()}
 function tokSwatch(s){const c=document.createElement('canvas');c.width=c.height=32;const im=sheets[s],g=c.getContext('2d');
   const go=()=>{g.clearRect(0,0,32,32);g.drawImage(im,0,0,32,32,0,0,32,32)};if(im.complete&&im.naturalWidth)go();else im.addEventListener('load',go,{once:true});return c}
 // Tokens tray: Party / Town / Enemies, one swatch per character. Clicking a character with colour variants opens its colours
@@ -2077,7 +2101,7 @@ function syncUI(){if(roomCtx)return;
   TERR.forEach((t,i)=>{const b=$('p-g'+i);if(b)b.setAttribute('aria-pressed',String(paint.layer==='ground'&&paint.t===i))});
   {const ho=hSel(),sty=ho&&ho.h>0?ho.s:ho&&ho.h<0?-1:hillStyle;HSTYLE.forEach((e,i)=>{const b=$('p-hs'+i);if(b)b.setAttribute('aria-pressed',String(sty===e.s))});
    const lv=$('hlevel');if(lv){lv.hidden=$('hl-sep').hidden=!ho;if(ho){$('hl-v').textContent=ho.h>0?'+'+ho.h:ho.h<0?'−'+-ho.h:'Flat';$('hl-v').title=elevName(ho.h,ho.s);$('hl-dn').disabled=ho.h<=HMIN;$('hl-up').disabled=ho.h>=HMAX}}}
-  {if(!objMix&&!objKind.startsWith('tok:')&&objCatOf(objKind)!==objCat){objCat=objCatOf(objKind);showObjCat()}const mix=objMix&&!objKind.startsWith('stamp:');OBJ.forEach(o=>$('o-'+o.k).setAttribute('aria-pressed',String(mix?mixKinds.has(o.k):objKind===o.k)))}
+  {if(!objMix&&!objKind.startsWith('tok:')&&(objCatOf(objKind)!==objCat||objCat==='decor'&&decorSubOf(objKind)!==objSub)){objCat=objCatOf(objKind);if(objCat==='decor')objSub=decorSubOf(objKind);showObjCat()}const mix=objMix&&!objKind.startsWith('stamp:');OBJ.forEach(o=>$('o-'+o.k).setAttribute('aria-pressed',String(mix?mixKinds.has(o.k):objKind===o.k)))}
   TOKINFO.forEach((t,s)=>{const b=$('tk-'+s);if(b)b.setAttribute('aria-pressed',String(tokMix.size?tokMix.has(s):objKind==='tok:'+s))});
   $('toks').querySelectorAll('.sw.many').forEach(b=>{const l=b.dataset.toks.split(',').map(Number);b.setAttribute('aria-pressed',String(tokMix.size?l.some(q=>tokMix.has(q)):l.includes(tokKind())))});stamps.forEach((sp,i)=>{const b=$('o-stamp:'+i);if(b)b.setAttribute('aria-pressed',String(objKind==='stamp:'+i))});
   $('pm-brush').setAttribute('aria-pressed',String(tool==='brush'||tool==='sculpt'));$('pm-draw').setAttribute('aria-pressed',String(tool==='draw'));

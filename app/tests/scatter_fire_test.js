@@ -14,7 +14,7 @@ const place=async(dx=0,dy=0)=>{await p.mouse.click(mid[0]+dx,mid[1]+dy);await p.
 const gp=async()=>{if(await p.isHidden('#gridpop'))await p.click('#gridbtn')};
 
 // Random spots: 5 cacti in a 6-square-wide area
-await p.click('#oc-decor');await p.click('#o-cactus');await gp();await p.click('#pl-scat');
+await p.click('#oc-decor');await p.click('#os-outdoors');await p.click('#o-cactus');await gp();await p.click('#pl-scat');
 if(!(await p.isHidden('#gridpick')))fail('grid picker should hide in Random spots');
 await p.$eval('#scount',e=>{e.value=5;e.dispatchEvent(new Event('input'))});await p.$eval('#sarea',e=>{e.value=6;e.dispatchEvent(new Event('input'))});
 if((await p.textContent('#gridbadge')).trim()!=='×5')fail('badge should read ×5');
