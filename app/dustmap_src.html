@@ -533,7 +533,7 @@ a.btn{text-decoration:none;color:var(--fg)}
       <button class="btn ghost sm" id="zwm" aria-label="Narrower">−</button><span id="zw">2</span><button class="btn ghost sm" id="zwp" aria-label="Wider">+</button><span class="note">wide</span>
       <button class="btn ghost sm" id="zhm" aria-label="Shorter">−</button><span id="zh">2</span><button class="btn ghost sm" id="zhp" aria-label="Taller">+</button><span class="note">tall</span></div>
     <p class="note zhead" id="zhead">When a party token steps in or walks through:</p>
-    <div class="row"><label class="note" for="zrv">Reveal</label><select id="zrv"><option value="2">An area I mark</option><option value="1">The whole hidden patch it touches</option><option value="0">Nothing</option></select></div>
+    <div class="row"><label class="note" for="zrv">Reveal</label><select id="zrv"><option value="0">Nothing</option><option value="2">An area I mark</option><option value="1">The whole hidden patch it touches</option></select></div>
     <div class="row zmarkrow" id="zmarkrow"><button class="btn sm" id="zmark" aria-pressed="false">Mark area…</button><span class="note" id="zmarked"></span><button class="btn ghost sm" id="zclear">Clear</button></div>
     <div class="row zlinkrow"><button class="btn sm" id="zlink" aria-pressed="false">Link…</button><span class="note" id="zlinked"></span></div>
     <div class="row" id="zenrow" hidden><label class="note" for="zen">Linked tokens</label><select id="zen"><option value="u">Spring up</option><option value="d">Drop in</option><option value="s">Appear in a puff of smoke</option></select></div>
@@ -630,24 +630,25 @@ const localStorage=TESTPLAYER?(()=>{const m=new Map();try{for(let i=0;i<window.l
 // OX/OY: offset of the window being drawn; REG: full-map data during a partial redraw
 let W=320,H=224,Z=3,OX=0,OY=0,REG=null;const GRID=16,ZLEV=[.5,.75,1,1.5,2,3,4,5,6,8],MSIZES=[[20,14],[30,20],[40,28],[50,34],[60,40]];
 const TERR=[
- {name:'Sand',key:'1',sub:'Pebbles, ripples, cacti'},{name:'Scrub',key:'2',sub:'Grass tufts'},{name:'Mesa',key:'3',sub:'Rock plateau with cliffs'},
+ {name:'Sand',key:'1',sub:'Pebbles, ripples, cacti'},{name:'Scrub',key:'2',sub:'Grass tufts'},{name:'Mesa',key:'3',sub:'Red rock ground; raise it with Cliffs'},
  {name:'Water',key:'4',sub:'Shoreline and foam'},{name:'Badlands',key:'5',sub:'Purple rock, boulders'},
  {name:'Road',key:'6',sub:'Climbs one level at a time'},{name:'Town',key:'7',sub:'Fills with buildings'},
  {name:'Stone',key:'8',sub:'Cave floor; raise it for rock walls'},{name:'Cave wall',key:'',hidden:true},{name:'Mine rail',key:'9',sub:'Track that follows your stroke'}];
 // ground a whole map can start from (st.base); roads, towns and rails only make sense painted
 const BASES=[0,1,2,3,4,7];
 // index 8 (old "Cave wall") is retired: migrate() turns it into Stone raised two levels.
-// Hills and cliffs are always sculpted: you pick a style, draw with the brush or a shape, and drag it up or down.
+// Cliffs are always sculpted: draw with the brush or a shape, and drag it up or down. Raised ground is always a cliff
+// (older maps' soft hills, s:0, draw and walk as cliffs too).
 // Height runs in whole levels from −3 to +3. Anything below ground is a pit with rock walls, whatever the style.
-const HSTYLE=[{name:'Hill',s:0,sub:'Soft slopes'},{name:'Cliff',s:1,sub:'Sheer rock face'}];
+const HSTYLE=[{name:'Cliff',s:1,sub:'Sheer rock face'}];
 const SLAD=[-3,-2,-1,0,1,2,3].map(h=>({h,sh:h>0?'+'+h:h<0?'−'+-h:'Flat'})),SLAD0=3,HMIN=-3,HMAX=3;
 const sladIdx=h=>Math.max(0,Math.min(SLAD.length-1,h+SLAD0));
-const hStyleAt=(h,s)=>h<0?1:h>0?s:0;
+const hStyleAt=h=>h?1:0;
 // the face drawn below an area d levels above what surrounds it (same lengths the renderer uses)
 const faceLen=(d,s)=>d<=0?0:s?Math.min(9,4*d):Math.min(9,3+2*d);
 // A raised area is moved up by the height of its face, so the foot of the hill or cliff sits where you drew it.
 const sculptLift=(h,base,s)=>h>0&&h>base?faceLen(h-base,s):0;
-const elevName=(h,s)=>h===0?'Flat ground':h<0?(h===-1?'Pit':'Deep pit −'+-h):(s?'Cliff':'Hill')+' +'+h;
+const elevName=(h,s)=>h===0?'Flat ground':h<0?(h===-1?'Pit':'Deep pit −'+-h):'Cliff +'+h;
 const OBJ=[
  {k:'shack',name:'Shack',sub:'Small · 2×2 squares',g:'Buildings'},{k:'saloon',name:'Saloon',sub:'Medium · 4×4 squares',g:'Buildings'},{k:'hotel',name:'Hotel',sub:'Large · 5×5 squares',g:'Buildings'},
  {k:'well',name:'Well',sub:'Stone well, 1 square',g:'Props'},{k:'wagon',name:'Wagon',sub:'Covered wagon, about 2 squares long',g:'Props'},{k:'trough',name:'Trough',sub:'Water trough',g:'Props'},{k:'barrels',name:'Barrels',sub:'Cover, under a square',g:'Props'},
@@ -781,7 +782,7 @@ const svgI=(k,w=1.8)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 // Objects and Tokens are both the 'object' tool underneath (objKind 'tok:<s>' places tokens). Pan (H) has no button: drag empty ground.
 const TOOLS=[{id:'select',name:'Select',key:'V',sub:'Click anything to move it. Ctrl-click to select several, Shift-drag for a box. Ctrl C / Ctrl V copy and paste.'},
  {id:'paint',name:'Paint ground',key:'B',sub:'Sand, water, roads, towns and more',dm:1},
- {id:'height',name:'Hills and cliffs',key:'E',sub:'Draw an area, then drag it up or down',dm:1},
+ {id:'height',name:'Cliffs',key:'E',sub:'Draw an area, then drag it up or down',dm:1},
  {id:'object',name:'Objects',key:'O',sub:'Buildings, props and mine gear',dm:1},
  {id:'token',name:'Tokens',key:'T',sub:'Party, townsfolk and enemies',dm:1},
  {id:'fog',name:'Fog of war',key:'F',sub:'Hide parts of the map from players',dm:1},
@@ -841,7 +842,7 @@ const mp={db:null,room:null,user:null,me:null,owner:false,edit:false,avail:false
   pushed:{map:null,tok:null,fog:null},rooms:new Map(),pushedR:new Map(),myRoom:null,roomsDoc:null,roomSubs:[],roomMoved:false,rev:0,fog:null,walkLast:new Map(),lastPos:new Map(),tokR:{},tokForce:new Set(),plMv:new Map(),ksSeen:new Map(),busy:false,again:false,timer:0,
   peers:[],profiles:{},trails:new Map(),pingSeen:new Map(),mvSeen:new Map(),ghost:new Map(),
   pres:{},pickSeen:new Map(),chars:null,chSeen:new Map(),chPend:false,sent:'',myPing:0,myMv:0,pend:null,err:'',heldTok:null};
-let tool='select',paint={layer:'ground',t:3},tab='ground',paintMode='brush',groundPaint={layer:'ground',t:3},heightPaint={layer:'height',h:1,s:0},hillMode='brush',hillStyle=0,tokGroup='Party',objKind='saloon',bsize=6,objCells=new Set(['1,1']),objMix=false,mixKinds=new Set(),scatDens=70,scatSeed=1,objGap=2,boxSel=null,stampRot=0,objScat=false,scatCount=6,scatArea=4,tokMix=new Set(),tokScatter=false,tokSeed=1,tokGap=1;
+let tool='select',paint={layer:'ground',t:3},tab='ground',paintMode='brush',groundPaint={layer:'ground',t:3},heightPaint={layer:'height',h:1,s:1},hillMode='brush',hillStyle=1,tokGroup='Party',objKind='saloon',bsize=6,objCells=new Set(['1,1']),objMix=false,mixKinds=new Set(),scatDens=70,scatSeed=1,objGap=2,boxSel=null,stampRot=0,objScat=false,scatCount=6,scatArea=4,tokMix=new Set(),tokScatter=false,tokSeed=1,tokGap=1;
 let stamps=(()=>{try{return JSON.parse(localStorage.getItem('dustmap-stamps'))||[]}catch(e){return[]}})();
 const saveStamps=()=>{try{localStorage.setItem('dustmap-stamps',JSON.stringify(stamps))}catch(e){}};
 const selList=()=>!sel?[]:sel.type==='obj'?[sel.i]:sel.type==='objs'?sel.list:[];
@@ -926,7 +927,7 @@ function roadSamples(op,Hm){const p=op.pts,out=[];
   return out}
 function rasterize(ops,seed,rag,base){
   const L=new Uint8Array(W*H).fill(base||0),Hm=new Int8Array(W*H),Sm=new Uint8Array(W*H),own=new Int16Array(W*H).fill(-1);
-  ops.forEach((op,oi)=>{if(op.layer!=='height')return;const P=opPrep(op,oi,seed,rag);if(P)eachHit(op,P,i=>{Hm[i]=op.h;Sm[i]=op.s})});
+  ops.forEach((op,oi)=>{if(op.layer!=='height')return;const P=opPrep(op,oi,seed,rag);if(P)eachHit(op,P,i=>{Hm[i]=op.h;Sm[i]=op.h>0?1:op.s})});
   ops.forEach((op,oi)=>{if(op.layer==='height'||op.t===9)return;const P=opPrep(op,oi,seed,rag);if(!P)return;
     let ok=null;
     if(op.t===5){
@@ -1040,13 +1041,8 @@ function paintMap(img,R,seed,opts={}){
   const dW=distIn(mW),dWo=distIn(not(mW)),dSo=distIn(not(mS)),dB=distIn(mB),dRo=distIn(not(mR)),dTo=distIn(not(mT)),dR=distIn(mR),dStO=distIn(not(mSt));
   // ruts follow the merged road shape, so crossings and junctions join up cleanly
   const localMax=(x,y)=>{let m=0;for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){const xx=x+i,yy=y+j;if(xx>=0&&yy>=0&&xx<W&&yy<H){const v=dR[yy*W+xx];if(v>m)m=v}}return m};
-  // mesa terrain: its own cliff, shadow, outline
+  // mesa terrain sits flat like any other ground (raise it with Cliffs), so it has no cliff, shadow or outline of its own
   const cliff=new Uint8Array(W*H),shad=new Uint8Array(W*H),ol=new Uint8Array(W*H);
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(mM[i])continue;for(let k=1;k<=6;k++){if(y-k>=0&&mM[i-k*W]){cliff[i]=1;break}}}
-  const MC=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&(mM[y*W+x]||cliff[y*W+x]);
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(MC(x,y))continue;let o=0;
-    for(let dy=-1;dy<=1&&!o;dy++)for(let dx=-1;dx<=1;dx++)if(MC(x+dx,y+dy)){o=1;break}
-    if(o){ol[i]=1;continue}for(let d=1;d<=4;d++)if(MC(x-d,y-(d>>1))){shad[i]=1;break}}
   // raised stone is solid rock: dark cave-wall texture on top, with a lighter rim where it drops away
   const rockTop=i=>L[i]===7&&Hm[i]>0;
   const cr2=field(7,seed+61);
@@ -2014,8 +2010,8 @@ window.addEventListener('keydown',e=>{const tg=e.target;if(tg.tagName==='INPUT'&
 // Enter clears it (done walking).
 // ---- players can't walk through walls ----
 // In a live session a player's token climbs or drops at most one height level per step (Hills and cliffs, −3 to +3), so a
-// cave wall (stone raised +2), a tall cliff or a deep pit stops it while a +1 hill doesn't. The face of a hill or cliff counts
-// as the higher ground it belongs to, a painted mesa counts as +2, and a locked door is solid. The DM moves anything anywhere.
+// cave wall (stone raised +2), a tall cliff or a deep pit stops it while a +1 step doesn't. The face of a cliff counts
+// as the higher ground it belongs to, and a locked door is solid. The DM moves anything anywhere.
 const walkRule=()=>mp.role==='player';
 const walkC=new WeakMap();
 // the terrain of the map being worked on: the one on screen, or (on the DM's page) a room that isn't
@@ -2024,12 +2020,11 @@ function walkRaster(){if(!roomCtx&&lastR&&lastR.L.length===W*H)return lastR;
   if(!c||c.k!==k){c={k,R:rasterize(st.ops,st.seed,st.rag,st.base)};walkC.set(st,c)}return c.R}
 // the height a token standing on each pixel is at (kept with the terrain; a partial redraw drops it)
 function walkHeights(R){if(R.wh&&R.wh.length===W*H)return R.wh;const{Hm,Sm,L}=R,n=W*H,E=new Int8Array(n);
-  for(let i=0;i<n;i++)E[i]=Hm[i]+(L[i]===2?2:0);const out=E.slice();
+  for(let i=0;i<n;i++)E[i]=Hm[i];const out=E.slice();
   for(let y=1;y<H;y++)for(let x=0;x<W;x++){const j=y*W+x;
     // the same faces paintMap draws: up to 9 pixels below higher ground
     for(let k=1;k<=9&&y-k>=0;k++){const up=j-k*W;if(Hm[up]===Hm[j])continue;if(Hm[up]<Hm[j])break;
-      const d=Hm[up]-Hm[j],s=Hm[up]>0?Sm[up]:Sm[j],len=s?Math.min(9,4*d):Math.min(9,3+2*d);if(k<=len&&E[up]>out[j])out[j]=E[up];break}
-    if(L[j]!==2)for(let k=1;k<=6&&y-k>=0;k++){const up=j-k*W;if(L[up]===2){if(E[up]>out[j])out[j]=E[up];break}}}   // a mesa's cliff
+      const d=Hm[up]-Hm[j],s=Hm[up]>0?Sm[up]:Sm[j],len=s?Math.min(9,4*d):Math.min(9,3+2*d);if(k<=len&&E[up]>out[j])out[j]=E[up];break}}
   R.wh=out;return out}
 const walkDoors=()=>(st.objects||[]).filter(o=>o.k==='door'&&o.lock).map(o=>{const[w,h]=SIZE.door;return[o.x-w/2-2,o.y-h/2-2,o.x+w/2+2,o.y+h/2+2,o]});
 const walkIx=(x,y)=>Math.max(0,Math.min(H-1,Math.floor(y)))*W+Math.max(0,Math.min(W-1,Math.floor(x)));
@@ -2056,7 +2051,8 @@ function walkReach(a,b){const E=walkHeights(walkRaster()),n=W*H,s=walkIx(a[0],a[
   while(h<e){const i=q[h++],x=i%W;if(i===g)return true;
     for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i>=W?i-W:-1,i+W<n?i+W:-1]){if(j<0||seen[j]||Math.abs(E[j]-E[i])>1||door[j]&&!door[i])continue;seen[j]=1;q[e++]=j}}
   return false}
-function walkSay(why,o){portalSay(why==='door'?`The ${o?portalName(o).toLowerCase():'door'} won’t open.`:why==='up'?'Too steep to climb there.':'Too far to drop down there.')}
+// bumping into a cliff or wall says nothing (the token just stops); only a locked door or a long drop gets a note
+function walkSay(why,o){if(why==='up')return;portalSay(why==='door'?`The ${o?portalName(o).toLowerCase():'door'} won’t open.`:'Too far to drop down there.')}
 const KDIR={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]},KREP=150,KCOMBO=45,KPATH=60,KFADE=20000;
 let kstep=null,kwait=0,klast=0;const kheld=new Set(),kpend=new Set();
 const kName=e=>e.key.length===1?e.key.toLowerCase():e.key,kKeyOf=(t,i)=>t&&(t.id||'#'+i);
@@ -2165,7 +2161,7 @@ function buildMine(){const box=$('pane-mine'),mine=st.tokens.filter(t=>mpMayMove
   mine.forEach(t=>{const b=itemBtn('me-'+t.s,tokSwatch(t.s),tokLabel(t.s),'Your token. Click to find it on the map.','',()=>{const q=st.tokens.find(q=>q.s===t.s);if(q){cam.x=q.x-viewW/Z/2;cam.y=q.y-viewH/Z/2;clampCam()}});b.classList.add('tok');box.append(b)});
   const c=myChar,cb=document.createElement('button');cb.className='btn';cb.id='mychar';cb.textContent=c?c.name:'Add your character';cb.dataset.tip=c?'Your character':'Add your character';cb.dataset.sub=c?'HP, AC and ability scores':'Import from D&D Beyond';cb.onclick=()=>openChar('me');box.append(cb);
   if(c){const sb=document.createElement('button');sb.className='btn primary';sb.id='mysheet';sb.textContent='Sheet & dice';sb.dataset.tip='Your play sheet';sb.dataset.sub='Attacks, spells and checks, ready to roll';sb.onclick=()=>$('sheet').hidden?shOpen('me'):shClose();box.append(sb)}}
-function paintName(){return paint.layer==='ground'?TERR[paint.t].name:HSTYLE[hillStyle].name}
+function paintName(){return paint.layer==='ground'?TERR[paint.t].name:'Cliff'}
 function syncHint(){if(roomCtx)return;const h=$('hint');h.replaceChildren();
   const add=html=>{const s=document.createElement('span');s.innerHTML=html;h.append(s)};
   const pill=t=>{const s=document.createElement('span');s.className='pill';s.textContent=t;h.append(s)};
@@ -4476,7 +4472,7 @@ function zoneSnap(o){const w=zw(o),h=zh(o);if(isZone(o)){o.w=w;o.h=h}o.x=Math.ro
   o.x=Math.max(w*GRID/2,Math.min(W-w*GRID/2,o.x));o.y=Math.max(h*GRID/2,Math.min(H-h*GRID/2,o.y))}
 function zoneSnapAll(list){let n=0;list.forEach(i=>{const o=st.objects[i];if(isTrig(o)){zoneSnap(o);n++}});if(n)save()}
 function zoneInit(o){if(!isTrig(o))return o;if(!o.id)o.id=objId();const pl=isPlate(o);if(!pl){o.v=0;o.w=zw(o);o.h=zh(o)}
-  if(!o.nm)o.nm=pl?'Plate '+st.objects.filter(isPlate).length:'Trigger '+(st.objects.filter(isZone).length);if(o.rv===undefined)o.rv=pl?0:2;if(!Array.isArray(o.tg))o.tg=[];zoneSnap(o);return o}
+  if(!o.nm)o.nm=pl?'Plate '+st.objects.filter(isPlate).length:'Trigger '+(st.objects.filter(isZone).length);if(o.rv===undefined)o.rv=0;if(!Array.isArray(o.tg))o.tg=[];zoneSnap(o);return o}
 const trigName=o=>o.nm||(isPlate(o)?'Pressure plate':'Trigger zone');
 // a plate only counts as a trigger once it has something to do
 const trigLive=o=>isZone(o)||isPlate(o)&&!!o.id&&!!(String(o.msg||'').trim()||(o.tg||[]).length||(o.tk||[]).length||o.rv===1||o.rv===2&&zoneAreas(o).length);
@@ -4675,7 +4671,7 @@ function tourMap(){const S=(x,y,txt,o={})=>({k:'sign',x,y,v:o.v||0,txt,lang:o.la
     S(104,262,'NEW MAPS (N)\nThe + by the map name, or N, opens New map: give it a name, pick the ground that fills it (sand, scrub, mesa, water, badlands or stone) and its size. Your last choice is remembered.'),
     S(60,150,'TORCHES AND CAMPFIRES\nObjects (O) → Props. They flicker and glow, and fog still hides them. Random spots in the grid popover drops a set number of objects in new random places on every click.',{v:1}),
     S(200,150,'PAINT GROUND (B)\nPick sand, water, roads, towns and more in the tray, then brush it on. Press D to draw a shape instead: click the corners, Enter to finish.'),
-    S(330,150,'HILLS AND CLIFFS (E)\nPick Hill or Cliff. Brush: drag over an area, hold still until the ring fills, then drag up or down. Shape: click the corners, then drag the shape up or down.'),
+    S(330,150,'CLIFFS (E)\nBrush: drag over an area, hold still until the ring fills, then drag up or down. Shape: click the corners, then drag the shape up or down.'),
     S(452,196,'TOWNS\nPaint Town and it fills itself with buildings. A road through town becomes its street. In Select, click a building to pick it up and move it.',{v:1}),
     S(210,204,'SELECT (V)\nClick anything to move it. Ctrl-click to pick several objects (or Shift-drag a box), Ctrl C / Ctrl V to copy and paste them, or Save as stamp to reuse them. Arrow keys or WASD walk a selected token one square at a time. Right-click the map for quick actions. Ctrl Z undoes.'),
     S(300,262,'Signs can be written in another script. Tick “Players can read the translation” and they see this text under it.',{lang:'elvish',tr:1}),

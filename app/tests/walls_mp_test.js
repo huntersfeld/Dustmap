@@ -60,7 +60,7 @@ try{
   let t=await tok(p1);
   if(t.x<=8||t.x>=120)fail('the token should stop at the west wall, is at '+t.x+','+t.y);
   if(await level(p1,t.x,t.y)!==0)fail('the token should stay on the cave floor, is at level '+await level(p1,t.x,t.y));
-  if(!/steep/.test(await msg(p1)))fail('bumping the wall should say so, got: '+await msg(p1));
+  if(/steep/.test(await msg(p1)))fail('bumping the wall should not pop up a "too steep" note, got: '+await msg(p1));
   await p1.screenshot({path:path.join(OUT,'walls_bump.png')});
   await same(dm,p1);const wallX=t.x;
 
