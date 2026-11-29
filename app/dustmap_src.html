@@ -96,6 +96,8 @@ kbd{font-family:ui-monospace,monospace;font-size:11px;background:var(--bg);borde
 /* a character's colours, stacked above its tray swatch */
 .tokvars{display:flex;flex-direction:column;gap:2px;padding:4px;z-index:7}
 .tokvars .sw.var{width:46px;height:42px}
+/* D&D species have 13 classes: lay them out as a grid instead of one tall column */
+.tokvars.wrap{display:grid;grid-template-columns:repeat(4,auto)}
 .tokvars .sw.var canvas{width:34px;height:34px}
 .sw.tok.many::after{content:'';position:absolute;top:3px;right:4px;border:4px solid transparent;border-bottom:5px solid var(--muted);border-top:0}
 .sw.tok.many[aria-expanded="true"]::after{border-bottom-color:var(--accent)}
@@ -802,7 +804,7 @@ const C={sand:[240,202,184],sand2:[236,196,178],sand3:[244,208,191],peb:[204,160
 const ROOFS=[[[132,86,58],[106,68,46],'rows'],[[156,150,142],[122,116,110],'seams'],[[172,78,56],[138,58,42],'rows'],[[110,104,96],[86,80,74],'seams']];
 const WALLS=[[C.wood,C.woodd],[[228,216,198],[198,186,168]],[[156,146,134],[128,118,108]]];
 const SHEETS=__SHEETS__;
-// one entry per sheet: {name, group:'Party'|'Townsfolk'|'Enemies', v:'A'..'D'}; index = token.s (append-only, see app/token_manifest.json)
+// one entry per sheet: {name, group:'Party'|'Townsfolk'|'Enemies'|'D&D', v:'A'..'D' (D&D: the class name), def:1 on the class a D&D species shows by default}; index = token.s (append-only, see app/token_manifest.json)
 const TOKINFO=__TOKINFO__;
 
 // ================= state =================
@@ -1332,7 +1334,9 @@ function tokSwatch(s){const c=document.createElement('canvas');c.width=c.height=
   const go=()=>{g.clearRect(0,0,32,32);g.drawImage(im,0,0,32,32,0,0,32,32)};if(im.complete&&im.naturalWidth)go();else im.addEventListener('load',go,{once:true});return c}
 // Tokens tray: Party / Town / Enemies, one swatch per character. Clicking a character with colour variants opens its colours
 // in a column above the swatch (↑ ↓ step through them). Ctrl/Cmd-click adds tokens to a random mix, placed scattered.
-const TOKGROUPS=[['Party','Party','Party token'],['Townsfolk','Town','Townsfolk'],['Enemies','Enemies','Enemy']];
+const TOKGROUPS=[['Party','Party','Party token'],['Townsfolk','Town','Townsfolk'],['Enemies','Enemies','Enemy'],['D&D','D&D','D&D character']];
+// D&D species pick a class instead of a colour
+const tokVarWord=g=>g==='D&D'?'classes':'colours';
 const tokKindName=g=>(TOKGROUPS.find(q=>q[0]===g)||[0,0,'Token'])[2];
 const tokSiblings=s=>{const t=TOKINFO[s];return t?TOKINFO.map((q,i)=>i).filter(i=>TOKINFO[i].name===t.name&&TOKINFO[i].group===t.group):[]};
 let tokVarOpen=null;   // character name whose colour column is open
@@ -1346,8 +1350,8 @@ function buildToks(){const box=$('toks');box.replaceChildren();const cur=tokKind
     b.onclick=()=>{if(tokGroup===g)return;tokGroup=g;tokVarOpen=null;const s=TOKINFO.findIndex(t=>t.group===g);if(s>=0){objKind='tok:'+s;objMix=false}buildToks();syncUI()};seg.append(b)});
   box.append(seg,tsep());
   const names=[];TOKINFO.forEach((t,s)=>{if(t.group!==tokGroup)return;let e=names.find(q=>q.name===t.name);if(!e)names.push(e={name:t.name,list:[]});e.list.push(s)});
-  names.forEach((e,n)=>{const key=n<9?String(n+1):'',many=e.list.length>1,s=e.list.includes(cur)?cur:(e.list.find(q=>tokMix.has(q))??e.list[0]);
-    const sub=tokKindName(tokGroup)+(many?` · ${e.list.length} colours, click to choose`:'')+' · click the map to place. Ctrl-click to mix.';
+  names.forEach((e,n)=>{const key=n<9?String(n+1):'',many=e.list.length>1,s=e.list.includes(cur)?cur:(e.list.find(q=>tokMix.has(q))??e.list.find(q=>TOKINFO[q].def)??e.list[0]);
+    const sub=tokKindName(tokGroup)+(many?` · ${e.list.length} ${tokVarWord(tokGroup)}, click to choose`:'')+' · click the map to place. Ctrl-click to mix.';
     const b=itemBtn(many?'tn-'+n:'tk-'+s,tokSwatch(s),e.name,sub,key,ev=>{
       if(many){const was=tokVarOpen===e.name&&e.list.includes(tokKind());tokPick(s,ev);tokVarOpen=was&&!(ev.ctrlKey||ev.metaKey)?null:e.name}else{tokPick(s,ev);tokVarOpen=null}
       buildToks();syncUI()});
@@ -1360,7 +1364,7 @@ function buildTokVars(){const col=$('tokvars');
   const anchor=tokVarOpen&&[...$('toks').querySelectorAll('.sw.many')].find(b=>b.getAttribute('aria-label')===tokVarOpen);
   if(!anchor||$('toks').hidden||tool!=='object'||tokKind()<0){col.hidden=true;col.replaceChildren();tokVarKey='';return}
   const list=anchor.dataset.toks.split(',').map(Number);
-  if(tokVarKey!==anchor.dataset.toks){tokVarKey=anchor.dataset.toks;col.replaceChildren();list.forEach(s=>{const b=itemBtn('tk-'+s,tokSwatch(s),tokLabel(s),tokKindName(TOKINFO[s].group)+' · ↑ ↓ to step through colours. Ctrl-click to mix.','',ev=>{tokPick(s,ev);if(!(ev.ctrlKey||ev.metaKey))tokVarOpen=null;buildToks();syncUI()});
+  if(tokVarKey!==anchor.dataset.toks){tokVarKey=anchor.dataset.toks;col.replaceChildren();col.classList.toggle('wrap',list.length>6);list.forEach(s=>{const b=itemBtn('tk-'+s,tokSwatch(s),tokLabel(s),tokKindName(TOKINFO[s].group)+` · ↑ ↓ to step through ${tokVarWord(TOKINFO[s].group)}. Ctrl-click to mix.`,'',ev=>{tokPick(s,ev);if(!(ev.ctrlKey||ev.metaKey))tokVarOpen=null;buildToks();syncUI()});
     b.classList.add('tok','var');col.append(b)})}
   col.hidden=false;const r=anchor.getBoundingClientRect(),w=col.offsetWidth;
   col.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2))+'px';col.style.bottom=(innerHeight-$('tray').getBoundingClientRect().top+6)+'px';
@@ -4606,7 +4610,7 @@ function tourMap(){const S=(x,y,txt,o={})=>({k:'sign',x,y,v:o.v||0,txt,lang:o.la
     {kind:'stroke',layer:'ground',t:9,r:5,pts:[[470,320],[510,336],[550,356],[590,384],[620,420]]}].map((o,i)=>({...o,sid:100+i}));
   const objects=[
     S(104,200,'Welcome to Dustmap!\nHover a sign to read it. Each one explains the tool that made the ground around it. Follow the road east.',{v:1}),
-    S(150,262,'TOKENS (T)\nClick a character to open its colours above it (↑ ↓ step through them), then click the map. Ctrl-click several to mix them. The grid popover sets how many and the gap between them; Scatter randomly drops them on random spots. Drag a token to move it; it snaps to squares. Alt places freely.'),
+    S(150,262,'TOKENS (T)\nClick a character to open its colours (D&D species: classes) above it (↑ ↓ step through them), then click the map. Ctrl-click several to mix them. The grid popover sets how many and the gap between them; Scatter randomly drops them on random spots. Drag a token to move it; it snaps to squares. Alt places freely.'),
     S(104,262,'NEW MAPS (N)\nThe + by the map name, or N, opens New map: give it a name, pick the ground that fills it (sand, scrub, mesa, water, badlands or stone) and its size. Your last choice is remembered.'),
     S(60,150,'TORCHES AND CAMPFIRES\nObjects (O) → Props. They flicker and glow, and fog still hides them. Random spots in the grid popover drops a set number of objects in new random places on every click.',{v:1}),
     S(200,150,'PAINT GROUND (B)\nPick sand, water, roads, towns and more in the tray, then brush it on. Press D to draw a shape instead: click the corners, Enter to finish.'),

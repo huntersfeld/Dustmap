@@ -12,11 +12,13 @@ uri = lambda p: "data:image/png;base64," + base64.b64encode(p.read_bytes()).deco
 PARTY = [("cowboy1_harmonica", "Harmonica"), ("cowboy2_wheat", "Wheat"),
          ("cowboy3_cigarillo", "Cigarillo"), ("cowboy4_wizard", "Wizard")]
 npc_meta = json.loads((npc_dir / "npcs_enemies_idle_atlas.json").read_text())["animations"]
+dnd_dir = sheets / "dnd_species"   # D&D species x class tokens: name = species, variant = class
+dnd_meta = json.loads((dnd_dir / "dnd_species_idle_atlas.json").read_text())["animations"]
 
 man_path = root / "app" / "token_manifest.json"
 manifest = json.loads(man_path.read_text()) if man_path.exists() else [p for p, _ in PARTY]
 assert manifest[:4] == [p for p, _ in PARTY], "the four party cowboys must stay at indices 0-3"
-for aid in npc_meta:                       # append anything new, never reorder
+for aid in list(npc_meta) + list(dnd_meta):   # append anything new, never reorder
     if aid not in manifest:
         manifest.append(aid)
 man_path.write_text(json.dumps(manifest, indent=1) + "\n")
@@ -26,6 +28,10 @@ for aid in manifest:
     if aid in dict(PARTY):
         uris.append(uri(sheets / f"{aid}_idle_32x32_sheet.png"))
         info.append({"name": dict(PARTY)[aid], "group": "Party", "v": "A"})
+    elif aid in dnd_meta:
+        m = dnd_meta[aid]
+        uris.append(uri(dnd_dir / "sheets" / f"{aid}_32x32_sheet.png"))
+        info.append({"name": m["name"], "group": "D&D", "v": m["variant"], **({"def": 1} if m.get("default") else {})})
     else:
         m = npc_meta[aid]
         uris.append(uri(npc_dir / "sheets" / f"{aid}_32x32_sheet.png"))
