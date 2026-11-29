@@ -9,7 +9,7 @@ const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message));const fail=m=
 await p.goto(PAGE);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(1500);
 await p.click('#more');await p.uncheck('#anim');await p.click('#clear');await p.click('#clear');await p.waitForTimeout(400);
 await p.keyboard.press('o');await p.click('#oc-decor');
-const shown=await p.$$eval('#objs .sw',els=>els.filter(e=>e.offsetParent).map(e=>e.id.slice(2)));
+const shown=[];for(const d of ['town','outdoors','cave','interior','treasure','grim']){await p.click('#os-'+d);shown.push(...await p.$$eval('#objs .sw',els=>els.filter(e=>e.offsetParent).map(e=>e.id.slice(2))))}await p.click('#os-interior');
 NEW.forEach(k=>{if(!shown.includes(k))fail('Decor tab should show '+k)});
 await p.screenshot({path:path.join(OUT,'decor_tray.png'),clip:{x:0,y:640,width:1280,height:220}});
 // place one of each, in every look, then draw them all
@@ -30,7 +30,7 @@ await p.screenshot({path:path.join(OUT,'decor_look_menu.png'),clip:{x:cvb.x+pt[0
 await p.click('#qmenu button:has-text("Scroll: Unrolled")');await p.waitForTimeout(150);
 const v1=await p.evaluate(()=>window.__dustmap().st.objects[0].v);if(v1%2!==1)fail('scroll should now be unrolled (odd v): '+v1);
 // the next scroll placed takes the look picked last
-await p.keyboard.press('o');await p.click('#o-scroll');await p.mouse.click(cvb.x+pt[0]+120,cvb.y+pt[1]);await p.waitForTimeout(150);
+await p.keyboard.press('o');await p.click('#os-interior');await p.click('#o-scroll');await p.mouse.click(cvb.x+pt[0]+120,cvb.y+pt[1]);await p.waitForTimeout(150);
 const placed=await p.evaluate(()=>window.__dustmap().st.objects.filter(o=>o.k==='scroll').map(o=>o.v%2));
 if(placed.length!==2||placed[1]!==1)fail('new scroll should be unrolled: '+placed);
 // undo puts the first scroll's look back
