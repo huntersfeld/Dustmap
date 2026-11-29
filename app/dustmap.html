@@ -1259,7 +1259,7 @@ function placementTokens(cx,cy){const s=tokKind();if(s<0)return[];const cells=ce
   return cl.map(([c,r],i)=>put(kinds[i%kinds.length],snap(x0+(c-bb.c0)*P),snap(y0+(r-bb.r0)*P)))}
 function placementItems(cx,cy){
   if(tokKind()>=0)return[];
-  if(isSpan({k:objKind}))return[spanSnap({k:objKind,x:cx,y:cy,v:0})];   // one bridge or ladder, on whole squares
+  if(isSpan({k:objKind}))return[spanSnap({k:objKind,x:cx,y:cy,v:0,a:spanRotK[objKind]})];   // one bridge or ladder, on whole squares
   if(objKind.startsWith('stamp:')){const sp=stamps[+objKind.slice(6)];if(!sp)return[];return sp.items.map(it=>{const[dx,dy]=rotQ(it.dx,it.dy,stampRot);return{k:it.k,v:it.v,x:Math.round(cx+dx),y:Math.round(cy+dy)}})}
   if(objScat){const kinds=objMix?[...mixKinds]:[objKind];if(!kinds.length)return[];return scatterSpots(kinds).map(q=>({k:q.k,v:lookV(q.k,q.v),x:Math.round(cx+q.dx),y:Math.round(cy+q.dy)}))}
   const cells=cellList(),b=cellBox(cells);
@@ -1272,6 +1272,7 @@ function placementItems(cx,cy){
 // right-click / R in the Objects tool: turn the placement a quarter turn clockwise (screen y points down, so (x,y) -> (-y,x))
 function rotQ(x,y,q){for(let i=0;i<q;i++)[x,y]=[-y,x];return[x+0,y+0]}
 function rotatePlacement(){
+  if(spanTurnNext())return;   // a bridge or ladder turns 15°
   if(objScat&&!objKind.startsWith('stamp:')&&tokKind()<0){scatSeed++;return}   // nothing to turn in a random layout: R re-rolls it
   if(objKind.startsWith('stamp:')){stampRot=(stampRot+1)%4;syncUI();return}
   const cells=cellList();if(cells.length<2)return;const t=cells.map(([c,r])=>rotQ(c,r,1)),c0=Math.min(...t.map(q=>q[0])),r0=Math.min(...t.map(q=>q[1]));
@@ -1635,9 +1636,9 @@ function draw(ts){
       if(op.kind==='poly'){pathPoly(p);ctx.closePath();ctx.fillStyle='rgba(255,255,255,.08)';ctx.fill();ctx.setLineDash([8,6]);ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);if(tool==='select')p.forEach(q=>handle(q))}
       else{pathPoly(p);ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=op.r*2*Z;ctx.strokeStyle='rgba(255,255,255,.18)';ctx.stroke();ctx.setLineDash([8,6]);ctx.lineWidth=2;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.stroke();ctx.setLineDash([])}}}
     else if(sel.type==='token'){const t=st.tokens[sel.i];if(t){ctx.setLineDash([6,4]);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect((t.x-12)*Z,(t.y-30)*Z,24*Z,32*Z);ctx.setLineDash([])}}
-    else{ctx.setLineDash([6,4]);ctx.strokeStyle='#fff';ctx.lineWidth=2;selList().forEach(i=>{const o=st.objects[i];if(!o)return;const[w,h]=osz(o);ctx.strokeRect((o.x-w/2-2)*Z,(o.y-h/2-2)*Z,(w+4)*Z,(h+4)*Z)});ctx.setLineDash([])}}
+    else{ctx.setLineDash([6,4]);ctx.strokeStyle='#fff';ctx.lineWidth=2;selList().forEach(i=>{const o=st.objects[i];if(!o)return;if(isSpan(o)){spanOutline(o);ctx.stroke();return}const[w,h]=osz(o);ctx.strokeRect((o.x-w/2-2)*Z,(o.y-h/2-2)*Z,(w+4)*Z,(h+4)*Z)});ctx.setLineDash([])}}
   if(boxSel){const[a,b]=[boxSel.a,boxSel.b];ctx.setLineDash([6,4]);ctx.strokeStyle='#f2c49f';ctx.lineWidth=2;ctx.fillStyle='rgba(242,196,159,.08)';ctx.fillRect(Math.min(a[0],b[0])*Z,Math.min(a[1],b[1])*Z,Math.abs(a[0]-b[0])*Z,Math.abs(a[1]-b[1])*Z);ctx.strokeRect(Math.min(a[0],b[0])*Z,Math.min(a[1],b[1])*Z,Math.abs(a[0]-b[0])*Z,Math.abs(a[1]-b[1])*Z);ctx.setLineDash([])}
-  if(tool==='select'&&hover&&!drag&&mp.role!=='player'){const hh=hit(hover);if(hh&&(hh.type==='gen'||hh.type==='obj')){const o=hh.type==='gen'?hh.g.o:st.objects[hh.i],[w,h]=osz(o);ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;ctx.strokeRect((o.x-w/2-1.5)*Z,(o.y-h/2-1.5)*Z,(w+3)*Z,(h+3)*Z)}}
+  if(tool==='select'&&hover&&!drag&&mp.role!=='player'){const hh=hit(hover);if(hh&&(hh.type==='gen'||hh.type==='obj')){const o=hh.type==='gen'?hh.g.o:st.objects[hh.i],[w,h]=osz(o);ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;if(isSpan(o)){spanOutline(o);ctx.stroke()}else ctx.strokeRect((o.x-w/2-1.5)*Z,(o.y-h/2-1.5)*Z,(w+3)*Z,(h+3)*Z)}}
   if(tool==='select'&&hover&&!drag&&mp.role!=='player'){const h=hit(hover);if(h&&h.type==='op'&&!(sel&&sel.type==='op'&&sel.i===h.i)){const op=st.ops[h.i];const p=op.pts.map(sc);
     pathPoly(p);if(op.kind==='poly'){ctx.closePath();ctx.lineWidth=2}else{ctx.lineCap='round';ctx.lineWidth=op.r*2*Z}ctx.strokeStyle='rgba(255,255,255,.35)';ctx.stroke()}}
   {const on=tool==='draw'&&paint.layer==='height'&&!draft.length&&mp.role!=='player'&&(lift||hover);let hi=-1;
@@ -1665,7 +1666,7 @@ function draw(ts){
   if(tool==='object'&&hover&&tokKind()>=0){placementTokens(hover[0],hover[1]).forEach(t=>{
     ctx.save();ctx.globalAlpha=.6;ctx.imageSmoothingEnabled=false;const im=sheets[t.s];if(im.complete)ctx.drawImage(im,0,0,32,32,(t.x-16)*Z,(t.y-31)*Z,32*Z,32*Z);ctx.restore();
     const sx=t.x*Z,sy=t.y*Z;ctx.beginPath();ctx.moveTo(sx,sy-6);ctx.lineTo(sx+6,sy);ctx.lineTo(sx,sy+6);ctx.lineTo(sx-6,sy);ctx.closePath();ctx.fillStyle='#f2c49f';ctx.fill();ctx.strokeStyle='#1d1b22';ctx.lineWidth=2;ctx.stroke()})}
-  if(tool==='object'&&hover){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.setLineDash([6,4]);ctx.lineWidth=2;placementItems(hover[0],hover[1]).forEach(it=>{const[w,h]=SIZE[it.k];ctx.strokeRect((it.x-w/2)*Z,(it.y-h/2)*Z,w*Z,h*Z)});ctx.setLineDash([])}
+  if(tool==='object'&&hover){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.setLineDash([6,4]);ctx.lineWidth=2;placementItems(hover[0],hover[1]).forEach(it=>{if(isSpan(it)){spanOutline(it);ctx.stroke();return}const[w,h]=SIZE[it.k];ctx.strokeRect((it.x-w/2)*Z,(it.y-h/2)*Z,w*Z,h*Z)});ctx.setLineDash([])}
   // sculpt preview
   if(tool==='sculpt'){
     const r=bsize*Z;
@@ -2036,7 +2037,7 @@ function walkReach(a,b){const E=walkHeights(walkRaster()),n=W*H,s=walkIx(a[0],a[
   const door=new Uint8Array(n);walkDoors().forEach(r=>{for(let y=Math.max(0,Math.floor(r[1]));y<=Math.min(H-1,r[3]);y++)for(let x=Math.max(0,Math.floor(r[0]));x<=Math.min(W-1,r[2]);x++)door[y*W+x]=1});
   const S=walkSpans(E);let tot=n;S.forEach(p=>{p.x0=Math.max(0,Math.ceil(p.b[0]));p.y0=Math.max(0,Math.ceil(p.b[1]));p.x1=Math.min(W,Math.ceil(p.b[2]));p.y1=Math.min(H,Math.ceil(p.b[3]));
     p.w=Math.max(0,p.x1-p.x0);p.off=tot;tot+=p.w*Math.max(0,p.y1-p.y0)});
-  const has=(p,x,y)=>x>=p.x0&&x<p.x1&&y>=p.y0&&y<p.y1,id=(p,x,y)=>p?p.off+(y-p.y0)*p.w+x-p.x0:y*W+x,hOf=(p,x,y)=>p?spanDeck(p,x,y):E[y*W+x];
+  const has=(p,x,y)=>x>=p.x0&&x<p.x1&&y>=p.y0&&y<p.y1&&spanIn(p,x+.5,y+.5),id=(p,x,y)=>p?p.off+(y-p.y0)*p.w+x-p.x0:y*W+x,hOf=(p,x,y)=>p?spanDeck(p,x,y):E[y*W+x];
   const seen=new Uint8Array(tot),q=new Int32Array(tot),L=new Int16Array(tot);let h=0,e=0;
   const add=(p,x,y,k)=>{const v=id(p,x,y);if(seen[v])return;seen[v]=1;L[e]=k;q[e++]=y*W+x};
   {const sx=s%W,sy=(s-sx)/W;add(null,sx,sy,-1);S.forEach((p,k)=>{if(has(p,sx,sy))add(p,sx,sy,k)})}
@@ -4621,30 +4622,37 @@ function zoneDraw(){if(mp.role==='player'||fogPreview)return;const now=performan
  cv.addEventListener('dblclick',e=>{if(tool!=='select'||mp.role==='player')return;const p=toMap(e),h=hit(p);if(h&&h.type==='obj'&&isZoneI(h.i)){e.preventDefault();setObjSel([h.i]);zoneEdit(h.i);syncUI()}});
  window.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target!==document.body&&e.target.tagName!=='CANVAS')return;if(tool==='select'&&sel&&sel.type==='obj'&&isZoneI(sel.i)&&mp.role!=='player'){e.preventDefault();zoneEdit(sel.i)}})}
 // ================= bridges and ladders =================
-// A bridge ({k:'bridge', x, y, n, b, d}) is a deck n squares long and b wide, running east-west (d 0) or north-south (d 1).
-// Each end takes the walking height of the ground just past it, and the deck runs smoothly from one to the other: two
-// ends at the same height make a level crossing, two different heights make a ramp. A player's token walks onto the deck
-// from ground within a level of it (an end, usually) and stays on it to the far end; from lower ground it passes underneath.
-// It can't step off the side of a high deck. A ladder ({k:'ladder'}, one square wide) works the same way, so a ladder
-// with its top past a cliff edge and its foot past the cliff face climbs any height. The DM sees each end's height.
-OBJ.push({k:'bridge',name:'Bridge',sub:'Joins two heights: walk across on top, or under it from the ground below',g:'Bridges & ladders'},
-  {k:'ladder',name:'Ladder',sub:'Climb up or down a cliff of any height',g:'Bridges & ladders'});
+// A bridge ({k:'bridge', x, y, n, b, a}) is a deck n squares long and b wide, centred on x,y and turned a degrees clockwise
+// from east-west (0, 15, 30 ... 165: 90 runs north-south). Each end takes the walking height of the ground just past it,
+// and the deck runs smoothly from one to the other: two ends at the same height make a level crossing, two different
+// heights make a ramp. A player's token walks onto the deck from ground within a level of it (an end, usually) and stays
+// on it to the far end; from lower ground it passes underneath. It can't step off the side of a high deck. A ladder
+// ({k:'ladder'}, one square wide) works the same way, so a ladder with its top past a cliff edge and its foot past the
+// cliff face climbs any height. The DM sees each end's height, and turns one 15° at a time.
+OBJ.push({k:'bridge',name:'Bridge',sub:'Joins two heights: walk across on top, or under it from the ground below. R turns it',g:'Bridges & ladders'},
+  {k:'ladder',name:'Ladder',sub:'Climb up or down a cliff of any height. R turns it',g:'Bridges & ladders'});
 SIZE.bridge=[64,16];SIZE.ladder=[16,32];INTERK.add('bridge');INTERK.add('ladder');
-ICON.turn='M20 12a8 8 0 11-2.3-5.6 M20 4v5h-5';ICON.longer='M3 12h18 M7 8l-4 4 4 4 M17 8l4 4-4 4';ICON.shorter='M3 12h7 M14 12h7 M7 8l4 4-4 4 M17 8l-4 4 4 4';ICON.wide='M12 3v18 M8 7l4-4 4 4 M8 17l4 4 4-4';
-const SPANMAX=20;
+ICON.turn='M20 12a8 8 0 11-2.3-5.6 M20 4v5h-5';ICON.turnl='M4 12a8 8 0 102.3-5.6 M4 4v5h5';
+ICON.longer='M3 12h18 M7 8l-4 4 4 4 M17 8l4 4-4 4';ICON.shorter='M3 12h7 M14 12h7 M7 8l4 4-4 4 M17 8l-4 4 4 4';ICON.wide='M12 3v18 M8 7l4-4 4 4 M8 17l4 4 4-4';
+const SPANMAX=20,SPANSTEP=15,spanRotK={bridge:0,ladder:90};   // spanRotK: the angle new ones are placed at (R turns it)
 function isSpan(o){return!!o&&(o.k==='bridge'||o.k==='ladder')}
 const spanN=o=>Math.max(1,Math.min(SPANMAX,Math.round(+o.n)||(o.k==='ladder'?2:4))),spanB=o=>o.k==='ladder'?1:Math.max(1,Math.min(3,Math.round(+o.b)||1));
-const spanNS=o=>o.d===undefined?o.k==='ladder':!!o.d;
-function spanSize(o){const n=spanN(o)*GRID,b=spanB(o)*GRID;return spanNS(o)?[b,n]:[n,b]}
+const spanA=o=>{const a=Math.round((Number.isFinite(+o.a)?+o.a:o.k==='ladder'?90:0)/SPANSTEP)*SPANSTEP;return((a%180)+180)%180};
+// the frame along the deck: u runs from end A (west, or north when it runs north-south) to end B, v across it
+function spanGeo(o){const r=spanA(o)*Math.PI/180;let ux=Math.cos(r),uy=Math.sin(r);if(Math.abs(ux)<1e-9)ux=0;if(Math.abs(uy)<1e-9)uy=0;
+  return{cx:o.x,cy:o.y,ux,uy,L:spanN(o)*GRID,B:spanB(o)*GRID}}
+const spanLoc=(g,x,y)=>{const dx=x-g.cx,dy=y-g.cy;return[dx*g.ux+dy*g.uy,-dx*g.uy+dy*g.ux]};   // [along, across] from the centre
+function spanSize(o){const g=spanGeo(o),c=Math.abs(g.ux),s=Math.abs(g.uy);return[g.L*c+g.B*s,g.L*s+g.B*c]}
 const spanBox=o=>{const[w,h]=spanSize(o);return[o.x-w/2,o.y-h/2,o.x+w/2,o.y+h/2]};
-// it sits on whole squares
-function spanSnap(o){const[w,h]=spanSize(o);o.n=spanN(o);if(o.k==='bridge')o.b=spanB(o);o.d=spanNS(o)?1:0;
-  o.x=Math.max(w/2,Math.min(W-w/2,Math.round((o.x-w/2)/GRID)*GRID+w/2));o.y=Math.max(h/2,Math.min(H-h/2,Math.round((o.y-h/2)/GRID)*GRID+h/2));return o}
-// for walking: the box, and the height at each end (the walk height 3 px past it, along the middle)
-function walkSpans(E){return(st.objects||[]).filter(isSpan).map(o=>{const b=spanBox(o),ns=spanNS(o),cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;
-  const ha=ns?E[walkIx(cx,b[1]-3)]:E[walkIx(b[0]-3,cy)],hb=ns?E[walkIx(cx,b[3]+2)]:E[walkIx(b[2]+2,cy)];return{o,b,ns,ha,hb}})}
-const spanIn=(s,x,y)=>x>=s.b[0]&&x<s.b[2]&&y>=s.b[1]&&y<s.b[3];
-function spanDeck(s,x,y){const a=s.ns?(y-s.b[1])/(s.b[3]-s.b[1]):(x-s.b[0])/(s.b[2]-s.b[0]);return s.ha+(s.hb-s.ha)*Math.max(0,Math.min(1,a))}
+// it sits on whole squares when it runs straight, and with its middle on a half square when it's turned
+function spanSnap(o){o.n=spanN(o);if(o.k==='bridge')o.b=spanB(o);o.a=spanA(o);delete o.d;const[w,h]=spanSize(o);
+  if(o.a%90===0){o.x=Math.round((o.x-w/2)/GRID)*GRID+w/2;o.y=Math.round((o.y-h/2)/GRID)*GRID+h/2}else{o.x=Math.round(o.x/8)*8;o.y=Math.round(o.y/8)*8}
+  o.x=Math.max(w/2,Math.min(W-w/2,o.x));o.y=Math.max(h/2,Math.min(H-h/2,o.y));return o}
+// for walking: the frame, and the height at each end (the walk height 3 px past it, along the middle)
+function walkSpans(E){return(st.objects||[]).filter(isSpan).map(o=>{const g=spanGeo(o),e=g.L/2+3;
+  return{o,...g,b:spanBox(o),ha:E[walkIx(g.cx-g.ux*e,g.cy-g.uy*e)],hb:E[walkIx(g.cx+g.ux*e,g.cy+g.uy*e)]}})}
+function spanIn(s,x,y){if(x<s.b[0]||x>=s.b[2]||y<s.b[1]||y>=s.b[3])return false;const[u,v]=spanLoc(s,x,y);return u>=-s.L/2&&u<s.L/2&&v>=-s.B/2&&v<s.B/2}
+function spanDeck(s,x,y){const a=spanLoc(s,x,y)[0]/s.L+.5;return s.ha+(s.hb-s.ha)*Math.max(0,Math.min(1,a))}
 // where a player's own token stands: on which deck, or on the ground. A page remembers this for the spots its token
 // walked to; a token it never walked (put there by the DM, or after a reload) starts on the deck.
 const walkMem=new Map(),walkMemK=p=>Math.round(p[0]*8)+','+Math.round(p[1]*8);
@@ -4657,35 +4665,39 @@ function walkStart(S,p,E){const on=S.filter(s=>spanIn(s,p[0],p[1]));if(!on.lengt
 function walkPick(S,on,cur,x,y,h){if(on&&spanIn(on,x,y))return{on,h:spanDeck(on,x,y)};let best={on:null,h};
   for(const s of S)if(s!==on&&spanIn(s,x,y)){const d=spanDeck(s,x,y);if(Math.abs(d-cur)<=Math.abs(best.h-cur))best={on:s,h:d}}return best}
 // ---- drawing: planks across the way over, rails and posts down the sides; a ladder is two rails and rungs ----
-function spanDraw(data,DW,DH,o){const b=spanBox(o),x0=Math.round(b[0]),y0=Math.round(b[1]),ns=spanNS(o),[w,h]=spanSize(o),L=ns?h:w,B=ns?w:h;
-  const put=(x,y,c)=>{const X=x0+x,Y=y0+y;if(X<0||Y<0||X>=DW||Y>=DH)return;const i=(Y*DW+X)*4,a=c[3]===undefined?255:c[3];
+// Each pixel of the box is taken back into the deck's own frame (u along, v across), so a turned one is drawn the same way.
+function spanPix(o,u,v,L,B){if(o.k==='ladder'){const r1=3,r2=B-5;
+    for(const r of[r1,r2]){if(v===r)return C.out;if(v===r+1)return C.woodd;if(v===r+2)return SHADOW}
+    if(v>r1+1&&v<r2){if(u%5===2)return C.wood;if(u%5===3)return SHADOW}return null}
+  const pu=u%GRID,post=(v<2||v>=B-2)&&(pu<2||pu>=GRID-2||u>=L-2);if(post)return[92,60,40];
+  const gap=u%4===3;let c=v<2||v>=B-2?C.woodd:gap?mix(C.woodd,DARK,.25):hash(u>>2,o.x+o.y,5)>.5?C.wood:mix(C.wood,LIGHT,.12);
+  if(v===0||v===B-1)c=C.out;if(!gap&&(v===3||v===B-4)&&u%4===1)c=mix(C.woodd,DARK,.2);return c}
+function spanDraw(data,DW,DH,o){const g=spanGeo(o),b=spanBox(o),put=(X,Y,c)=>{if(X<0||Y<0||X>=DW||Y>=DH)return;const i=(Y*DW+X)*4,a=c[3]===undefined?255:c[3];
     if(a===255||!data[i+3]){data[i]=c[0];data[i+1]=c[1];data[i+2]=c[2];data[i+3]=a}else{const f=a/255;for(let k=0;k<3;k++)data[i+k]=data[i+k]*(1-f)+c[k]*f}};
-  const P=(u,v,c)=>ns?put(v,u,c):put(u,v,c),post=[92,60,40];
-  if(o.k==='ladder'){const r1=3,r2=B-5;
-    for(let u=0;u<L;u++){if(u%5===2)for(let v=r1+2;v<r2;v++)P(u,v,C.wood);if(u%5===3)for(let v=r1+2;v<r2;v++)P(u,v,SHADOW);
-      for(const r of[r1,r2]){P(u,r,C.out);P(u,r+1,C.woodd);P(u,r+2,SHADOW)}}
-    return}
-  for(let u=0;u<L;u++){const pl=u>>2,gap=u%4===3,base=hash(pl,o.x+o.y,5)>.5?C.wood:mix(C.wood,LIGHT,.12);
-    for(let v=0;v<B;v++){let c=v<2||v>=B-2?C.woodd:gap?mix(C.woodd,DARK,.25):base;if(v===0||v===B-1)c=C.out;
-      if(!gap&&(v===3||v===B-4)&&u%4===1)c=mix(C.woodd,DARK,.2);P(u,v,c)}
-    for(let v=B;v<B+2;v++)P(u,v,SHADOW)}
-  for(let u=0;u<L;u+=GRID)for(const v of[0,B-2])for(const uu of[u,Math.min(L-2,u+GRID-2)])for(let k=0;k<2;k++)for(let j=0;j<2;j++)P(uu+k,v+j,post)}
-// ---- the DM's page: click, select, resize ----
-function spanHit(p){for(let i=st.objects.length-1;i>=0;i--){const o=st.objects[i];if(!isSpan(o))continue;const b=spanBox(o);if(p[0]>=b[0]-1&&p[0]<=b[2]+1&&p[1]>=b[1]-1&&p[1]<=b[3]+1)return i}return-1}
+  const at=(X,Y)=>{const[du,dv]=spanLoc(g,X+.5,Y+.5),u=Math.floor(du+g.L/2),v=Math.floor(dv+g.B/2);return u>=0&&u<g.L&&v>=0&&v<g.B?[u,v]:null};
+  for(let Y=Math.floor(b[1]);Y<Math.ceil(b[3])+2;Y++)for(let X=Math.floor(b[0]);X<Math.ceil(b[2])+1;X++){const q=at(X,Y);
+    if(q){const c=spanPix(o,q[0],q[1],g.L,g.B);if(c)put(X,Y,c)}else if(o.k==='bridge'&&at(X-1,Y-2))put(X,Y,SHADOW)}}   // a drop shadow down and right
+// ---- the DM's page: click, select, turn, resize ----
+function spanHit(p){for(let i=st.objects.length-1;i>=0;i--){const o=st.objects[i];if(!isSpan(o))continue;const g=spanGeo(o),[u,v]=spanLoc(g,p[0],p[1]);
+  if(Math.abs(u)<=g.L/2+1&&Math.abs(v)<=g.B/2+1)return i}return-1}
+function spanOutline(o){const g=spanGeo(o),L=g.L/2,B=g.B/2;ctx.beginPath();[[-L,-B],[L,-B],[L,B],[-L,B]].forEach(([u,v],k)=>{const x=(g.cx+u*g.ux-v*g.uy)*Z,y=(g.cy+u*g.uy+v*g.ux)*Z;k?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath()}
 function spanChange(i,fn){const o=st.objects[i];if(!isSpan(o))return;push();fn(o);spanSnap(o);objDirty=true;save();selKey='';syncUI()}
+// R (or right-click) in the Objects tool turns the next one placed
+function spanTurnNext(){if(!isSpan({k:objKind}))return false;spanRotK[objKind]=(spanRotK[objKind]+SPANSTEP)%180;syncUI();return true}
 function spanSelbar(bar,add){if(!sel||sel.type!=='obj')return;const i=sel.i,o=st.objects[i];if(!isSpan(o))return;
-  // longer or shorter: the west / north end stays put
-  const grow=dn=>o2=>{const b=spanBox(o2),n=Math.max(1,Math.min(SPANMAX,spanN(o2)+dn));o2.n=n;const[w,h]=spanSize(o2);if(spanNS(o2))o2.y=b[1]+h/2;else o2.x=b[0]+w/2};
-  add('turn','Turn','','Run it the other way',()=>spanChange(i,q=>{q.d=spanNS(q)?0:1}));
+  // longer or shorter: end A stays put
+  const grow=dn=>q=>{const g=spanGeo(q),ax=g.cx-g.ux*g.L/2,ay=g.cy-g.uy*g.L/2;q.n=Math.max(1,Math.min(SPANMAX,spanN(q)+dn));const L=spanN(q)*GRID;q.x=ax+g.ux*L/2;q.y=ay+g.uy*L/2};
+  const turn=d=>q=>{q.a=((spanA(q)+d)%180+180)%180;spanRotK[q.k]=q.a};
+  add('turnl','Turn left','','15° anticlockwise · now '+spanA(o)+'°',()=>spanChange(i,turn(-SPANSTEP)));
+  add('turn','Turn right','','15° clockwise · now '+spanA(o)+'°',()=>spanChange(i,turn(SPANSTEP)));
   add('longer','Longer','','One square longer',()=>spanChange(i,grow(1)));
   if(spanN(o)>1)add('shorter','Shorter','','One square shorter',()=>spanChange(i,grow(-1)));
   if(o.k==='bridge')add('wide',spanB(o)>1?'Narrower':'Wider','',spanB(o)>1?'One square wide':'Two squares wide',()=>spanChange(i,q=>{q.b=spanB(q)>1?1:2}))}
-// the selected bridge or ladder shows the height of each end, so the DM can see what joins what
+// the selected bridge or ladder shows the height of each end on its end planks, so the DM can see what joins what
 function spanMarks(){if(mp.role==='player'||fogPreview||tool!=='select'||!selList().some(i=>isSpan(st.objects[i])))return;const E=walkHeights(walkRaster());
-  walkSpans(E).forEach(s=>{if(!selList().some(i=>st.objects[i]===s.o))return;const cx=(s.b[0]+s.b[2])/2,cy=(s.b[1]+s.b[3])/2;
-    const ends=s.ns?[[cx,s.b[1],s.ha],[cx,s.b[3],s.hb]]:[[s.b[0],cy,s.ha],[s.b[2],cy,s.hb]];
-    ctx.font='600 11px "Work Sans", system-ui, sans-serif';
-    ends.forEach(([x,y,lv],k)=>{const t=lv>0?'+'+lv:String(lv),tw=ctx.measureText(t).width+10,X=s.ns?s.b[2]*Z+6:x*Z+(k?6:-6-tw),Y=s.ns?y*Z+(k?-18:2):y*Z-8;   // beside the end: the selection bar sits above
+  ctx.font='600 11px "Work Sans", system-ui, sans-serif';
+  walkSpans(E).forEach(s=>{if(!selList().some(i=>st.objects[i]===s.o))return;const e=Math.max(0,s.L/2-8);
+    [[-e,s.ha],[e,s.hb]].forEach(([u,lv])=>{const t=lv>0?'+'+lv:String(lv),tw=ctx.measureText(t).width+10,X=(s.cx+s.ux*u)*Z-tw/2,Y=(s.cy+s.uy*u)*Z-8;
       ctx.fillStyle='rgba(29,27,34,.85)';ctx.beginPath();ctx.roundRect(X,Y,tw,16,4);ctx.fill();ctx.fillStyle='#ffe2a8';ctx.fillText(t,X+5,Y+12)})})}
 // ---- the tour map: a small world where every sign explains the tool that built the ground around it ----
 function tourMap(){const S=(x,y,txt,o={})=>({k:'sign',x,y,v:o.v||0,txt,lang:o.lang||'common',...(o.tr?{tr:1}:{})});
