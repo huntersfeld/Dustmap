@@ -247,11 +247,17 @@ SPECIES = {
                      skins=[('skin', 'skind'), ('skin2', 'skin2d'), ('skin3', 'skin3d'), ('pale', 'paled')],
                      hairs=['hairbr', 'hairred', 'hairblond', 'hairblk']),
 }
+# the class each species shows by default (tray swatch, section lineup)
+ICON = dict(human='paladin', elf='ranger', dwarf='fighter', halfling='rogue', gnome='artificer',
+            halforc='barbarian', halfelf='bard', tiefling='warlock', dragonborn='sorcerer')
 SPECIES_ORDER = ['human', 'elf', 'dwarf', 'halfling', 'gnome', 'halforc', 'halfelf', 'tiefling', 'dragonborn']
 
 
 # ------------------------------------------------------------------ helpers
-def stamp(g, rows, x, y, under=False):
+LAB = {}   # (x, y) -> animation part for pixels stamped with a label (hat, tip, item, tail); filled by compose()
+
+
+def stamp(g, rows, x, y, under=False, label=None, tip_rows=0):
     for j, r in enumerate(rows):
         for i, ch in enumerate(r):
             X, Y = x + i, y + j
@@ -260,9 +266,13 @@ def stamp(g, rows, x, y, under=False):
             if under and g[Y][X] != '.':
                 continue
             g[Y][X] = '.' if ch == '_' else ch
+            if label:
+                LAB[(X, Y)] = 'tip' if j < tip_rows or (label == 'hat' and ch == 'F') else label
+            else:
+                LAB.pop((X, Y), None)
 
 
-def item(g, rows, gx, gy, under=False, maxy=None):
+def item(g, rows, gx, gy, under=False, maxy=None, label='item'):
     """Stamp an item whose grip pixel is '@' at canvas (gx, gy); '@' becomes a hand pixel.
     maxy: lowest row the item may reach (the feet row), so short builds lift long items."""
     for j, r in enumerate(rows):
@@ -270,7 +280,7 @@ def item(g, rows, gx, gy, under=False, maxy=None):
             ay, ax = j, r.index('@')
     if maxy is not None:
         gy = min(gy, maxy - (len(rows) - 1 - ay))
-    stamp(g, [r.replace('@', 'N') for r in rows], gx - ax, gy - ay, under)
+    stamp(g, [r.replace('@', 'N') for r in rows], gx - ax, gy - ay, under, label=label)
 
 
 def recolor_rect(g, x0, x1, y0, y1, frm, to):
@@ -733,6 +743,7 @@ def compose(species, cls):
     sp, cl = SPECIES[species], CLASSES[cls]
     bd = BUILDS[sp['build']]
     g = [['.'] * W0 for _ in range(H0)]
+    LAB.clear()
     stamp(g, bd['grid'], OX, OY)
     b = dict(bd)
     for k in ('hx', 'rh', 'lh'):
@@ -745,9 +756,9 @@ def compose(species, cls):
 
     # tails go behind everything
     if species == 'tiefling':
-        stamp(g, [".....x", "xX..x.", "XxXx.."], b['legs'][0] - 6, b['feet'] - 2, under=True)
+        stamp(g, [".....x", "xX..x.", "XxXx.."], b['legs'][0] - 6, b['feet'] - 2, under=True, label='tail')
     if species == 'dragonborn':
-        stamp(g, ["....sS", "s.sSS.", "sSSs.."], b['legs'][0] - 6, b['feet'] - 2, under=True)
+        stamp(g, ["....sS", "s.sSS.", "sSSs.."], b['legs'][0] - 6, b['feet'] - 2, under=True, label='tail')
 
     # head
     hy, rows = HEADS[species]
@@ -769,7 +780,7 @@ def compose(species, cls):
     # headgear
     if cl.get('head'):
         hy2, rows = HEADGEAR[cl['head']]
-        stamp(g, rows, hx - 3, top + hy2)
+        stamp(g, rows, hx - 3, top + hy2, label='hat', tip_rows=3 if cl['head'] == 'wizard' else 0)
         if species == 'dragonborn' and cl['head'] in ('hood', 'helm'):
             pass
 
@@ -794,7 +805,7 @@ def compose(species, cls):
             tr[k] = d
             private[d] = over[k]
         rows = [''.join(tr.get(ch, ch) for ch in r) for r in rows]
-        item(g, rows, b['rh'] + cl.get('rdx', 0) if side == 'right' else b['lh'], b['hand'], maxy=b['feet'])
+        item(g, rows, b['rh'] + cl.get('rdx', 0) if side == 'right' else b['lh'], b['hand'], maxy=b['feet'] - 1)
 
     # colours
     if 'by_class' in sp:
@@ -823,6 +834,13 @@ def compose(species, cls):
         cmap['N'] = skin if cl['cm'].get('N') in (None, 'S') else cmap['N']
         cmap['s'] = skind
     cmap.update(private)
+    cmap['*'] = (255, 252, 236)     # glint / magic flicker, used by the idle animation
+    # hands that grip nothing move with the hand curve too
+    for y in (b['hand'], b['hand'] + 1):
+        for x in range(W0):
+            if g[y][x] == 'N' and (x, y) not in LAB:
+                LAB[(x, y)] = 'hand'
+    compose.anchors = b
     return g, cmap, cl
 
 
@@ -854,4 +872,68 @@ def frame(species, cls):
     dx, dy = 16 - int(feet_x + 0.5), 30 - feet_y
     out = Image.new('RGBA', (32, 32), (0, 0, 0, 0))
     out.alpha_composite(im, (dx, dy)) if dx >= 0 and dy >= 0 else out.paste(im, (dx, dy), im)
+    return out
+
+
+# ------------------------------------------------------------------ idle animation
+# Same rules as animate.py / the cowboys: 8 frames x 150 ms, body breathes on frames 2-5, headgear lags one
+# frame on the way up (never down, so no gap opens), hands and held items follow a frame later, feet stay planted.
+NF = 8
+CURVES = dict(
+    body=([0] * 8, [0, 0, 1, 1, 1, 1, 0, 0]),
+    hat=([0] * 8, [0, 0, 1, 1, 1, 1, 1, 0]),
+    tip=([0, 0, 0, 1, 1, 1, 0, 0], [0, 0, 1, 1, 1, 1, 1, 0]),     # wizard-hat tip / feather sway
+    hand=([0] * 8, [0, 0, 0, 1, 1, 1, 0, 0]),
+    item=([0] * 8, [0, 0, 0, 1, 1, 1, 0, 0]),
+    tail=([0, 0, 0, -1, -1, -1, 0, 0], [0] * 8),
+    legs=([0] * 8, [0] * 8),
+)
+ZORD = dict(tail=0, legs=1, body=2, hand=3, item=4, hat=5, tip=6)
+
+
+def anim_frames(species, cls):
+    """8 frames (32x32 RGBA) of the idle loop."""
+    import numpy as np
+    from PIL import Image
+    from animate import _outline
+    from palette import C as PC
+    g, cmap, cl = compose(species, cls)
+    b = compose.anchors
+    lab = dict(LAB)
+    glow = {(x, y) for y in range(H0) for x in range(W0) if g[y][x] == 'I'}
+    eyes = {(x, y) for y in range(H0) for x in range(W0) if g[y][x] == 'E'}
+
+    def colour(ch):
+        v = cmap[ch]
+        v = PC[v] if isinstance(v, str) else v
+        return tuple(v[:3]) + ((v[3],) if len(v) > 3 else (255,))
+
+    P = 2
+    feet_x = (b['legs'][0] + b['legs'][1]) / 2 + P
+    dx0, dy0 = 16 - int(feet_x + 0.5), 30 - (b['feet'] + P)
+    out = []
+    for f in range(NF):
+        layers = {k: np.zeros((H0 + 2 * P, W0 + 2 * P, 4), np.uint8) for k in ZORD}
+        for y in range(H0):
+            for x in range(W0):
+                ch = g[y][x]
+                if ch == '.':
+                    continue
+                part = lab.get((x, y)) or ('body' if y <= b['belt'] else 'legs')
+                if (x, y) in eyes and f == 6 and part == 'body':
+                    ch = 's'                                  # blink
+                if (x, y) in glow and (x * 3 + y + f) % 4 == 0:
+                    ch = '*'                                  # magic flicker
+                ddx, ddy = CURVES[part][0][f], CURVES[part][1][f]
+                layers[part][y + P + ddy, x + P + ddx] = colour(ch)
+        a = np.zeros_like(layers['body'])
+        for k in sorted(ZORD, key=ZORD.get):
+            m = layers[k][:, :, 3] > 0
+            a[m] = layers[k][m]
+        a = _outline(a)
+        im = Image.fromarray(a)
+        frame_im = Image.new('RGBA', (32, 32), (0, 0, 0, 0))
+        frame_im.paste(im, (dx0, dy0), im)
+        assert (np.array(frame_im)[:, :, 3] > 0).sum() == (a[:, :, 3] > 0).sum(), (species, cls, 'clipped')
+        out.append(frame_im)
     return out

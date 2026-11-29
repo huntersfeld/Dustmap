@@ -57,8 +57,7 @@ titled(big, 'D&D species x class', '9 species (rows), 13 classes as the variants
        ).save(f'{OUT}/dnd_species_by_class.png')
 
 # 2. section lineup: one iconic pick per species (what the section shows before you choose a class)
-ICON = dict(human='paladin', elf='ranger', dwarf='fighter', halfling='rogue', gnome='artificer',
-            halforc='barbarian', halfelf='bard', tiefling='warlock', dragonborn='sorcerer')
+ICON = dnd.ICON
 fr = [dnd.frame(s, ICON[s]) for s in rows]
 lb = [dnd.SPECIES[s]['name'] for s in rows]
 titled(lineup(fr, lb, 9, Z=6), 'D&D species', 'section lineup, each shown in one class; 32x32 tokens at 6x'
