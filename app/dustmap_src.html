@@ -1202,7 +1202,7 @@ function renderRegion(){let r=dRect;dRect=null;
   lastR.sid=R.sid;lastR.wh=null;const inner=o=>o.x>=ix0&&o.x<ix1&&o.y>=iy0&&o.y<iy1;
   lastGen=lastGen.filter(g=>!inner(g.o)).concat(gen.filter(g=>inner(g.o)));lastRenderT=performance.now()}
 function renderObjects(){if(ocan.width!==W||ocan.height!==H){ocan.width=W;ocan.height=H}const img=octx.createImageData(W,H);
-  st.objects.filter(o=>o.k!=='landing'&&o.k!=='zone').sort((a,b)=>a.y-b.y).forEach(o=>drawObject(img.data,W,H,o));octx.putImageData(img,0,0);objDirty=false}
+  st.objects.filter(o=>o.k!=='landing'&&o.k!=='zone'&&!dynHid(o)).sort((a,b)=>a.y-b.y).forEach(o=>drawObject(img.data,W,H,o));octx.putImageData(img,0,0);objDirty=false}
 
 // ================= sidebar =================
 function withSize(w,h,fn){const ow=W,oh=H;W=w;H=h;try{return fn()}finally{W=ow;H=oh}}
@@ -3539,12 +3539,15 @@ function lootSprite(k,v,put,R,E,LN,w,h){const gd=C.gold,gl=[250,224,140],gdd=[17
     for(let i=0;i<4;i++)LN(8,2+i*1.6,13,2.5+i*1.6,i%2?boned:bone);LN(8,2,8,8,boned);LN(2,8,11,7,bone);put(1,8,boned);put(12,7,boned)}}
 // ================= dynamite =================
 // A dynamite bundle is an object like any other ({k:'dynamite',x,y,v}) that may also carry br (blast radius in squares,
-// BR_OPTS, default 2) and bd (levels it blasts down, BD_OPTS, default 2). The DM (or a solo editor) lights it from the
+// BR_OPTS, default 2), bd (levels it blasts down, BD_OPTS, default 2; 0 leaves the ground as it is) and hd (1 = hidden from
+// players: it's never drawn into the map image, the DM sees it ghosted with a dotted ring, and its fuse isn't sent to
+// players, so a trigger can set off a trap the party never saw; they still see the blast). The DM (or a solo editor) lights it from the
 // selection bar, with Enter or a double-click; the fuse burns BLAST_FUSE ms and then it explodes:
 //  - the bundle goes, and a crater height op is added: a ragged circle set to the most common level under the blast minus
 //    bd (−3 at the deepest), tagged blast:1. It goes through the normal elevation model, so it renders, undoes, saves and
 //    syncs like any painted pit, and partial redraw only repaints the crater.
-//  - a few rocks (rubble on stone) land around the rim, and any other dynamite inside the blast goes off a moment later.
+//  - every other object inside the blast is destroyed, except other dynamite (it goes off a moment later), triggers,
+//    plates, landing spots and doors/stairs (they carry links). Then a few rocks (rubble on stone) land around the rim.
 //  - one undo takes back the whole blast (crater, rocks and the bundle).
 // The flash, fireball, shockwave, flying dirt, sparks, smoke and a small screen shake are screen only (never in snapshots),
 // drawn between the objects and the fog so fog still hides them. In a session the DM's presence carries the last few fuses
@@ -3552,8 +3555,8 @@ function lootSprite(k,v,put,R,E,LN,w,h){const gd=C.gold,gl=[250,224,140],gdd=[17
 OBJ.push({k:'dynamite',name:'Dynamite',sub:'Light it to blast a crater into the ground',g:'Mine & cave'});
 SIZE.dynamite=[10,12];
 ICON.boom='M12 2l1.8 5.6L19 5l-2.2 5.2L22 12l-5.2 1.8L19 19l-5.2-2.6L12 22l-1.8-5.6L5 19l2.2-5.2L2 12l5.2-1.8L5 5l5.2 2.6z';
-const BLAST_FUSE=1500,BLAST_LEN=2600,BR_OPTS=[1,2,3,4],BD_OPTS=[1,2,3];
-const isDyn=o=>!!o&&o.k==='dynamite';
+const BLAST_FUSE=1500,BLAST_LEN=2600,BR_OPTS=[1,2,3,4],BD_OPTS=[0,1,2,3];
+const isDyn=o=>!!o&&o.k==='dynamite',dynHid=o=>isDyn(o)&&!!o.hd;
 const blastR=o=>BR_OPTS.includes(o.br)?o.br:2,blastD=o=>BD_OPTS.includes(o.bd)?o.bd:2;
 let fuses=[],blasts=[],bmLog=[],bmN=0,shake=null;
 const bmSeen=new Map();
@@ -3568,7 +3571,7 @@ const selDyn=()=>selList().map(i=>st.objects[i]).filter(isDyn);
 function bmEmit(ev){if(mp.role!=='dm')return;ev.n=++bmN;if(!ev.rm)ev.rm=lib.cur;   // the room it happens in: only players there see it
 bmLog.push(ev);if(bmLog.length>8)bmLog.shift();mp.pres.bm=bmLog.slice()}
 function dynLight(list){if(mp.role==='player')return;const now=performance.now();let n=0;
-  list.forEach(o=>{if(!isDyn(o)||fuses.some(f=>f.o===o))return;fuses.push({o,t0:now,x:o.x,y:o.y,rm:lib.cur});n++;bmEmit({f:1,x:Math.round(o.x),y:Math.round(o.y)})});
+  list.forEach(o=>{if(!isDyn(o)||fuses.some(f=>f.o===o))return;fuses.push({o,t0:now,x:o.x,y:o.y,rm:lib.cur});n++;if(!o.hd)bmEmit({f:1,x:Math.round(o.x),y:Math.round(o.y)})});
   if(n&&!roomCtx){sel=null;syncUI()}}
 // most common height under the blast circle (sampled every 2 px). Bring the terrain up to date first, so a chained blast
 // sees the crater the one before it just made, whether or not a frame has redrawn the ground since.
@@ -3580,6 +3583,9 @@ function blastBase(cx,cy,r){if(roomCtx)return 0;   // a room that isn't on scree
 function dynExplode(o){const i=st.objects.indexOf(o);if(i<0)return;   // undone or deleted while the fuse burned
   push();const r=blastR(o)*GRID,cx=o.x,cy=o.y,sid=Math.floor(Math.random()*100000),R=mulberry(sid);
   st.objects.splice(i,1);if(!roomCtx&&sel&&sel.type!=='token'&&sel.type!=='op')sel=null;
+  // everything in the blast is destroyed, except what goes off with it and what isn't really there (triggers, plates,
+  // landing spots) or carries links (doors, stairs)
+  st.objects=st.objects.filter(q=>isDyn(q)||isTrig(q)||q.k==='landing'||isPortalK(q.k)||Math.hypot(q.x-cx,(q.y-cy)/.92)>r);
   const base=blastBase(cx,cy,r),h=Math.max(-3,base-blastD(o));
   if(h<base){const pts=[],N=16;for(let k=0;k<N;k++){const a=k/N*Math.PI*2,d=r*(.84+R()*.26);
       pts.push([Math.max(0,Math.min(W,Math.round(cx+Math.cos(a)*d))),Math.max(0,Math.min(H,Math.round(cy+Math.sin(a)*d*.92)))])}
@@ -3610,11 +3616,17 @@ function blastTick(){const now=performance.now();
 function blastShake(){if(!shake)return[0,0];const t=(performance.now()-shake.t0)/380;if(t>=1){shake=null;return[0,0]}
   const a=shake.a*(1-t)*(1-t);return[Math.round(Math.sin(t*61)*a),Math.round(Math.cos(t*47)*a)]}
 const DIRT=[[150,108,78],[120,84,62],[184,140,100],[96,68,54],[206,170,128]];
-function drawBlasts(g,fv){const now=performance.now(),still=!$('anim').checked||reduce.matches;
+const dynGhost=new Map();   // v -> canvas of the sprite, for drawing hidden bundles on the DM's screen
+function dynHidDraw(g){if(mp.role==='player'||fogPreview)return;const a=.65+.25*Math.sin(performance.now()/300);
+  st.objects.forEach(o=>{if(!dynHid(o))return;const v=(o.v||0)%12;let c=dynGhost.get(v);
+    if(!c){const s=sprite('dynamite',v);c=document.createElement('canvas');c.width=s.sw;c.height=s.sh;const im=c.getContext('2d').createImageData(s.sw,s.sh);im.data.set(s.px);c.getContext('2d').putImageData(im,0,0);c.gl=s.gl;dynGhost.set(v,c)}
+    const[w,h]=SIZE.dynamite,x=Math.round(o.x),y=Math.round(o.y);g.save();g.globalAlpha=.45;g.drawImage(c,Math.round(o.x-w/2)-1-c.gl,Math.round(o.y-h/2)-1-c.gl);g.restore();
+    g.fillStyle=`rgba(176,140,255,${a})`;for(let k=0;k<16;k+=2){const q=k/16*Math.PI*2;g.fillRect(Math.round(x+Math.cos(q)*8)-.5,Math.round(y+h/2+Math.sin(q)*3)-.5,1,1)}})}
+function drawBlasts(g,fv){const now=performance.now(),still=!$('anim').checked||reduce.matches;dynHidDraw(g);
   // DM: show the reach of a selected bundle
   if(mp.role!=='player'&&tool==='select'&&!drag)selDyn().forEach(o=>{const r=blastR(o)*GRID;g.save();g.setLineDash([3,3]);g.lineWidth=1;g.strokeStyle='rgba(255,140,80,.9)';
     g.beginPath();g.ellipse(o.x,o.y,r,r*.92,0,0,7);g.stroke();g.fillStyle='rgba(255,120,60,.08)';g.fill();g.restore()});
-  fuses.forEach(f=>{if(f.rm&&f.rm!==lib.cur||fogAt(fv,f.x,f.y))return;const t=(now-f.t0)/BLAST_FUSE,[sx,sy]=fuseTip(f.x,f.y,t),fl=(Math.floor(now/45)%3);
+  fuses.forEach(f=>{if(f.rm&&f.rm!==lib.cur||fogAt(fv,f.x,f.y)||fogPreview&&f.o&&f.o.hd)return;const t=(now-f.t0)/BLAST_FUSE,[sx,sy]=fuseTip(f.x,f.y,t),fl=(Math.floor(now/45)%3);
     const gr=g.createRadialGradient(sx,sy,0,sx,sy,7);gr.addColorStop(0,'rgba(255,220,120,.75)');gr.addColorStop(1,'rgba(255,160,60,0)');g.fillStyle=gr;g.fillRect(sx-7,sy-7,14,14);
     g.fillStyle='#fff6c8';g.fillRect(Math.round(sx),Math.round(sy),1,1);
     if(!still){const R=mulberry(Math.floor(now/45)*7+(f.x|0));for(let k=0;k<4+fl;k++){g.fillStyle=k%2?'#ffd060':'#ff8a30';g.fillRect(Math.round(sx+(R()-.5)*6),Math.round(sy-R()*5),1,1)}
@@ -3646,11 +3658,12 @@ cv.addEventListener('dblclick',e=>{if(tool!=='select'||mp.role==='player')return
 window.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target!==document.body&&e.target.tagName!=='CANVAS')return;if(tool==='select'&&mp.role!=='player'&&selDyn().length){e.preventDefault();dynLight(selDyn())}});
 // selection bar: light it, and pick how big and how deep it blasts
 function dynSelbar(bar,add){const l=selDyn();if(!l.length)return;const o=l[0],r=blastR(o),d=blastD(o);
-  add('boom',l.length>1?'Light all '+l.length+' fuses':'Light fuse','Enter',`Blasts a crater ${d} level${d>1?'s':''} down, ${r*2} squares across`,()=>dynLight(selDyn()));
+  add('boom',l.length>1?'Light all '+l.length+' fuses':'Light fuse','Enter',d?`Blasts a crater ${d} level${d>1?'s':''} down, ${r*2} squares across`:`Blasts ${r*2} squares across and leaves the ground level`,()=>dynLight(selDyn()));
+  const hd=!!o.hd;add(hd?'reveal':'hide',hd?'Show to players':'Hide from players','',hd?'Players see the bundle on the map':'Players never see it, only the blast. Link it to a trigger for a trap.',()=>{push();selDyn().forEach(q=>{if(hd)delete q.hd;else q.hd=1});objDirty=true;save();selKey='';syncUI()});
   const txt=(label,name,sub,fn)=>{const b=document.createElement('button');b.className='ib ibt';b.textContent=label;b.setAttribute('aria-label',name);b.dataset.tip=name;b.dataset.sub=sub;b.onclick=fn;bar.append(b)};
   const set=(f,opts,cur)=>{push();const nx=opts[(opts.indexOf(cur)+1)%opts.length];selDyn().forEach(q=>q[f]=nx);save();selKey='';syncUI()};
   txt(r*2+'□','Blast width: '+r*2+' squares','Click for a bigger or smaller blast',()=>set('br',BR_OPTS,r));
-  txt('−'+d,'Blast depth: '+d+' level'+(d>1?'s':''),'Click to blast deeper or shallower',()=>set('bd',BD_OPTS,d))}
+  txt(d?'−'+d:'±0',d?'Blast depth: '+d+' level'+(d>1?'s':''):'Blast depth: none, the ground stays level','Click to blast deeper or shallower',()=>set('bd',BD_OPTS,d))}
 // ================= kill =================
 // The DM (or a solo editor) can kill a townsfolk or enemy token: select it, then Kill in the selection bar or K. The token
 // comes off the map at once (one undo puts it back, with its blood), and a screen-only death plays where it stood, in one

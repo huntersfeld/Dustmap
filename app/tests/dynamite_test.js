@@ -50,4 +50,32 @@ await p.waitForTimeout(2600);await p.screenshot({path:path.join(OUT,'dynamite_ch
 await p.evaluate(()=>{const s=window.__dustmap().st;s.objects=s.objects.filter(o=>o.k==='dynamite'||Math.hypot(o.x-150,o.y-250)>14)});
 await p.mouse.click(...await scr(150,250));await p.waitForTimeout(200);
 if(!(await p.textContent('#hint')).includes('Crater'))fail('a selected crater should be called Crater: '+(await p.textContent('#hint')));
+// a blast destroys every object in its reach (other dynamite chains instead, triggers stay); depth 0 leaves no crater
+await p.evaluate(()=>{const s=window.__dustmap().st;s.ops=s.ops.filter(o=>!o.blast);s.objects=[{k:'dynamite',x:120,y:100,v:0,bd:0},{k:'barrels',x:130,y:110,v:0},{k:'cactus',x:100,y:90,v:0},
+  {k:'zone',x:120,y:104,v:0,w:1,h:1,id:'zt',tg:[],rv:0},{k:'barrels',x:240,y:100,v:0}]});
+await p.keyboard.press('Escape');await p.mouse.click(...await scr(120,100));await p.waitForTimeout(200);
+if((await depth.textContent()).trim()!=='±0')fail('depth 0 should read ±0: '+await depth.textContent());
+await p.keyboard.press('Enter');await p.waitForTimeout(2000);s=(await S()).st;
+if(s.ops.some(o=>o.blast))fail('a depth-0 blast should leave the ground level');
+if(s.objects.some(o=>(o.k==='barrels'&&o.x===130)||o.k==='cactus'))fail('objects inside the blast should be destroyed: '+JSON.stringify(s.objects));
+if(!s.objects.some(o=>o.k==='barrels'&&o.x===240))fail('objects outside the blast should stay');
+if(!s.objects.some(o=>o.k==='zone'))fail('the trigger inside the blast should stay');
+await p.keyboard.press('Control+z');await p.waitForTimeout(300);s=(await S()).st;
+if(!s.objects.some(o=>o.k==='cactus')||!s.objects.some(o=>o.k==='dynamite'))fail('undo should bring back what the blast destroyed');
+// hidden dynamite: Hide from players sets hd; the player preview doesn't draw it, the DM sees it ghosted
+await p.evaluate(m=>localStorage.setItem('dustmap-v2',JSON.stringify(m)),{...map,ops:[],objects:[{k:'dynamite',x:200,y:200,v:0}]});await p.reload();await p.waitForTimeout(1500);
+await p.keyboard.press('v');
+const shot=async()=>{await p.mouse.move(5,5);await p.keyboard.press('Escape');await p.waitForTimeout(250);const[x,y]=await scr(200,200);return(await p.screenshot({clip:{x:x-30,y:y-30,width:60,height:60}})).toString('base64')};
+const shown=await shot();
+await p.mouse.click(...await scr(200,200));await p.waitForTimeout(200);
+await p.click('#selbar button[aria-label="Hide from players"]');await p.waitForTimeout(200);
+if(!(await S()).st.objects[0].hd)fail('Hide from players should set hd');
+if(!(await p.locator('#selbar button[aria-label="Show to players"]').count()))fail('a hidden bundle should offer Show to players');
+const ghost=await shot();if(ghost===shown)fail('the DM should see a hidden bundle drawn differently (ghosted)');
+await p.click('#fogprev');const prev=await shot();await p.click('#fogprev');
+await p.mouse.click(...await scr(200,200));await p.waitForTimeout(200);await p.keyboard.press('Delete');await p.waitForTimeout(200);
+if((await S()).st.objects.length)fail('could not delete the bundle');
+await p.click('#fogprev');const none=await shot();await p.click('#fogprev');
+if(prev!==none)fail('the player preview should not draw a hidden bundle');
+if(prev===shown)fail('a visible bundle should be drawn');
 console.log(errs.length?'FAILED\n'+errs.join('\n'):'dynamite_test: all checks passed');await b.close();process.exit(errs.length?1:0)})();
