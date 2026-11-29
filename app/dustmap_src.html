@@ -2094,7 +2094,7 @@ function kGo(){const ks=new Set([...kheld,...kpend]);kpend.clear();let dx=0,dy=0
 function kStep(dx,dy){const i=kTok(),t=st.tokens[i];if(!t)return false;
   const sx=Math.round(t.x/8)*8,sy=Math.round(t.y/8)*8;let nx=sx+dx*GRID,ny=sy+dy*GRID;
   if(nx<8||nx>W-8)nx=sx;if(ny<30||ny>H-1)ny=sy;if(nx===t.x&&ny===t.y)return false;   // the map's edge blocks that way
-  if(walkRule()){const r=walkLine([t.x,t.y],[nx,ny]);if(r.why){walkSay(r.why,r.o);return false}}   // a wall, a cliff or a locked door
+  if(walkRule()){[nx,ny]=walkAlong([t.x,t.y],[nx,ny]);const r=walkLine([t.x,t.y],[nx,ny]);if(r.why){walkSay(r.why,r.o);return false}}   // a wall, a cliff or a locked door
   const key=kKeyOf(t,i),from=[t.x,t.y];kLive();
   if(!kstep||kstep.id!==key)kstep={id:key,n:0,path:[[sx,sy]],h:-1,drop:0};
   if(mp.role!=='player'&&kstep.h!==hist.length){push();kstep.h=hist.length}   // one undo takes back the whole walk
@@ -4755,21 +4755,32 @@ function spanSnap(o){o.n=spanN(o);if(o.k==='bridge')o.b=spanB(o);o.a=spanA(o);de
   if(o.a%90===0){o.x=Math.round((o.x-w/2)/GRID)*GRID+w/2;o.y=Math.round((o.y-h/2)/GRID)*GRID+h/2}else{o.x=Math.round(o.x/8)*8;o.y=Math.round(o.y/8)*8}
   o.x=Math.max(w/2,Math.min(W-w/2,o.x));o.y=Math.max(h/2,Math.min(H-h/2,o.y));return o}
 // for walking: the frame, and the height at each end (the walk height 3 px past it, along the middle)
-function walkSpans(E){return(st.objects||[]).filter(isSpan).map(o=>{const g=spanGeo(o),e=g.L/2+3;
-  return{o,...g,b:spanBox(o),ha:E[walkIx(g.cx-g.ux*e,g.cy-g.uy*e)],hb:E[walkIx(g.cx+g.ux*e,g.cy+g.uy*e)]}})}
-function spanIn(s,x,y){if(x<s.b[0]||x>=s.b[2]||y<s.b[1]||y>=s.b[3])return false;const[u,v]=spanLoc(s,x,y);return u>=-s.L/2&&u<s.L/2&&v>=-s.B/2&&v<s.B/2}
+// A token walks a deck if its feet are within SPANPAD of it (half a square each side): its body is still over the planks,
+// and arrow-key steps (16 px, straight or diagonal) can follow a turned bridge or a ladder that isn't lined up with them.
+const SPANPAD=8;
+function walkSpans(E){return(st.objects||[]).filter(isSpan).map(o=>{const g=spanGeo(o),e=g.L/2+3,c=Math.abs(g.ux),sn=Math.abs(g.uy),P=SPANPAD;
+  return{o,...g,b:[o.x-(g.L*c+(g.B+2*P)*sn)/2,o.y-(g.L*sn+(g.B+2*P)*c)/2,o.x+(g.L*c+(g.B+2*P)*sn)/2,o.y+(g.L*sn+(g.B+2*P)*c)/2],ha:E[walkIx(g.cx-g.ux*e,g.cy-g.uy*e)],hb:E[walkIx(g.cx+g.ux*e,g.cy+g.uy*e)]}})}
+// pad false: on the planks themselves
+function spanIn(s,x,y,pad=true){if(x<s.b[0]||x>=s.b[2]||y<s.b[1]||y>=s.b[3])return false;const[u,v]=spanLoc(s,x,y),hw=s.B/2+(pad?SPANPAD:0);return u>=-s.L/2&&u<s.L/2&&v>=-hw&&v<hw}
 function spanDeck(s,x,y){const a=spanLoc(s,x,y)[0]/s.L+.5;return s.ha+(s.hb-s.ha)*Math.max(0,Math.min(1,a))}
 // where a player's own token stands: on which deck, or on the ground. A page remembers this for the spots its token
-// walked to; a token it never walked (put there by the DM, or after a reload) starts on the deck.
+// walked to; a token it never walked (put there by the DM, or after a reload) starts on the deck if it's on the planks.
 const walkMem=new Map(),walkMemK=p=>Math.round(p[0]*8)+','+Math.round(p[1]*8);
 function walkMemSet(p,h){const k=walkMemK(p);walkMem.delete(k);walkMem.set(k,h);if(walkMem.size>300)walkMem.delete(walkMem.keys().next().value)}
 function walkStart(S,p,E){const on=S.filter(s=>spanIn(s,p[0],p[1]));if(!on.length)return{on:null,cur:E[walkIx(p[0],p[1])]};
-  const m=walkMem.get(walkMemK(p));if(m===null)return{on:null,cur:E[walkIx(p[0],p[1])]};
-  const s=(m!==undefined&&on.find(s=>Math.abs(spanDeck(s,p[0],p[1])-m)<.01))||on[on.length-1];return{on:s,cur:spanDeck(s,p[0],p[1])}}
-// one step onto (x,y) from height cur: the deck being walked stays underfoot; otherwise take the ground or a deck there,
-// whichever is closest to the height the token is at (a deck on a tie)
-function walkPick(S,on,cur,x,y,h){if(on&&spanIn(on,x,y))return{on,h:spanDeck(on,x,y)};let best={on:null,h};
-  for(const s of S)if(s!==on&&spanIn(s,x,y)){const d=spanDeck(s,x,y);if(Math.abs(d-cur)<=Math.abs(best.h-cur))best={on:s,h:d}}return best}
+  const m=walkMem.get(walkMemK(p)),planks=on.filter(s=>spanIn(s,p[0],p[1],false));if(m===null||m===undefined&&!planks.length)return{on:null,cur:E[walkIx(p[0],p[1])]};
+  const s=(m!==undefined&&on.find(s=>Math.abs(spanDeck(s,p[0],p[1])-m)<.01))||planks[planks.length-1]||on[on.length-1];return{on:s,cur:spanDeck(s,p[0],p[1])}}
+// one step onto (x,y) from height cur: the deck being walked stays underfoot; otherwise a deck there the token can step
+// onto (within a level: the one closest to its height), and only if there's none, the ground (passing under the deck).
+// So a token at the foot of a ladder or the low end of a ramp gets on it, even where the ground beside it is just as close.
+function walkPick(S,on,cur,x,y,h){if(on&&spanIn(on,x,y))return{on,h:spanDeck(on,x,y)};let best=null;
+  for(const s of S)if(s!==on&&spanIn(s,x,y)){const d=spanDeck(s,x,y);if(Math.abs(d-cur)<=1&&(!best||Math.abs(d-cur)<Math.abs(best.h-cur)))best={on:s,h:d}}return best||{on:null,h}}
+// An arrow-key step along a turned bridge or a ladder keeps to it: a step that goes mostly the way the deck runs lands on
+// the grid point (every 8 px) nearest its middle line, so steps of 16 px straight or diagonal don't drift off the side.
+function walkAlong(a,b){const E=walkHeights(walkRaster()),S=walkSpans(E),w=walkStart(S,a,E),s=w.on;if(!s)return b;
+  const du=(b[0]-a[0])*s.ux+(b[1]-a[1])*s.uy,len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!len||Math.abs(du)<len*.5)return b;   // a step across it is left alone
+  const u=spanLoc(s,b[0],b[1])[0];if(u<-s.L/2||u>=s.L/2)return b;   // stepping off an end
+  const q=[Math.round((s.cx+s.ux*u)/8)*8,Math.round((s.cy+s.uy*u)/8)*8];return spanIn(s,q[0],q[1])&&(q[0]!==a[0]||q[1]!==a[1])?q:b}
 // ---- drawing: planks across the way over, rails and posts down the sides; a ladder is two rails and rungs ----
 // Each pixel of the box is taken back into the deck's own frame (u along, v across), so a turned one is drawn the same way.
 function spanPix(o,u,v,L,B){if(o.k==='ladder'){const r1=3,r2=B-5;
@@ -4985,7 +4996,7 @@ $('libtour').onclick=tourOpen;$('tour').onclick=()=>{menuShow(false);tourOpen()}
 $('libcave').onclick=caveOpen;$('cave').onclick=()=>{menuShow(false);caveOpen()};
 // read-only peek for the tests
 window.__terrain=()=>({cv:tcan,L:lastR.L,W,H});
-window.__walk={rule:()=>walkRule(),level:(x,y)=>walkHeights(walkRaster())[walkIx(x,y)],reach:(a,b)=>walkReach(a,b),line:(a,b)=>walkLine(a,b),save(){objDirty=true;save()},moved(){mpMoved(st.tokens.find(t=>t.s===0))}};   // tests
+window.__walk={rule:()=>walkRule(),level:(x,y)=>walkHeights(walkRaster())[walkIx(x,y)],reach:(a,b)=>walkReach(a,b),line:(a,b)=>walkLine(a,b),along:(a,b)=>walkAlong(a,b),save(){objDirty=true;save()},moved(){mpMoved(st.tokens.find(t=>t.s===0))}};   // tests
 window.__mpMe=()=>mp.me;window.__entClock=v=>{entClock=v==null?null:+v};window.__rooms={fogAll(){st.fog=fogAll('1');st.fogWalk=true;save()},clearTokens(){st.tokens=[];save()},addObj(o){st.objects.push(o);objDirty=true;save()},roll:r=>rollPost(r),rolls:()=>rolls.map(r=>r.l+'|'+(r.p||''))};   // tests
 window.__dustmap=()=>({rooms:roomIds(),myRoom:mp.myRoom,st,fog:fogGet(),litFires:litFires(fogView()).length,role:mp.role,cam:{...cam},Z,pings:pings.map(p=>({x:p.x,y:p.y,rgb:p.rgb||null})),blasts:blasts.map(b=>({x:b.x,y:b.y,r:b.r})),fuses:fuses.length,kills:kills.length,ents:ents.length,entStyle,throws:throws.length,hits:hits.length,th:thLog.slice(),tool,peers:mp.peers.length,busy:mp.busy,err:mp.err,again:mp.again,ks:kLive()?{n:kstep.n,path:kstep.path}:null,trail:showTrail,stepDraws,hist:hist.length,sel});
 libInit();mpInit();
