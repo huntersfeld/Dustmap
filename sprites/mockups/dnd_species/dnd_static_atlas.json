@@ -1,0 +1,714 @@
+{
+  "frame_width": 32,
+  "frame_height": 32,
+  "pivot": {
+    "x": 16,
+    "y": 31,
+    "note": "bottom-center, standing point"
+  },
+  "status": "static mockups (frame 0 only, no animation yet)",
+  "sprites": {
+    "human_barbarian": {
+      "species": "human",
+      "class": "barbarian",
+      "x": 0,
+      "y": 0
+    },
+    "human_bard": {
+      "species": "human",
+      "class": "bard",
+      "x": 32,
+      "y": 0
+    },
+    "human_cleric": {
+      "species": "human",
+      "class": "cleric",
+      "x": 64,
+      "y": 0
+    },
+    "human_druid": {
+      "species": "human",
+      "class": "druid",
+      "x": 96,
+      "y": 0
+    },
+    "human_fighter": {
+      "species": "human",
+      "class": "fighter",
+      "x": 128,
+      "y": 0
+    },
+    "human_monk": {
+      "species": "human",
+      "class": "monk",
+      "x": 160,
+      "y": 0
+    },
+    "human_paladin": {
+      "species": "human",
+      "class": "paladin",
+      "x": 192,
+      "y": 0
+    },
+    "human_ranger": {
+      "species": "human",
+      "class": "ranger",
+      "x": 224,
+      "y": 0
+    },
+    "human_rogue": {
+      "species": "human",
+      "class": "rogue",
+      "x": 256,
+      "y": 0
+    },
+    "human_sorcerer": {
+      "species": "human",
+      "class": "sorcerer",
+      "x": 288,
+      "y": 0
+    },
+    "human_warlock": {
+      "species": "human",
+      "class": "warlock",
+      "x": 320,
+      "y": 0
+    },
+    "human_wizard": {
+      "species": "human",
+      "class": "wizard",
+      "x": 352,
+      "y": 0
+    },
+    "human_artificer": {
+      "species": "human",
+      "class": "artificer",
+      "x": 384,
+      "y": 0
+    },
+    "elf_barbarian": {
+      "species": "elf",
+      "class": "barbarian",
+      "x": 0,
+      "y": 32
+    },
+    "elf_bard": {
+      "species": "elf",
+      "class": "bard",
+      "x": 32,
+      "y": 32
+    },
+    "elf_cleric": {
+      "species": "elf",
+      "class": "cleric",
+      "x": 64,
+      "y": 32
+    },
+    "elf_druid": {
+      "species": "elf",
+      "class": "druid",
+      "x": 96,
+      "y": 32
+    },
+    "elf_fighter": {
+      "species": "elf",
+      "class": "fighter",
+      "x": 128,
+      "y": 32
+    },
+    "elf_monk": {
+      "species": "elf",
+      "class": "monk",
+      "x": 160,
+      "y": 32
+    },
+    "elf_paladin": {
+      "species": "elf",
+      "class": "paladin",
+      "x": 192,
+      "y": 32
+    },
+    "elf_ranger": {
+      "species": "elf",
+      "class": "ranger",
+      "x": 224,
+      "y": 32
+    },
+    "elf_rogue": {
+      "species": "elf",
+      "class": "rogue",
+      "x": 256,
+      "y": 32
+    },
+    "elf_sorcerer": {
+      "species": "elf",
+      "class": "sorcerer",
+      "x": 288,
+      "y": 32
+    },
+    "elf_warlock": {
+      "species": "elf",
+      "class": "warlock",
+      "x": 320,
+      "y": 32
+    },
+    "elf_wizard": {
+      "species": "elf",
+      "class": "wizard",
+      "x": 352,
+      "y": 32
+    },
+    "elf_artificer": {
+      "species": "elf",
+      "class": "artificer",
+      "x": 384,
+      "y": 32
+    },
+    "dwarf_barbarian": {
+      "species": "dwarf",
+      "class": "barbarian",
+      "x": 0,
+      "y": 64
+    },
+    "dwarf_bard": {
+      "species": "dwarf",
+      "class": "bard",
+      "x": 32,
+      "y": 64
+    },
+    "dwarf_cleric": {
+      "species": "dwarf",
+      "class": "cleric",
+      "x": 64,
+      "y": 64
+    },
+    "dwarf_druid": {
+      "species": "dwarf",
+      "class": "druid",
+      "x": 96,
+      "y": 64
+    },
+    "dwarf_fighter": {
+      "species": "dwarf",
+      "class": "fighter",
+      "x": 128,
+      "y": 64
+    },
+    "dwarf_monk": {
+      "species": "dwarf",
+      "class": "monk",
+      "x": 160,
+      "y": 64
+    },
+    "dwarf_paladin": {
+      "species": "dwarf",
+      "class": "paladin",
+      "x": 192,
+      "y": 64
+    },
+    "dwarf_ranger": {
+      "species": "dwarf",
+      "class": "ranger",
+      "x": 224,
+      "y": 64
+    },
+    "dwarf_rogue": {
+      "species": "dwarf",
+      "class": "rogue",
+      "x": 256,
+      "y": 64
+    },
+    "dwarf_sorcerer": {
+      "species": "dwarf",
+      "class": "sorcerer",
+      "x": 288,
+      "y": 64
+    },
+    "dwarf_warlock": {
+      "species": "dwarf",
+      "class": "warlock",
+      "x": 320,
+      "y": 64
+    },
+    "dwarf_wizard": {
+      "species": "dwarf",
+      "class": "wizard",
+      "x": 352,
+      "y": 64
+    },
+    "dwarf_artificer": {
+      "species": "dwarf",
+      "class": "artificer",
+      "x": 384,
+      "y": 64
+    },
+    "halfling_barbarian": {
+      "species": "halfling",
+      "class": "barbarian",
+      "x": 0,
+      "y": 96
+    },
+    "halfling_bard": {
+      "species": "halfling",
+      "class": "bard",
+      "x": 32,
+      "y": 96
+    },
+    "halfling_cleric": {
+      "species": "halfling",
+      "class": "cleric",
+      "x": 64,
+      "y": 96
+    },
+    "halfling_druid": {
+      "species": "halfling",
+      "class": "druid",
+      "x": 96,
+      "y": 96
+    },
+    "halfling_fighter": {
+      "species": "halfling",
+      "class": "fighter",
+      "x": 128,
+      "y": 96
+    },
+    "halfling_monk": {
+      "species": "halfling",
+      "class": "monk",
+      "x": 160,
+      "y": 96
+    },
+    "halfling_paladin": {
+      "species": "halfling",
+      "class": "paladin",
+      "x": 192,
+      "y": 96
+    },
+    "halfling_ranger": {
+      "species": "halfling",
+      "class": "ranger",
+      "x": 224,
+      "y": 96
+    },
+    "halfling_rogue": {
+      "species": "halfling",
+      "class": "rogue",
+      "x": 256,
+      "y": 96
+    },
+    "halfling_sorcerer": {
+      "species": "halfling",
+      "class": "sorcerer",
+      "x": 288,
+      "y": 96
+    },
+    "halfling_warlock": {
+      "species": "halfling",
+      "class": "warlock",
+      "x": 320,
+      "y": 96
+    },
+    "halfling_wizard": {
+      "species": "halfling",
+      "class": "wizard",
+      "x": 352,
+      "y": 96
+    },
+    "halfling_artificer": {
+      "species": "halfling",
+      "class": "artificer",
+      "x": 384,
+      "y": 96
+    },
+    "gnome_barbarian": {
+      "species": "gnome",
+      "class": "barbarian",
+      "x": 0,
+      "y": 128
+    },
+    "gnome_bard": {
+      "species": "gnome",
+      "class": "bard",
+      "x": 32,
+      "y": 128
+    },
+    "gnome_cleric": {
+      "species": "gnome",
+      "class": "cleric",
+      "x": 64,
+      "y": 128
+    },
+    "gnome_druid": {
+      "species": "gnome",
+      "class": "druid",
+      "x": 96,
+      "y": 128
+    },
+    "gnome_fighter": {
+      "species": "gnome",
+      "class": "fighter",
+      "x": 128,
+      "y": 128
+    },
+    "gnome_monk": {
+      "species": "gnome",
+      "class": "monk",
+      "x": 160,
+      "y": 128
+    },
+    "gnome_paladin": {
+      "species": "gnome",
+      "class": "paladin",
+      "x": 192,
+      "y": 128
+    },
+    "gnome_ranger": {
+      "species": "gnome",
+      "class": "ranger",
+      "x": 224,
+      "y": 128
+    },
+    "gnome_rogue": {
+      "species": "gnome",
+      "class": "rogue",
+      "x": 256,
+      "y": 128
+    },
+    "gnome_sorcerer": {
+      "species": "gnome",
+      "class": "sorcerer",
+      "x": 288,
+      "y": 128
+    },
+    "gnome_warlock": {
+      "species": "gnome",
+      "class": "warlock",
+      "x": 320,
+      "y": 128
+    },
+    "gnome_wizard": {
+      "species": "gnome",
+      "class": "wizard",
+      "x": 352,
+      "y": 128
+    },
+    "gnome_artificer": {
+      "species": "gnome",
+      "class": "artificer",
+      "x": 384,
+      "y": 128
+    },
+    "halforc_barbarian": {
+      "species": "halforc",
+      "class": "barbarian",
+      "x": 0,
+      "y": 160
+    },
+    "halforc_bard": {
+      "species": "halforc",
+      "class": "bard",
+      "x": 32,
+      "y": 160
+    },
+    "halforc_cleric": {
+      "species": "halforc",
+      "class": "cleric",
+      "x": 64,
+      "y": 160
+    },
+    "halforc_druid": {
+      "species": "halforc",
+      "class": "druid",
+      "x": 96,
+      "y": 160
+    },
+    "halforc_fighter": {
+      "species": "halforc",
+      "class": "fighter",
+      "x": 128,
+      "y": 160
+    },
+    "halforc_monk": {
+      "species": "halforc",
+      "class": "monk",
+      "x": 160,
+      "y": 160
+    },
+    "halforc_paladin": {
+      "species": "halforc",
+      "class": "paladin",
+      "x": 192,
+      "y": 160
+    },
+    "halforc_ranger": {
+      "species": "halforc",
+      "class": "ranger",
+      "x": 224,
+      "y": 160
+    },
+    "halforc_rogue": {
+      "species": "halforc",
+      "class": "rogue",
+      "x": 256,
+      "y": 160
+    },
+    "halforc_sorcerer": {
+      "species": "halforc",
+      "class": "sorcerer",
+      "x": 288,
+      "y": 160
+    },
+    "halforc_warlock": {
+      "species": "halforc",
+      "class": "warlock",
+      "x": 320,
+      "y": 160
+    },
+    "halforc_wizard": {
+      "species": "halforc",
+      "class": "wizard",
+      "x": 352,
+      "y": 160
+    },
+    "halforc_artificer": {
+      "species": "halforc",
+      "class": "artificer",
+      "x": 384,
+      "y": 160
+    },
+    "halfelf_barbarian": {
+      "species": "halfelf",
+      "class": "barbarian",
+      "x": 0,
+      "y": 192
+    },
+    "halfelf_bard": {
+      "species": "halfelf",
+      "class": "bard",
+      "x": 32,
+      "y": 192
+    },
+    "halfelf_cleric": {
+      "species": "halfelf",
+      "class": "cleric",
+      "x": 64,
+      "y": 192
+    },
+    "halfelf_druid": {
+      "species": "halfelf",
+      "class": "druid",
+      "x": 96,
+      "y": 192
+    },
+    "halfelf_fighter": {
+      "species": "halfelf",
+      "class": "fighter",
+      "x": 128,
+      "y": 192
+    },
+    "halfelf_monk": {
+      "species": "halfelf",
+      "class": "monk",
+      "x": 160,
+      "y": 192
+    },
+    "halfelf_paladin": {
+      "species": "halfelf",
+      "class": "paladin",
+      "x": 192,
+      "y": 192
+    },
+    "halfelf_ranger": {
+      "species": "halfelf",
+      "class": "ranger",
+      "x": 224,
+      "y": 192
+    },
+    "halfelf_rogue": {
+      "species": "halfelf",
+      "class": "rogue",
+      "x": 256,
+      "y": 192
+    },
+    "halfelf_sorcerer": {
+      "species": "halfelf",
+      "class": "sorcerer",
+      "x": 288,
+      "y": 192
+    },
+    "halfelf_warlock": {
+      "species": "halfelf",
+      "class": "warlock",
+      "x": 320,
+      "y": 192
+    },
+    "halfelf_wizard": {
+      "species": "halfelf",
+      "class": "wizard",
+      "x": 352,
+      "y": 192
+    },
+    "halfelf_artificer": {
+      "species": "halfelf",
+      "class": "artificer",
+      "x": 384,
+      "y": 192
+    },
+    "tiefling_barbarian": {
+      "species": "tiefling",
+      "class": "barbarian",
+      "x": 0,
+      "y": 224
+    },
+    "tiefling_bard": {
+      "species": "tiefling",
+      "class": "bard",
+      "x": 32,
+      "y": 224
+    },
+    "tiefling_cleric": {
+      "species": "tiefling",
+      "class": "cleric",
+      "x": 64,
+      "y": 224
+    },
+    "tiefling_druid": {
+      "species": "tiefling",
+      "class": "druid",
+      "x": 96,
+      "y": 224
+    },
+    "tiefling_fighter": {
+      "species": "tiefling",
+      "class": "fighter",
+      "x": 128,
+      "y": 224
+    },
+    "tiefling_monk": {
+      "species": "tiefling",
+      "class": "monk",
+      "x": 160,
+      "y": 224
+    },
+    "tiefling_paladin": {
+      "species": "tiefling",
+      "class": "paladin",
+      "x": 192,
+      "y": 224
+    },
+    "tiefling_ranger": {
+      "species": "tiefling",
+      "class": "ranger",
+      "x": 224,
+      "y": 224
+    },
+    "tiefling_rogue": {
+      "species": "tiefling",
+      "class": "rogue",
+      "x": 256,
+      "y": 224
+    },
+    "tiefling_sorcerer": {
+      "species": "tiefling",
+      "class": "sorcerer",
+      "x": 288,
+      "y": 224
+    },
+    "tiefling_warlock": {
+      "species": "tiefling",
+      "class": "warlock",
+      "x": 320,
+      "y": 224
+    },
+    "tiefling_wizard": {
+      "species": "tiefling",
+      "class": "wizard",
+      "x": 352,
+      "y": 224
+    },
+    "tiefling_artificer": {
+      "species": "tiefling",
+      "class": "artificer",
+      "x": 384,
+      "y": 224
+    },
+    "dragonborn_barbarian": {
+      "species": "dragonborn",
+      "class": "barbarian",
+      "x": 0,
+      "y": 256
+    },
+    "dragonborn_bard": {
+      "species": "dragonborn",
+      "class": "bard",
+      "x": 32,
+      "y": 256
+    },
+    "dragonborn_cleric": {
+      "species": "dragonborn",
+      "class": "cleric",
+      "x": 64,
+      "y": 256
+    },
+    "dragonborn_druid": {
+      "species": "dragonborn",
+      "class": "druid",
+      "x": 96,
+      "y": 256
+    },
+    "dragonborn_fighter": {
+      "species": "dragonborn",
+      "class": "fighter",
+      "x": 128,
+      "y": 256
+    },
+    "dragonborn_monk": {
+      "species": "dragonborn",
+      "class": "monk",
+      "x": 160,
+      "y": 256
+    },
+    "dragonborn_paladin": {
+      "species": "dragonborn",
+      "class": "paladin",
+      "x": 192,
+      "y": 256
+    },
+    "dragonborn_ranger": {
+      "species": "dragonborn",
+      "class": "ranger",
+      "x": 224,
+      "y": 256
+    },
+    "dragonborn_rogue": {
+      "species": "dragonborn",
+      "class": "rogue",
+      "x": 256,
+      "y": 256
+    },
+    "dragonborn_sorcerer": {
+      "species": "dragonborn",
+      "class": "sorcerer",
+      "x": 288,
+      "y": 256
+    },
+    "dragonborn_warlock": {
+      "species": "dragonborn",
+      "class": "warlock",
+      "x": 320,
+      "y": 256
+    },
+    "dragonborn_wizard": {
+      "species": "dragonborn",
+      "class": "wizard",
+      "x": 352,
+      "y": 256
+    },
+    "dragonborn_artificer": {
+      "species": "dragonborn",
+      "class": "artificer",
+      "x": 384,
+      "y": 256
+    }
+  }
+}

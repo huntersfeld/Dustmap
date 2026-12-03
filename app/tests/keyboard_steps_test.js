@@ -29,6 +29,13 @@ try{
     await tap(p,'ArrowRight');await tap(p,'ArrowRight');await tap(p,'ArrowDown');
     d=await S(p);let t=d.st.tokens[i];if(t.x!==x0+32||t.y!==y0+16)fail(`arrows: expected ${x0+32},${y0+16} got ${t.x},${t.y}`);
     if(!d.ks||d.ks.n!==2)fail('right, right, down is one straight step and one diagonal (2), got '+JSON.stringify(d.ks));
+    // the movement trail is off by default: the walk counts but nothing is drawn, until it's turned on in the menu (and that sticks)
+    if(d.trail||await p.isChecked('#trail'))fail('movement trail should start off');
+    {const n0=d.stepDraws;await p.waitForTimeout(200);if((await S(p)).stepDraws!==n0)fail('trail drawn while it is off')}
+    await p.click('#more');await p.click('label[for=trail]');await p.click('#more');await p.evaluate(()=>document.activeElement.blur());await p.waitForTimeout(200);
+    if(!(await S(p)).trail||await p.evaluate(()=>localStorage.getItem('dustmap-trail'))!=='1')fail('menu did not turn the trail on');
+    {const n0=(await S(p)).stepDraws;await p.waitForTimeout(200);if(!((await S(p)).stepDraws>n0))fail('trail not drawn once on')}
+    if(!(await p.isHidden('#menu')))fail('menu should close');if(((await S(p)).ks||{}).n!==2)fail('the menu lost the walk');
     // WASD
     await tap(p,'a');await tap(p,'w');d=await S(p);t=d.st.tokens[i];if(t.x!==x0+16||t.y!==y0)fail('WASD did not step');
     if(d.ks.n!==1)fail('after WASD the token is one square from the start, count should be 1, got '+d.ks.n);
@@ -92,9 +99,12 @@ try{
     await p.keyboard.press('v');await p.mouse.click(...await scr(p,t.x,t.y-10));await p.waitForTimeout(150);
     await tap(p,'ArrowRight');await p.waitForTimeout(400);if(await curName()!==home)fail('one step short of the door should stay home');
     await tap(p,'ArrowRight');await p.waitForTimeout(600);
-    if(await curName()!=='Cellar')fail('stepping onto the door with the keys should open the Cellar, got '+await curName());
-    if((await S(p)).st.tokens.filter(t=>t.s<4).length!==4)fail('the party should arrive in the Cellar');
-    if((await S(p)).ks)fail('the step count should end on a new map');
+    // only that token goes through (the rest of the party stays, so the map does too)
+    if(await curName()!==home)fail('one token going through should keep the map open, got '+await curName());
+    if((await S(p)).st.tokens.some(q=>q.s===0))fail('the token that stepped on the door should leave');
+    {const l=await p.evaluate(()=>JSON.parse(localStorage.getItem('dustmap-library'))),c=l.maps.find(m=>m.name==='Cellar');
+     const cel=await p.evaluate(id=>JSON.parse(localStorage.getItem('dustmap-map:'+id)),c.id);if(cel.tokens.filter(q=>q.s===0).length!==1)fail('it should arrive in the Cellar')}
+    if((await S(p)).ks)fail('the step count should end when the token leaves');
     if(errs.length)fail('page errors: '+errs.join('; '));
     await ctx.close();console.log('door ok')}
 
@@ -125,7 +135,7 @@ try{
   await p1.mouse.click(640,430);for(let k=0;k<4;k++){await p1.keyboard.press('ArrowRight');await p1.waitForTimeout(60)}await p1.keyboard.press('s');await p1.waitForTimeout(120);
   let pw=(await S(p1)).st.tokens.find(t=>t.id===w0.id);if(pw.x!==wx+64||pw.y!==wy+16)fail(`player keys: expected ${wx+64},${wy+16} got ${pw.x},${pw.y}`);
   await until(async()=>{const t=(await S(dm)).st.tokens.find(t=>t.id===w0.id);return t&&t.x===wx+64&&t.y===wy+16},'DM page took every quick step');
-  await until(()=>{const t=(store.get('live/tokens')||{list:[]}).list.find(t=>t.id===w0.id);return t&&t.x===wx+64&&t.y===wy+16},'shared tokens updated');
+  await until(()=>{const t=(store.get('rm/'+(store.get('live/rooms')||{}).lobby+'/tokens')||{list:[]}).list.find(t=>t.id===w0.id);return t&&t.x===wx+64&&t.y===wy+16},'shared tokens updated');
   await p1.waitForTimeout(600);pw=(await S(p1)).st.tokens.find(t=>t.id===w0.id);if(pw.x!==wx+64)fail('player token jumped back after the DM push');
   if(((await S(p1)).ks||{}).n!==4)fail('player count should be 4 (the last right + down is a diagonal), got '+JSON.stringify((await S(p1)).ks));
   // more steps after the shared doc caught up still land
@@ -137,7 +147,9 @@ try{
    for(let k=0;k<10;k++){await p1.keyboard.press('ArrowRight');await p1.waitForTimeout(150)}
    await until(async()=>(await S(dm)).st.tokens.find(t=>t.id===w0.id).x===bx,'walk back')}
   await p1.keyboard.press('ArrowUp');await until(async()=>{const t=(await S(dm)).st.tokens.find(t=>t.id===w0.id);return t.y===wy},'later step lands');
-  // the DM sees the player's count via presence
+  // the DM sees the player's count via presence, drawn once the DM turns the trail on (it's each person's own setting)
+  {const n0=(await S(dm)).stepDraws;await dm.waitForTimeout(200);if((await S(dm)).stepDraws!==n0)fail('DM drew a trail with it off')}
+  await dm.evaluate(()=>{const c=document.getElementById('trail');c.checked=true;c.dispatchEvent(new Event('change'))});
   const pn=((await S(p1)).ks||{}).n;await until(()=>{const pr=[...pres.values()].find(q=>q.by==='u_p1');let o=pr&&pr.presence;if(typeof o==='string')o=JSON.parse(o);return o&&o.ks&&o.ks.n===pn&&o.ks.id===w0.id},'count on presence');
   await dm.waitForTimeout(300);{const t=(await S(dm)).st.tokens.find(t=>t.id===w0.id),c=await scr(dm,t.x,t.y);await dm.screenshot({path:path.join(OUT,'keyboard_steps_dm_sees.png'),clip:{x:Math.max(0,c[0]-220),y:Math.max(0,c[1]-160),width:440,height:280}})}
   // nobody else's token moved
@@ -147,7 +159,7 @@ try{
     for(let y=72;y<d.st.rows*16-16;y+=16)for(let x=24;x<d.st.cols*16-24;x+=16)if(d.st.tokens.every(o=>o===t||Math.hypot(o.x-x,o.y-y)>48)){t.x=x;t.y=y;return}},w0.id);await dm.evaluate(()=>{window.dispatchEvent(new Event('focus'))});
   await dm.mouse.click(...await scr(dm,(await S(dm)).st.tokens.find(t=>t.id===w0.id).x,(await S(dm)).st.tokens.find(t=>t.id===w0.id).y-10));await dm.waitForTimeout(100);
   const dmY=(await S(dm)).st.tokens.find(t=>t.id===w0.id).y;await dm.keyboard.press('ArrowDown');await dm.waitForTimeout(150);const dmT=(await S(dm)).st.tokens.find(t=>t.id===w0.id);if(!(await S(dm)).sel||(await S(dm)).st.tokens[(await S(dm)).sel.i].id!==w0.id)fail('DM could not select the wizard');if(dmT.y!==dmY+16)fail('DM arrow did not step the selected player token: '+JSON.stringify(dmT));
-  await until(async()=>{const t=(await S(p1)).st.tokens.find(t=>t.id===w0.id);return t.x===dmT.x&&t.y===dmT.y},'player sees the DM move',5000).catch(async e=>{console.log('dm',dmT,'p1',(await S(p1)).st.tokens.find(t=>t.id===w0.id),'store',(store.get('live/tokens')||{list:[]}).list.find(t=>t.id===w0.id),await p1.evaluate(()=>0));throw e});
+  await until(async()=>{const t=(await S(p1)).st.tokens.find(t=>t.id===w0.id);return t.x===dmT.x&&t.y===dmT.y},'player sees the DM move',5000).catch(async e=>{console.log('dm',dmT,'p1',(await S(p1)).st.tokens.find(t=>t.id===w0.id),'store',(store.get('rm/'+(store.get('live/rooms')||{}).lobby+'/tokens')||{list:[]}).list.find(t=>t.id===w0.id),await p1.evaluate(()=>0));throw e});
   if((await S(p1)).ks)fail('player count should reset when the DM moves their token');
   await p1.keyboard.press('ArrowRight');await until(async()=>{const t=(await S(dm)).st.tokens.find(t=>t.id===w0.id);return t.x===dmT.x+16&&t.y===dmT.y},'player step from the new spot');
   for(const p of pages)if(p.errs.length)fail(p.id+' page errors: '+p.errs.join('; '));

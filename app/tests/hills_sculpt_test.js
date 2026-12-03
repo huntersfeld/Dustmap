@@ -16,24 +16,26 @@ await p.evaluate(()=>{const r=document.getElementById('rag');r.dispatchEvent(new
 const box=await (await p.$('#map')).boundingBox();const z=await p.evaluate(()=>window.__dustmap().Z);const cam=await p.evaluate(()=>window.__dustmap().cam);
 const m=(x,y)=>[box.x+(x-cam.x)*z,box.y+(y-cam.y)*z];
 const st=()=>p.evaluate(()=>window.__dustmap().st);const hops=async()=>(await st()).ops.filter(o=>o.layer==='height');
-// rail opens in sculpt brush mode; the tray has Hill / Cliff and no fixed-level swatches
+// rail opens in sculpt brush mode; the tray has only Cliff (no Hill style) and no fixed-level swatches
 await p.keyboard.press('e');await p.waitForTimeout(100);
 if(await p.evaluate(()=>window.__dustmap().tool)!=='sculpt')fail('Hills should open on the sculpt brush');
 if(await p.$('#p-h0'))fail('old fixed-level swatches should be gone');
-if(!(await p.isVisible('#p-hs0'))||!(await p.isVisible('#p-hs1')))fail('Hill and Cliff styles should be in the tray');
+if(!(await p.isVisible('#p-hs0')))fail('Cliff should be in the tray');
+if(await p.$('#p-hs1'))fail('the Hill style should be gone');
+if((await p.getAttribute('#p-hs0','aria-label'))!=='Cliff')fail('the one style should be Cliff');
 if(await p.isVisible('#hlevel'))fail('level stepper only shows with a hill or cliff selected');
 if(await p.getAttribute('#pm-brush','aria-pressed')!=='true')fail('Brush should be lit');
 // brush: Cliff style, paint, hold, drag up two levels
-await p.click('#p-hs1');let [a,c]=m(120,120);await p.mouse.move(a,c);await p.mouse.down();await p.mouse.move(a+60,c,{steps:6});await p.waitForTimeout(700);
+let [a,c]=m(120,120);await p.mouse.move(a,c);await p.mouse.down();await p.mouse.move(a+60,c,{steps:6});await p.waitForTimeout(700);
 await p.mouse.move(a+60,c-70,{steps:6});await p.mouse.up();await p.waitForTimeout(300);
 let h=await hops();if(h.length!==1||h[0].kind!=='stroke'||h[0].h!==2||h[0].s!==1)fail('brush sculpt should make a +2 cliff stroke, got '+JSON.stringify(h));
 if(!(await p.isVisible('#hlevel'))||(await p.textContent('#hl-v'))!=='+2')fail('the new stroke should be selected with the stepper on +2');
 await p.keyboard.press('ArrowDown');h=await hops();if(h[0].h!==1)fail('↓ should lower the stroke to +1');
-// shape: Hill style, click corners, Enter: one level up and selected
-await p.click('#p-hs0');await p.click('#pm-draw');if(await p.evaluate(()=>window.__dustmap().tool)!=='draw')fail('Shape should switch to shape drawing');
+// shape: click corners, Enter: one level up and selected, always a cliff
+await p.click('#pm-draw');if(await p.evaluate(()=>window.__dustmap().tool)!=='draw')fail('Shape should switch to shape drawing');
 const shape=async pts=>{for(const q of pts){const [x,y]=m(...q);await p.mouse.click(x,y);await p.waitForTimeout(320)}await p.keyboard.press('Enter');await p.waitForTimeout(400)};
 await shape([[300,160],[400,150],[410,240],[310,250]]);
-h=await hops();let sh=h[1];if(!sh||sh.kind!=='poly'||sh.h!==1||sh.s!==0)fail('new shape should be a +1 hill, got '+JSON.stringify(sh));
+h=await hops();let sh=h[1];if(!sh||sh.kind!=='poly'||sh.h!==1||sh.s!==1)fail('new shape should be a +1 cliff, got '+JSON.stringify(sh));
 const y0=sh.pts[0][1];
 if((await p.textContent('#hl-v'))!=='+1')fail('new shape should be selected');
 await p.screenshot({path:out('hills_shape_plus1.png'),clip:{x:box.x,y:box.y,width:box.width,height:box.height}});
@@ -43,8 +45,8 @@ const mid=await hops();if(mid[1].h!==3)fail('dragging should lift live, got h '+
 h=await hops();sh=h[1];if(sh.h!==3)fail('shape should be +3 after the drag, got '+sh.h);if(sh.pts[0][1]!==y0)fail('lifting should not move the outline');
 if(h.length!==2)fail('dragging a shape must not draw a new one');
 await p.screenshot({path:out('hills_shape_plus3.png'),clip:{x:box.x,y:box.y,width:box.width,height:box.height}});
-// switch it to a cliff with the style swatch
-await p.click('#p-hs1');h=await hops();if(h[1].s!==1)fail('style swatch should restyle the selected hill');
+// an old map's soft hill (s:0) draws and walks as a cliff
+if(!(await p.evaluate(()=>{const d=window.__dustmap();return d.st.ops.filter(o=>o.layer==='height').every(o=>o.s===1)})))fail('every raised area should be a cliff');
 // drag it down into a pit: always rock walls
 [a,c]=m(355,195);await p.mouse.move(a,c);await p.mouse.down();await p.mouse.move(a,c+120,{steps:10});await p.mouse.up();await p.waitForTimeout(300);
 h=await hops();if(h[1].h!==-1||h[1].s!==1)fail('dragging down should make a pit, got '+JSON.stringify([h[1].h,h[1].s]));
