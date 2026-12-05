@@ -534,17 +534,17 @@ a.btn{text-decoration:none;color:var(--fg)}
     <div class="row zsize"><span class="note">Size</span>
       <button class="btn ghost sm" id="zwm" aria-label="Narrower">−</button><span id="zw">2</span><button class="btn ghost sm" id="zwp" aria-label="Wider">+</button><span class="note">wide</span>
       <button class="btn ghost sm" id="zhm" aria-label="Shorter">−</button><span id="zh">2</span><button class="btn ghost sm" id="zhp" aria-label="Taller">+</button><span class="note">tall</span></div>
-    <div class="row"><label class="note" for="zon">Goes off when</label><select id="zon"><option value="">The party steps in</option><option value="die">A character dies</option></select></div>
+    <div class="row" id="zonrow"><label class="note" for="zon">Goes off when</label><select id="zon"><option value="">The party steps in</option><option value="die">A character dies</option></select></div>
     <div class="row zwatchrow" id="zwatchrow" hidden><button class="btn sm" id="zwatch" aria-pressed="false">Pick…</button><span class="note" id="zwatched"></span></div>
     <p class="note zhead" id="zhead">When a party token steps in or walks through:</p>
     <div class="row"><label class="note" for="zrv">Reveal</label><select id="zrv"><option value="0">Nothing</option><option value="2">An area I mark</option><option value="1">The whole hidden patch it touches</option></select></div>
     <div class="row zmarkrow" id="zmarkrow"><button class="btn sm" id="zmark" aria-pressed="false">Mark area…</button><span class="note" id="zmarked"></span><button class="btn ghost sm" id="zclear">Clear</button></div>
     <div class="row zlinkrow"><button class="btn sm" id="zlink" aria-pressed="false">Link…</button><span class="note" id="zlinked"></span></div>
     <div class="row" id="zenrow" hidden><label class="note" for="zen">Linked tokens</label><select id="zen"><option value="u">Spring up</option><option value="d">Drop in</option><option value="s">Appear in a puff of smoke</option></select></div>
-    <p class="note" id="zfirenote" hidden>A linked fire is already lit. Select it and use Put it out so the trigger can light it.</p>
+    <p class="note" id="zfirenote" hidden>A linked light is already lit. Select it and use Put it out so the trigger can light it.</p>
     <div class="row" id="zdrrow" hidden><label class="note" for="zdr">Linked doors</label><select id="zdr"><option value="lock">Lock them</option><option value="unlock">Unlock them</option><option value="go">Send the party through</option></select></div>
     <textarea id="zmsg" maxlength="160" placeholder="Message everyone sees (optional)" aria-label="Message everyone sees"></textarea>
-    <div class="row"><label class="note" for="zrep">Goes off</label><select id="zrep"><option value="0">Once</option><option value="1">Every time</option></select></div>
+    <div class="row"><label class="note" for="zrep" id="zrepl">Goes off</label><select id="zrep"><option value="0">Once</option><option value="1">Every time</option></select></div>
     <label class="check note" for="zask"><input type="checkbox" id="zask"> Ask me first</label>
     <label class="check note" for="zoff" title="Link this zone from another trigger: it switches on when that one goes off. Chain them to make pressure plates go in order."><input type="checkbox" id="zoff"> Off until a linked trigger switches it on</label>
     <p class="note" id="zspent" hidden>It already went off. <button class="btn ghost sm" id="zrearm">Re-arm</button></p>
@@ -1019,6 +1019,7 @@ function sprite(k,v){v=(v||0)%12;const key=k+':'+v;if(SPR.has(key))return SPR.ge
   else if(k==='gore'){own=true;goreSprite(put,R,E,v)}
   else if(k==='zone')zoneSprite(put,R);
   else if(k==='iwall')wallSprite(put,R);
+  else if(k==='lamp'||k==='lever')switchSprite(k,v,put,R,E,LN,w,h);
   else if(k==='chest'||k==='gold'||k==='plate'||k==='bones')lootSprite(k,v,put,R,E,LN,w,h);
   else if(k==='door'||k==='stairsdown'||k==='stairsup'||k==='entrance'||k==='trapdoor'||k==='hole'||k==='landing')portalSprite(k,put,R,E,LN,w,h);
   else if(k==='well'){E(8,8,8,8,(x,y)=>hash(x>>1,y>>1,3)>.5?C.stone:C.stoned);E(8,8,5,5,C.dark);E(8,8.5,3.5,3,C.water);put(7,7,C.water2);
@@ -1233,7 +1234,7 @@ function elevSwatch(e){const g=e.h<0?[{kind:'poly',layer:'ground',t:3,pts:full}]
 function objSwatch(k){const[w,h]=SIZE[k];const c=document.createElement('canvas');const s=Math.max(w,h)+8;c.width=c.height=s;c.className='objsw';
   const g=c.getContext('2d');g.fillStyle='rgb(240,202,184)';g.fillRect(0,0,s,s);const img=g.getImageData(0,0,s,s);
   const o={k,x:s/2,y:s/2+(k==='torch'?3:k==='campfire'?3:0),v:k==='saloon'?4:k==='hotel'?2:0};drawObject(img.data,s,s,o);g.putImageData(img,0,0);
-  if(isFire(o)){const F=FIRE[k];g.drawImage(flameFrames(k)[2],Math.round(o.x-F.w/2),Math.round(flameTop(o)))}return c}
+  if(isFire(o)){const F=FIRE[k];g.drawImage(flameFrames(k)[2],Math.round(o.x-F.w/2),Math.round(flameTop(o)))}if(isLamp(o))lampLit(g,o,0,1);return c}
 function itemBtn(id,cv,name,sub,key,on){const b=document.createElement('button');b.className='sw';b.id=id;b.setAttribute('aria-pressed','false');b.setAttribute('aria-label',name);
   b.dataset.tip=name;if(sub)b.dataset.sub=sub;
   if(key){b.dataset.key=key;b.dataset.n=key;const k=document.createElement('span');k.className='k';k.textContent=key;b.append(k)}
@@ -1330,7 +1331,7 @@ function paintPick(s){$('gridpick').querySelectorAll('span').forEach(el=>el.clas
 // Objects tray: Decoration / Light sources / Interaction, picked like the Tokens tray's Party / Town / Enemies.
 // Every swatch stays in the tray (hidden outside its category) so a mix can span categories.
 const OBJCATS=[['decor','Decor','Decoration'],['light','Lights','Light sources'],['interact','Interact','Interaction']];
-const LIGHTK=new Set(['torch','campfire','lantern','crystals']),INTERK=new Set(['sign','dynamite','landing','zone','plate']);
+const LIGHTK=new Set(['torch','campfire','lamp','lantern','crystals']),INTERK=new Set(['sign','dynamite','landing','zone','plate','lever']);
 const objCatOf=k=>k.startsWith('stamp:')?'decor':LIGHTK.has(k)?'light':INTERK.has(k)||(OBJ.find(o=>o.k===k)||{}).g==='Doors & stairs'?'interact':'decor';
 let objCat='decor',objAuto=null;   // objAuto: what was picked before a tab switch auto-picked that tab's first object, so a Ctrl-click mix starts from it
 // Decor is split again into subcategories, picked from a second column to the right of the Decor/Lights/Interact column.
@@ -1590,7 +1591,7 @@ function drawFires(g,ts,fv){const list=litFires(fv);if(!list.length)return;const
   list.forEach((o,i)=>{const F=FIRE[o.k],fr=flameFrames(o.k)[still?2:(Math.floor(t/105)+i*3)%8];
     g.drawImage(fr,Math.round(o.x-F.w/2),Math.round(flameTop(o)))})}
 function drawWorld(g,s,ts){ // draw terrain, objects, tokens and grid in map units (transform already set)
-  g.imageSmoothingEnabled=false;g.drawImage(tcan,0,0);g.drawImage(ocan,0,0);const fv=fogView();drawFires(g,ts===undefined?performance.now():ts,fv);if(g===ctx){drawBlasts(g,fv);killUnder(g,fv)}
+  g.imageSmoothingEnabled=false;g.drawImage(tcan,0,0);g.drawImage(ocan,0,0);const fv=fogView();drawFires(g,ts===undefined?performance.now():ts,fv);drawLamps(g,ts===undefined?performance.now():ts,fv);if(g===ctx){drawBlasts(g,fv);killUnder(g,fv)}
   drawFogSolid(g,fv);
   const scr=g===ctx;if(scr)entPrune();
   st.tokens.filter(t=>scr?tokSeen(fv,t):tokShown(fv,t)).map(t=>{const gh=t.id&&mp.ghost.get(t.id);return gh?{...t,x:gh[0],y:gh[1],ref:t}:t}).sort((a,b)=>a.y-b.y).forEach(t=>{if(scr)tokAura(g,t);tokDraw(g,t,scr)});
@@ -2760,7 +2761,7 @@ function mpTick(){if(!mp.room)return;let pr;
       drag:tk&&tk.id?{id:tk.id,x:Math.round(tk.x),y:Math.round(tk.y)}:null,ping:mp.pres.ping||null,mv:mp.pres.mv||null,pick:Number.isInteger(mp.pres.pick)?mp.pres.pick:null,ch:mp.role==='player'&&myChar?{c:myChar,n:myCharN}:null,go:mp.role==='player'&&mp.pres.go||null,bm:mp.role==='dm'&&mp.pres.bm||null,tp:TESTPLAYER?1:null,ks:kPres(),th:mp.role==='player'&&mp.pres.th||null,rl:mp.pres.rl||null}}
   const j=JSON.stringify(pr);if(j===mp.sent)return;mp.sent=mp.role==='off'?'':j;mp.room.presence(pr).catch(()=>{})}
 const ptOk=q=>Array.isArray(q)&&q.length===2&&fin(q[0])&&fin(q[1]);
-function mpPeers(ch){mp.peers=ch.peers;const now=performance.now(),ghost=new Map(),dragging=new Set(),stepped=[],changed=new Set();let commit=false,goDoor=null;
+function mpPeers(ch){mp.peers=ch.peers;const now=performance.now(),ghost=new Map(),dragging=new Set(),stepped=[],swUse=[],changed=new Set();let commit=false,goDoor=null;
   for(const p of ch.peers){if(p.sameTab)continue;const pr=p.presence||{},key=p.peer,here=peerHere(pr),rm=peerRoom(pr)||lib.cur;
     // pointer trails, pings and drags only show to people in the same room
     let tr=mp.trails.get(key);
@@ -2785,13 +2786,15 @@ function mpPeers(ch){mp.peers=ch.peers;const now=performance.now(),ghost=new Map
           // a move through a wall or a locked door (an old page, or a hand-made one) doesn't count: send the token back where it was
           if(!walkReach([t.x,t.y],to)){mp.walkLast.delete(t.id);zonePaths.delete(t.id);mp.plMv.delete(t.id);mp.tokForce.add(t.id);changed.add(lib.cur);return}
           const from=mp.walkLast.get(t.id)||[t.x,t.y];t.x=to[0];t.y=to[1];fogWalk(t,from,[t.x,t.y]);mp.walkLast.delete(t.id);mp.plMv.set(t.id,[t.x,t.y]);changed.add(lib.cur);stepped.push([t,from,zonePaths.get(t.id),lib.cur]);zonePaths.delete(t.id)}})}
-      const gi=inRoom(rm,()=>portalAsked(p,pr));if(gi)goDoor={...gi,rm}}}
+      const gi=inRoom(rm,()=>portalAsked(p,pr));if(gi){if(gi.sw)swUse.push({...gi,rm});else goDoor={...gi,rm}}}}
   for(const l of ch.left){bmSeen.delete(l.peer);goSeen.delete(l.peer);mp.trails.delete(l.peer);mp.pingSeen.delete(l.peer);mp.mvSeen.delete(l.peer);mp.ksSeen.delete(l.peer);mp.pickSeen.delete(l.peer);mp.chSeen.delete(l.peer)}
   if(mp.role==='dm'&&mpPicks(ch.peers))commit=true;
   for(const id of [...mp.walkLast.keys()])if(!dragging.has(id))mp.walkLast.delete(id);
   for(const id of [...zonePaths.keys()])if(!dragging.has(id))zonePaths.delete(id);
   mp.ghost=ghost;if(commit)changed.add(lib.cur);changed.forEach(id=>inRoom(id,save));mpUI();
   // a player walked onto a door, or clicked one beside their token
+  // a player pulled a lever, or switched a lamp they're allowed to, beside their token
+  swUse.forEach(({id,t,rm})=>inRoom(rm,()=>switchUse(id,t)));
   if(goDoor){const{id,t,rm}=goDoor;setTimeout(()=>inRoom(rm,()=>{const j=st.objects.findIndex(o=>o.id===id);if(j>=0)portalGo(j,t)}),120)}
   else stepped.forEach(([t,from,zp,rm])=>inRoom(rm,()=>portalStep(t,true,from)));
   stepped.forEach(([t,from,zp,rm])=>inRoom(rm,()=>zoneStep(t,[...(zp||[from]),[t.x,t.y]],true)))}
@@ -4372,6 +4375,7 @@ function portalAsk(i){const o=st.objects[i];if(!o)return;if(o.lock)return portal
 // (a request already there when the DM's page first sees that player is old, so it's ignored)
 function portalAsked(p,pr){const g=pr.go&&typeof pr.go.id==='string'&&fin(pr.go.n)?pr.go:null,n=g?+g.n:0,seen=goSeen.get(p.peer);goSeen.set(p.peer,n);
   if(seen===undefined||!n||n===seen)return null;
+  const sw=st.objects.find(o=>o.id===g.id&&switchable(o));if(sw){const t=st.tokens.find(t=>mp.sess&&mp.sess.assign[t.s]===p.by&&portalNear(t,sw));return t?{id:g.id,t,sw:1}:null}
   const i=st.objects.findIndex(o=>o.id===g.id&&isPortalK(o.k));if(i<0||st.objects[i].lock||!st.objects[i].to)return null;
   const t=st.tokens.find(t=>mp.sess&&mp.sess.assign[t.s]===p.by&&portalNear(t,st.objects[i]));return t?{id:g.id,t}:null}
 // ---- the DM's editor: what it looks like, where it leads, where the party arrives ----
@@ -4495,12 +4499,13 @@ OBJ.push({k:'zone',name:'Trigger zone',sub:'An invisible area that does somethin
 ICON.zone='M13 2L4 14h7l-1 8 9-12h-7z';
 ICON.flame='M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-3 3-5 5-5 8 0 4 3 7 7 7z';
 const ZMSG_MAX=160,ZMAX=20;
-const isZone=o=>!!o&&o.k==='zone',isPlate=o=>!!o&&o.k==='plate',isTrig=o=>isZone(o)||isPlate(o);
-const zw=o=>isPlate(o)?1:Math.max(1,Math.min(ZMAX,Math.round(+o.w)||2)),zh=o=>isPlate(o)?1:Math.max(1,Math.min(ZMAX,Math.round(+o.h)||2));
+const isZone=o=>!!o&&o.k==='zone',isPlate=o=>!!o&&o.k==='plate',isLever=o=>!!o&&o.k==='lever',isTrig=o=>isZone(o)||isPlate(o)||isLever(o);
+const isSq=o=>isPlate(o)||isLever(o);   // plates and levers are triggers one square big
+const zw=o=>isSq(o)?1:Math.max(1,Math.min(ZMAX,Math.round(+o.w)||2)),zh=o=>isSq(o)?1:Math.max(1,Math.min(ZMAX,Math.round(+o.h)||2));
 function osz(o){return isZone(o)||isWall(o)?[zw(o)*GRID,zh(o)*GRID]:isSpan(o)?spanSize(o):SIZE[o.k]}
 const zoneBox=o=>{const w=zw(o)*GRID,h=zh(o)*GRID;return[o.x-w/2,o.y-h/2,o.x+w/2,o.y+h/2]};
 const zoneIn=(o,x,y)=>{const b=zoneBox(o);return x>=b[0]&&x<b[2]&&y>=b[1]&&y<b[3]};
-const zoneLinkable=o=>!!o&&(isDyn(o)||isFire(o)||isPortalK(o.k)||isTrig(o)||isWall(o));
+const zoneLinkable=o=>!!o&&(isDyn(o)||isLight(o)||isPortalK(o.k)||isTrig(o)||isWall(o));
 function zoneSprite(put,R){const c=[176,140,255],d=[96,70,160];   // tray icon: a dashed square with a spark
   for(let i=0;i<16;i++)if((i>>1)%2===0){put(i,0,c);put(i,15,c);put(0,i,c);put(15,i,c)}
   R(8,3,2,2,d);R(7,5,2,2,c);R(6,7,4,2,[230,214,255]);R(7,9,2,2,c);R(6,11,2,2,d)}
@@ -4508,11 +4513,12 @@ function zoneSprite(put,R){const c=[176,140,255],d=[96,70,160];   // tray icon: 
 function zoneSnap(o){const w=zw(o),h=zh(o);if(isZone(o)){o.w=w;o.h=h}o.x=Math.round((o.x-w*GRID/2)/GRID)*GRID+w*GRID/2;o.y=Math.round((o.y-h*GRID/2)/GRID)*GRID+h*GRID/2;
   o.x=Math.max(w*GRID/2,Math.min(W-w*GRID/2,o.x));o.y=Math.max(h*GRID/2,Math.min(H-h*GRID/2,o.y))}
 function zoneSnapAll(list){let n=0;list.forEach(i=>{const o=st.objects[i];if(isTrig(o)||isWall(o)){zoneSnap(o);n++}else if(isSpan(o)){spanSnap(o);n++}});if(n)save()}
-function zoneInit(o){if(!isTrig(o))return o;if(!o.id)o.id=objId();const pl=isPlate(o);if(!pl){o.v=0;o.w=zw(o);o.h=zh(o)}
+function zoneInit(o){if(!isTrig(o))return o;if(!o.id)o.id=objId();const pl=isSq(o);if(!pl){o.v=0;o.w=zw(o);o.h=zh(o)}
+  if(isLever(o)&&!o.nm){o.nm='Lever '+st.objects.filter(isLever).length;o.rep=1;o.v=0}
   if(!o.nm)o.nm=pl?'Plate '+st.objects.filter(isPlate).length:'Trigger '+(st.objects.filter(isZone).length);if(o.rv===undefined)o.rv=0;if(!Array.isArray(o.tg))o.tg=[];zoneSnap(o);return o}
-const trigName=o=>o.nm||(isPlate(o)?'Pressure plate':'Trigger zone');
+const trigName=o=>o.nm||(isPlate(o)?'Pressure plate':isLever(o)?'Lever':'Trigger zone');
 // a plate only counts as a trigger once it has something to do
-const trigLive=o=>isZone(o)||isPlate(o)&&!!o.id&&!!(String(o.msg||'').trim()||(o.tg||[]).length||(o.tk||[]).length||trigDie(o)||o.rv===1||o.rv===2&&zoneAreas(o).length);
+const trigLive=o=>isZone(o)||isLever(o)||isPlate(o)&&!!o.id&&!!(String(o.msg||'').trim()||(o.tg||[]).length||(o.tk||[]).length||trigDie(o)||o.rv===1||o.rv===2&&zoneAreas(o).length);
 // the DM's page: zones are clickable, and are checked after everything else so a big one never hides what's in it
 function zoneHit(p){if(mp.role==='player'||fogPreview||!p)return-1;for(let i=st.objects.length-1;i>=0;i--)if((isZone(st.objects[i])||isWall(st.objects[i]))&&zoneIn(st.objects[i],p[0],p[1]))return i;return-1}
 const zoneTargets=o=>(o.tg||[]).map(id=>st.objects.find(q=>q.id===id)).filter(zoneLinkable);
@@ -4521,7 +4527,7 @@ const zoneTokens=o=>(Array.isArray(o.tk)?o.tk:[]).map(id=>st.tokens.find(t=>t.id
 // a party token moved along path (map points, standing point first): every zone it enters from outside goes off.
 // A token already inside that shuffles around doesn't set it off again.
 function zoneStep(t,path,byPlayer){if(mp.role==='player'||!portalParty(t)||!path||path.length<1)return;
-  const zs=st.objects.filter(o=>isTrig(o)&&!trigDie(o)&&trigLive(o)&&!o.done&&!o.off&&!zoneWait.some(w=>w.id===o.id));if(!zs.length)return;
+  const zs=st.objects.filter(o=>isTrig(o)&&!isLever(o)&&!trigDie(o)&&trigLive(o)&&!o.done&&!o.off&&!zoneWait.some(w=>w.id===o.id));if(!zs.length)return;
   const pts=[];for(let k=0;k<path.length;k++){const a=path[k],b=path[k+1]||a,n=Math.max(1,Math.ceil(dist(a,b)/4));for(let j=0;j<(path[k+1]?n:1);j++)pts.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n-4])}
   zs.forEach(o=>{if(zoneIn(o,pts[0][0],pts[0][1]))return;if(pts.some(q=>zoneIn(o,q[0],q[1])))zoneTrip(o,t)})}
 const zoneWait=[];   // zones waiting for the DM's Fire / Skip
@@ -4534,23 +4540,26 @@ const trigDie=o=>!!o&&o.on==='die';
 const zoneWatched=o=>Array.isArray(o.dk)?o.dk:[];
 // the DM's page (or a room it runs): token t was just killed; every armed trigger watching it goes off (or asks first)
 function zoneDeath(t){if(mp.role==='player'||!t||!t.id)return;
-  st.objects.filter(o=>isTrig(o)&&trigDie(o)&&zoneWatched(o).includes(t.id)&&!o.done&&!o.off&&!zoneWait.some(w=>w.id===o.id)).forEach(o=>{
+  st.objects.filter(o=>isTrig(o)&&!isLever(o)&&trigDie(o)&&zoneWatched(o).includes(t.id)&&!o.done&&!o.off&&!zoneWait.some(w=>w.id===o.id)).forEach(o=>{
     if(o.ask){zoneWait.push({id:o.id,who:tokName(t.s)||'A character',die:1,rm:lib.cur});zoneAskShow()}else zoneFire(o,false,true)})}
 function zoneFire(o,test,np){if(mp.role==='player'||!o||st.objects.indexOf(o)<0)return;if(!np)push();const said=[];
-  if(o.rv===2?zoneRevealAreas(o):o.rv&&zoneReveal(o))said.push(o.rv===2?'revealed the marked area':'revealed the hidden area');
-  const tg=zoneTargets(o),dyn=tg.filter(isDyn),fire=tg.filter(q=>isFire(q)&&q.off),doors=tg.filter(q=>isPortalK(q.k)),dr=o.dr||'lock';
-  if(fire.length){fire.forEach(q=>delete q.off);said.push(`lit ${fire.length} fire${fire.length>1?'s':''}`)}
-  if(doors.length&&dr!=='go'){doors.forEach(q=>{if(dr==='lock')q.lock=1;else delete q.lock});said.push(`${dr==='lock'?'locked':'unlocked'} ${doors.length} door${doors.length>1?'s':''}`)}
-  const wal=tg.filter(q=>isWall(q)&&!q.off);if(wal.length){wal.forEach(q=>{q.off=1});said.push(`turned off ${wal.length} invisible wall${wal.length>1?'s':''}`)}
-  const zon=tg.filter(q=>isTrig(q)&&q!==o&&(q.off||q.done));if(zon.length){zon.forEach(q=>{delete q.off;delete q.done});said.push(`switched on ${zon.length} trigger${zon.length>1?'s':''}`)}
-  const tks=zoneTokens(o).filter(t=>t.hd&&!tokPlayed(t)).sort((a,b)=>a.x-b.x);
+  // a lever flips each pull: pulled down (v 1) it does everything; pushed back up it puts its lights out again, undoes its
+  // door lock / unlock and turns its invisible walls back on (one-way things, like fuses and reveals, only happen going down)
+  const lv=isLever(o),down=!lv||!o.v;if(lv)o.v=down?1:0;
+  if(down&&(o.rv===2?zoneRevealAreas(o):o.rv&&zoneReveal(o)))said.push(o.rv===2?'revealed the marked area':'revealed the hidden area');
+  const tg=zoneTargets(o),dyn=down?tg.filter(isDyn):[],fire=tg.filter(q=>isLight(q)&&!!q.off===down),doors=tg.filter(q=>isPortalK(q.k)),dr0=o.dr||'lock',dr=down?dr0:dr0==='lock'?'unlock':dr0==='unlock'?'lock':'';
+  if(fire.length){fire.forEach(q=>{if(down)delete q.off;else q.off=1});const lm=fire.every(isLamp)?'lamp':fire.some(isLamp)?'light':'fire';said.push(`${down?'lit':'put out'} ${fire.length} ${lm}${fire.length>1?'s':''}`)}
+  if(doors.length&&dr&&dr!=='go'){doors.forEach(q=>{if(dr==='lock')q.lock=1;else delete q.lock});said.push(`${dr==='lock'?'locked':'unlocked'} ${doors.length} door${doors.length>1?'s':''}`)}
+  const wal=tg.filter(q=>isWall(q)&&!q.off===down);if(wal.length){wal.forEach(q=>{if(down)q.off=1;else delete q.off});said.push(`turned ${down?'off':'on'} ${wal.length} invisible wall${wal.length>1?'s':''}`)}
+  const zon=down?tg.filter(q=>isTrig(q)&&q!==o&&(q.off||q.done)):[];if(zon.length){zon.forEach(q=>{delete q.off;delete q.done});said.push(`switched on ${zon.length} trigger${zon.length>1?'s':''}`)}
+  const tks=down?zoneTokens(o).filter(t=>t.hd&&!tokPlayed(t)).sort((a,b)=>a.x-b.x):[];
   if(tks.length){const e=ENT[o.en]?o.en:entStyle;tks.forEach((t,k)=>tokUnhide(t,k*ENT_GAP,e));said.push(`revealed ${tks.length} hidden token${tks.length>1?'s':''}`)}
   if(!o.rep&&!test)o.done=1;
   objDirty=true;save();
   if(dyn.length){dynLight(dyn);said.push(`lit ${dyn.length} fuse${dyn.length>1?'s':''}`)}
   const msg=String(o.msg||'').trim().slice(0,ZMSG_MAX);if(msg)bmEmit({f:2,x:Math.round(o.x),y:Math.round(o.y),m:msg});
   zoneFlash.push({id:o.id,t0:performance.now()});
-  portalSay(`“${trigName(o)}” went off`+(said.length?': '+said.join(', '):'')+'.'+(msg?` Everyone sees: “${msg}”`:''));
+  portalSay(`“${trigName(o)}” ${lv?(down?'was pulled down':'was pushed back up'):'went off'}`+(said.length?': '+said.join(', '):'')+'.'+(msg?` Everyone sees: “${msg}”`:''));
   if(doors.length&&dr==='go'){const id=doors[0].id,rm=lib.cur;setTimeout(()=>inRoom(rm,()=>{const j=st.objects.findIndex(q=>q.id===id);if(j>=0)portalGo(j)}),msg?900:150)}
   syncUI()}
 // rv 2: clear the squares the DM marked (ra: [[c0,r0,c1,r1],...], inclusive) and nothing else
@@ -4573,7 +4582,7 @@ function zoneReveal(o){if(!st.fog||st.fog.length!==st.cols*st.rows)return false;
 function zoneAskShow(){const card=$('zoneask');const w=zoneWait[0];if(!w){card.hidden=true;return}
   const away=mp.role==='dm'&&w.rm&&w.rm!==roomBase().id,m=away?roomGet(w.rm):roomBase().st,o=m&&m.objects.find(q=>q.id===w.id);
   if(!o){zoneWait.shift();return zoneAskShow()}
-  $('zatext').textContent=(away?`In “${roomName(w.rm)}”: `:'')+(w.die?`${w.who} died, which sets off “${trigName(o)}”.`:`${w.who} stepped ${isPlate(o)?'on':'into'} “${trigName(o)}”.`)+(zoneWait.length>1?` (${zoneWait.length-1} more waiting)`:'');card.hidden=false}
+  $('zatext').textContent=(away?`In “${roomName(w.rm)}”: `:'')+(w.die?`${w.who} died, which sets off “${trigName(o)}”.`:(isLever(o)?`${w.who} wants to pull “${trigName(o)}”.`:`${w.who} stepped ${isPlate(o)?'on':'into'} “${trigName(o)}”.`))+(zoneWait.length>1?` (${zoneWait.length-1} more waiting)`:'');card.hidden=false}
 function zoneAnswer(go){const w=zoneWait.shift();if(w&&go)inRoom(w.rm,()=>{const o=st.objects.find(q=>q.id===w.id);if(o)zoneFire(o)});zoneAskShow()}
 // ---- the DM's editor ----
 let zoneEd=null,zoneLinking=false,zoneMarking=false,zoneWatching=false,zoneMarkDrag=null;const zoneFlash=[];
@@ -4582,12 +4591,14 @@ const isZoneI=i=>i!=null&&i>=0&&isTrig(st.objects[i]);   // zones and pressure p
 function zoneEdit(i){if(!isZoneI(i)||mp.role==='player')return;signClose();portalClose();zoneClose();const o=zoneInit(st.objects[i]);
   zoneEd={i,before:JSON.stringify(st),start:zoneKey(o)};zoneSync();$('zoneedit').hidden=false;zonePlace()}
 function zoneSync(){if(!zoneEd)return;const o=st.objects[zoneEd.i];if(!isTrig(o))return;const pl=isPlate(o);
-  $('zoneedit').querySelector('.zsize').hidden=pl;const die=trigDie(o);$('zhead').textContent=die?'When it goes off:':pl?'When a party token steps on it:':'When a party token steps in or walks through:';$('zon').value=die?'die':'';$('zon').options[0].textContent=pl?'The party steps on it':'The party steps in';$('zoneedit').setAttribute('aria-label',pl?'Edit pressure plate':'Edit trigger zone');
+  const lv=isLever(o);$('zoneedit').querySelector('.zsize').hidden=pl||isSq(o);$('zonrow').hidden=lv;const die=!lv&&trigDie(o);
+  $('zhead').textContent=lv?'When a player pulls it down (pushed back up, it puts its lights out and undoes its doors and walls):':die?'When it goes off:':pl?'When a party token steps on it:':'When a party token steps in or walks through:';$('zon').value=die?'die':'';$('zon').options[0].textContent=pl?'The party steps on it':'The party steps in';$('zoneedit').setAttribute('aria-label',lv?'Edit lever':pl?'Edit pressure plate':'Edit trigger zone');$('ztest').textContent=lv?(o.v?'Push it back up':'Pull it now'):'Set it off now';
+  $('zrepl').textContent=lv?'Works':'Goes off';$('zrep').options[0].textContent=lv?'Once, then it sticks':'Once';
   if(document.activeElement!==$('zname'))$('zname').value=o.nm||'';if(document.activeElement!==$('zmsg'))$('zmsg').value=o.msg||'';
   $('zw').textContent=zw(o);$('zh').textContent=zh(o);$('zrv').value=String(o.rv===2?2:o.rv?1:0);$('zrep').value=o.rep?'1':'0';$('zask').checked=!!o.ask;$('zoff').checked=!!o.off;
-  const tg=zoneTargets(o),n=f=>tg.filter(f).length,parts=[],nd=n(isDyn),nf=n(isFire),np=n(q=>isPortalK(q.k)),nz=n(isTrig),nw=n(isWall),nt=zoneTokens(o).length;
-  if(nd)parts.push(`${nd} dynamite`);if(nf)parts.push(`${nf} fire${nf>1?'s':''}`);if(np)parts.push(`${np} door${np>1?'s':''}`);if(nz)parts.push(`${nz} trigger${nz>1?'s':''} (switched on)`);if(nw)parts.push(`${nw} invisible wall${nw>1?'s':''} (turned off)`);if(nt)parts.push(`${nt} token${nt>1?'s':''} (hidden until it goes off)`);
-  $('zlinked').textContent=zoneLinking?'Click dynamite, doors, torches, campfires, invisible walls, other triggers or tokens on the map to link or unlink them. A linked token stays hidden until this goes off.':parts.length?'Linked: '+parts.join(', ')+'.':'Nothing linked yet.';
+  const tg=zoneTargets(o),n=f=>tg.filter(f).length,parts=[],nd=n(isDyn),nf=n(isFire),nl=n(isLamp),np=n(q=>isPortalK(q.k)),nz=n(isTrig),nw=n(isWall),nt=zoneTokens(o).length;
+  if(nd)parts.push(`${nd} dynamite`);if(nf)parts.push(`${nf} fire${nf>1?'s':''}`);if(nl)parts.push(`${nl} lamp${nl>1?'s':''}`);if(np)parts.push(`${np} door${np>1?'s':''}`);if(nz)parts.push(`${nz} trigger${nz>1?'s':''} (switched on)`);if(nw)parts.push(`${nw} invisible wall${nw>1?'s':''} (turned off)`);if(nt)parts.push(`${nt} token${nt>1?'s':''} (hidden until it goes off)`);
+  $('zlinked').textContent=zoneLinking?'Click dynamite, doors, lamps, torches, campfires, invisible walls, other triggers or tokens on the map to link or unlink them. A linked token stays hidden until this goes off.':parts.length?'Linked: '+parts.join(', ')+'.':'Nothing linked yet.';
   const wt=zoneWatched(o).map(id=>st.tokens.find(t=>t.id===id)).filter(Boolean);$('zwatchrow').hidden=!die;
   $('zwatched').textContent=zoneWatching?'Click townsfolk or enemy tokens to watch or stop watching them. It goes off when any of them is killed.':wt.length?'Watching: '+wt.map(t=>tokName(t.s)).join(', ')+'.':'Nobody picked yet.';
   $('zwatch').textContent=zoneWatching?'Done picking':'Pick…';$('zwatch').setAttribute('aria-pressed',String(zoneWatching));$('zoneedit').classList.toggle('watching',zoneWatching);
@@ -4597,7 +4608,7 @@ function zoneSync(){if(!zoneEd)return;const o=st.objects[zoneEd.i];if(!isTrig(o)
   $('zmark').textContent=zoneMarking?'Done marking':'Mark area…';$('zmark').setAttribute('aria-pressed',String(zoneMarking));
   $('zlink').textContent=zoneLinking?'Done linking':'Link…';$('zlink').setAttribute('aria-pressed',String(zoneLinking));
   $('zdrrow').hidden=!np;$('zdr').value=o.dr||'lock';$('zenrow').hidden=!nt;$('zen').value=ENT[o.en]?o.en:entStyle;
-  $('zfirenote').hidden=!tg.some(q=>isFire(q)&&!q.off);
+  $('zfirenote').hidden=lv||!tg.some(q=>isLight(q)&&!q.off);
   $('zspent').hidden=!o.done}
 function zoneApply(fn){if(!zoneEd||!isZoneI(zoneEd.i))return;const o=st.objects[zoneEd.i];fn(o);
   ['rep','ask','done','off','on'].forEach(k=>{if(!o[k])delete o[k]});if(!trigDie(o)||Array.isArray(o.dk)&&!o.dk.length)delete o.dk;if(Array.isArray(o.ra)&&!o.ra.length)delete o.ra;if(Array.isArray(o.tk)&&!o.tk.length){delete o.tk;delete o.en}if(!o.msg)delete o.msg;if(!o.dr||o.dr==='lock')delete o.dr;
@@ -4612,8 +4623,10 @@ function zoneResize(dw,dh){zoneApply(o=>{const b=zoneBox(o);o.w=Math.max(1,Math.
 function zoneTick(){zonePlace();if(zoneEd&&!isZoneI(zoneEd.i))zoneClose();if(!$('zoneask').hidden&&mp.role==='player')$('zoneask').hidden=true}
 // ---- selection bar: zones, and torches / campfires that can be put out ----
 function zoneSelbar(bar,add){if(sel.type!=='obj')return;const i=sel.i,o=st.objects[i];if(!o)return;
-  if(isTrig(o)){add('zone',isPlate(o)?'Edit plate':'Edit trigger','Enter',isPlate(o)?'What it does when the party steps on it':'What it does when the party steps in',()=>zoneEdit(i));add('boom','Set it off now','','Test it: does everything it would do',()=>zoneFire(st.objects[i],true))}
-  if(isFire(o))add('flame',o.off?'Light it':'Put it out','',o.off?'A trigger zone can light it too':'Starts dark; link it to a trigger zone to light it',()=>{push();if(o.off)delete o.off;else o.off=1;objDirty=true;save();selKey='';syncUI()})}
+  if(isLever(o)){add('zone','Edit lever','Enter','What it does when a player pulls it',()=>zoneEdit(i));add('lever',o.v?'Push it back up':'Pull it','',o.v?'Puts its lights out and undoes its doors and walls':'Does everything it would do when a player pulls it',()=>{selKey='';zoneFire(st.objects[i],true)})}
+  else if(isTrig(o)){add('zone',isPlate(o)?'Edit plate':'Edit trigger','Enter',isPlate(o)?'What it does when the party steps on it':'What it does when the party steps in',()=>zoneEdit(i));add('boom','Set it off now','','Test it: does everything it would do',()=>zoneFire(st.objects[i],true))}
+  if(isLight(o)){add('flame',o.off?'Light it':'Put it out','',o.off?'A trigger, plate or lever can light it too':'Starts dark; link it to a trigger, plate or lever to light it',()=>{push();if(o.off)delete o.off;else o.off=1;objDirty=true;save();selKey='';syncUI()});
+    add('hand',o.ps?'Stop players switching it':'Let players switch it','',o.ps?'Players can switch it now: they click it from the next square':'Players turn it on and off by clicking it from the next square',()=>{push();if(o.ps)delete o.ps;else{o.ps=1;if(!o.id)o.id=objId()}objDirty=true;save();selKey='';syncUI()})}}
 // ---- marking the area a zone reveals: drag a box of squares; a click on a marked area removes it ----
 const zoneCell=p=>[Math.max(0,Math.min(st.cols-1,Math.floor(p[0]/GRID))),Math.max(0,Math.min(st.rows-1,Math.floor(p[1]/GRID)))];
 const zoneMarkRect=d=>[Math.min(d.a[0],d.b[0]),Math.min(d.a[1],d.b[1]),Math.max(d.a[0],d.b[0]),Math.max(d.a[1],d.b[1])];
@@ -4640,10 +4653,10 @@ function zoneDraw(){if(mp.role==='player'||fogPreview)return;const now=performan
     ctx.save();ctx.beginPath();ctx.rect(x+3,y+3,Math.max(w-6,18),16);ctx.clip();ctx.fillStyle=spent?'#bbb':'#e6dcff';
     ctx.fillText('⚡',x+6,y+15);ctx.fillText(t,x+18,y+15);ctx.restore()});
   // pressure plates that do something: a dashed square on the plate and its name over it
-  st.objects.forEach(o=>{if(!isPlate(o)||!(trigLive(o)||o===ed||o===sl))return;const spent=!!o.done||!!o.off,x=(o.x-GRID/2)*Z,y=(o.y-GRID/2)*Z,w=GRID*Z;
+  st.objects.forEach(o=>{if(!isSq(o)||!(trigLive(o)||o===ed||o===sl))return;const spent=!!o.done||!!o.off,x=(o.x-GRID/2)*Z,y=(o.y-GRID/2)*Z,w=GRID*Z;
     const fl=zoneFlash.find(f=>f.id===o.id),fa=fl?Math.max(0,1-(now-fl.t0)/900):0;if(fa>0){ctx.fillStyle=`rgba(150,110,255,${fa*.5})`;ctx.fillRect(x,y,w,w)}
     ctx.setLineDash([4,3]);ctx.strokeStyle='rgba(29,27,34,.7)';ctx.lineWidth=3;ctx.strokeRect(x,y,w,w);ctx.strokeStyle=spent?'rgba(200,200,210,.6)':'#c8b4ff';ctx.lineWidth=1.5;ctx.strokeRect(x,y,w,w);ctx.setLineDash([]);
-    ctx.font='600 11px "Work Sans", system-ui, sans-serif';const t=(o.ask?'? ':'')+(trigDie(o)?'☠ ':'⚡ ')+trigName(o)+(o.off?' (off)':spent?' (spent)':o.rep?' ↻':''),tw=ctx.measureText(t).width+10;
+    ctx.font='600 11px "Work Sans", system-ui, sans-serif';const t=(o.ask?'? ':'')+(trigDie(o)?'☠ ':'⚡ ')+trigName(o)+(o.off?' (off)':spent?' (spent)':isLever(o)?(o.v?' (down)':''):o.rep?' ↻':''),tw=ctx.measureText(t).width+10;
     ctx.fillStyle='rgba(29,27,34,.85)';ctx.beginPath();ctx.roundRect(x+w/2-tw/2,y-19,tw,16,4);ctx.fill();ctx.fillStyle=spent?'#bbb':'#e6dcff';ctx.fillText(t,x+w/2-tw/2+5,y-7)});
   zoneFlash.splice(0,zoneFlash.length,...zoneFlash.filter(f=>now-f.t0<900));
   // links of the selected (or open) zone
@@ -4670,7 +4683,7 @@ function zoneDraw(){if(mp.role==='player'||fogPreview)return;const now=performan
  $('zwm').onclick=()=>zoneResize(-1,0);$('zwp').onclick=()=>zoneResize(1,0);$('zhm').onclick=()=>zoneResize(0,-1);$('zhp').onclick=()=>zoneResize(0,1);
  $('zlink').onclick=()=>{zoneLinking=!zoneLinking;zoneMarking=zoneWatching=false;zoneSync()};
  $('zrearm').onclick=()=>zoneApply(o=>{o.done=0});
- $('ztest').onclick=()=>{if(zoneEd)zoneFire(st.objects[zoneEd.i],true)};$('zdone').onclick=zoneClose;
+ $('ztest').onclick=()=>{if(zoneEd){zoneFire(st.objects[zoneEd.i],true);zoneSync()}};$('zdone').onclick=zoneClose;
  $('zafire').onclick=()=>zoneAnswer(true);$('zaskip').onclick=()=>zoneAnswer(false);
  $('zoneedit').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();if(zoneLinking||zoneMarking||zoneWatching){zoneLinking=zoneMarking=zoneWatching=false;zoneMarkDrag=null;zoneSync()}else zoneClose()}});
  $('zoneedit').addEventListener('pointerdown',e=>e.stopPropagation());
@@ -4755,6 +4768,60 @@ function wallDraw(){wallPlace();if(mp.role==='player'||fogPreview)return;
    fresh.forEach(wallInit);objDirty=true;save();if(st.objects.length-wallN===1)wallEdit(wallN)});
  cv.addEventListener('dblclick',e=>{if(tool!=='select'||mp.role==='player')return;const h=hit(toMap(e));if(h&&h.type==='obj'&&isWallI(h.i)){e.preventDefault();setObjSel([h.i]);wallEdit(h.i);syncUI()}});
  window.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target!==document.body&&e.target.tagName!=='CANVAS')return;if(tool==='select'&&sel&&sel.type==='obj'&&isWallI(sel.i)&&mp.role!=='player'){e.preventDefault();wallEdit(sel.i)}})}
+// ================= lamps and levers =================
+// A signal lamp ({k:'lamp', v: look Amber / Red / Green / Blue, off 1 = dark}) is a light that starts dark when it's
+// placed, so a trigger zone, pressure plate or lever can light it; the DM can light it or put it out from the selection bar.
+// Its glass and glow are drawn each frame (drawLamps, with the fires: fog hides them), the sprite itself is the dark lamp.
+// Torches, campfires and lamps can carry ps:1 (selection bar: Let players switch it): a player whose token is on or next
+// to its square turns it on or off by clicking it.
+// A lever ({k:'lever', v 0 up / 1 down}) is a trigger players pull instead of stepping on: one square, the same fields and
+// editor as zones and plates (no "Goes off when" row; new levers work every time). Pulled down it does everything a trigger
+// does; pushed back up it puts its linked lights out again, undoes its lock / unlock and turns its invisible walls back on
+// (fuses, reveals, tokens and switching triggers on only happen going down). A player pulls it by clicking it from the next
+// square: like opening a door, that goes on presence as go:{id,n} and the DM's page checks their token is beside it
+// (switchUse), then pulls it, or asks first if the lever says so. The DM pulls it from the selection bar.
+OBJ.splice(OBJ.findIndex(o=>o.k==='campfire')+1,0,{k:'lamp',name:'Signal lamp',sub:'Starts dark; a trigger, plate or lever lights it',g:'Props'});
+OBJ.splice(OBJ.findIndex(o=>o.k==='plate')+1,0,{k:'lever',name:'Lever',sub:'Players pull it to light lamps, open doors and more; pushed back up, the lamps go out',g:'Treasure & traps'});
+Object.assign(SIZE,{lamp:[8,16],lever:[10,12]});
+LOOKS.lamp=['Amber','Red','Green','Blue'];
+const LAMPC=[[255,192,92],[255,86,72],[112,240,128],[120,176,255]];
+ICON.lever='M5 20h14 M7 20v-4h10v4 M12 16L17 5 M17 5h.01';
+ICON.hand='M8 13V5.5a1.5 1.5 0 013 0V11 M11 10.5V4a1.5 1.5 0 013 0v7 M14 10.5V6a1.5 1.5 0 013 0v8a6 6 0 01-6 6h-1a6 6 0 01-5-3l-2-4a1.5 1.5 0 012.6-1.5L8 13';
+const isLamp=o=>!!o&&o.k==='lamp',isLight=o=>isFire(o)||isLamp(o);
+// what a player may click: an armed lever, or a light the DM lets players switch
+const switchable=o=>!!o&&!!o.id&&(isLever(o)||isLight(o)&&!!o.ps);
+function switchSprite(k,v,put,R,E,LN,w,h){const m=C.metal,ml=C.metall,md=mix(C.metal,DARK,.3);
+  if(k==='lamp'){R(2,0,4,1,ml);R(1,1,6,1,m);R(1,2,1,5,m);R(6,2,1,5,m);R(1,6,6,1,md);R(2,2,4,4,[54,58,70]);put(2,2,[92,98,114]);put(3,2,[76,82,96]);   // lamp head, glass dark
+    R(3,7,2,1,ml);R(3,8,2,7,m);R(4,8,1,7,md);R(1,15,6,1,md);R(2,14,4,1,m)}                                                                    // post and foot
+  else{const dn=v%2===1,wd=C.wood,wdd=C.woodd;R(1,7,8,5,md);R(2,7,6,4,m);R(2,7,6,1,ml);R(3,8,4,2,[52,48,52]);                                      // iron base with a slot
+    const kx=dn?1.5:8.5;LN(5,8,kx,1.5,wdd);LN(5,7,kx,1,wd);E(kx,1.5,1.6,1.6,[196,58,48]);put(kx-.5,1,[240,130,110]);                                // handle and red knob
+    put(8,10,dn?[110,236,120]:[90,40,40])}}                                                                                                            // a small light on the base
+// the lit glass (and its glow) of one lamp, in map units
+function lampLit(g,o,fl,swatch){const c=LAMPC[lookOf(o)],[w,h]=SIZE.lamp,x=Math.round(o.x-w/2),y=Math.round(o.y-h/2);
+  if(!swatch){const cx=x+4,cy=y+4,r=30*(fl||1);g.save();g.globalCompositeOperation='screen';let gr=g.createRadialGradient(cx,cy,1,cx,cy,r);
+    gr.addColorStop(0,`rgba(${c},${.5*fl})`);gr.addColorStop(.4,`rgba(${c},${.2*fl})`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.fillRect(cx-r,cy-r,r*2,r*2);
+    g.globalCompositeOperation='source-over';gr=g.createRadialGradient(cx,cy,1,cx,cy,r*.7);gr.addColorStop(0,`rgba(${c},${.14*fl})`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.fillRect(cx-r,cy-r,r*2,r*2);g.restore()}
+  g.fillStyle=`rgb(${c})`;g.fillRect(x+2,y+2,4,4);g.fillStyle=`rgb(${mix(c,[255,255,255],.6)})`;g.fillRect(x+3,y+3,2,2);g.fillStyle='rgb(255,255,250)';g.fillRect(x+3,y+3,1,1)}
+function drawLamps(g,ts,fv){const list=st.objects.filter(o=>isLamp(o)&&!o.off&&!fogAt(fv,o.x,o.y));if(!list.length)return;const still=!$('anim').checked||reduce.matches;
+  list.forEach((o,i)=>lampLit(g,o,still?1:.92+.08*Math.sin((ts||0)*.004+i*1.7)))}
+// players: clicking a lever, or a light they may switch, next to your own token asks the DM's page to use it
+function switchAsk(i){const o=st.objects[i];if(!o)return;const lv=isLever(o),what=lv?'lever':o.k==='campfire'?'campfire':o.k==='torch'?'torch':'lamp';
+  if(lv&&(o.off||o.done))return portalSay('The lever won’t budge.');
+  const mine=st.tokens.filter(t=>mp.sess&&mp.sess.assign[t.s]===mp.me);if(!mine.some(t=>portalNear(t,o)))return portalSay(`Walk up to the ${what} first.`);
+  mp.pres.go={id:o.id,n:++myGo};portalSay(lv?(o.v?'You push the lever back up…':'You pull the lever…'):o.off?`You light the ${what}.`:`You put the ${what} out.`)}
+// the DM's page (or a room it runs): token t's player used a lever or a light beside it
+function switchUse(id,t){const o=st.objects.find(q=>q.id===id);if(!switchable(o))return;
+  if(isLever(o)){if(o.off||o.done||zoneWait.some(w=>w.id===o.id))return;zoneTrip(o,t);return}
+  push();if(o.off)delete o.off;else o.off=1;objDirty=true;save();if(!roomCtx){selKey='';syncUI()}
+  portalSay(`${tokName(t.s)||'A player'} ${o.off?'put out':'lit'} the ${o.k==='lamp'?'lamp':o.k}.`)}
+{cv.addEventListener('pointerdown',e=>{if(mp.role!=='player'||e.button!==0)return;const p=toMap(e),h=hit(p);if(h&&h.type==='token'&&mpMayMove(st.tokens[h.i],mp.me))return;
+   const f=fogView();let j=-1;for(let i=st.objects.length-1;i>=0;i--){const o=st.objects[i];if(!switchable(o)||f&&fogAt(f,o.x,o.y))continue;const[w,h2]=SIZE[o.k];
+     if(Math.abs(p[0]-o.x)<=Math.max(8,w/2+1)&&Math.abs(p[1]-o.y)<=Math.max(8,h2/2+1)){j=i;break}}
+   if(j>=0)switchAsk(j)},true);
+ // a lamp the Objects tool just placed starts dark, with an id so a trigger can link it
+ let lampN=0;cv.addEventListener('pointerdown',()=>{lampN=st.objects.length},true);
+ cv.addEventListener('pointerdown',()=>{if(tool!=='object'||st.objects.length<=lampN)return;const fresh=st.objects.slice(lampN).filter(isLamp);if(!fresh.length)return;
+   fresh.forEach(o=>{o.off=1;if(!o.id)o.id=objId()});objDirty=true;save()})}
 // ================= bridges and ladders =================
 // A bridge ({k:'bridge', x, y, n, b, a}) is a deck n squares long and b wide, centred on x,y and turned a degrees clockwise
 // from east-west (0, 15, 30 ... 165: 90 runs north-south). Each end takes the walking height of the ground just past it,
