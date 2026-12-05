@@ -4241,6 +4241,8 @@ const PORTALS=[{k:'door',name:'Door',sub:'Leads to another map, or another spot 
   {k:'trapdoor',name:'Trapdoor',sub:'A hatch in the floor. Leads to another map, or another spot on this one'},{k:'hole',name:'Hole',sub:'A hole in the ground. Leads to another map, or another spot on this one'}];
 const PORTAL_VERB={door:'went through the door',stairsdown:'went down the stairs',stairsup:'went up the stairs',entrance:'went into the cave',trapdoor:'dropped through the trapdoor',hole:'dropped down the hole'};
 PORTALS.forEach(p=>{OBJ.push({...p,sub:p.sub+'. Double-click it to choose where.',g:'Doors & stairs'});SIZE[p.k]=[16,16]});
+SIZE.entrance=[32,24];   // a cave mouth reads better two squares wide; only its middle square (the dark opening) is the way in
+const portalHit=o=>o.k==='entrance'?[20,24]:SIZE[o.k];
 OBJ.push({k:'landing',name:'Landing spot',sub:'Where the party arrives through a door. Only you see it.',g:'Doors & stairs'});SIZE.landing=[16,16];
 ICON.portal='M6 21V4h12v17 M3 21h18 M14 12h.5';
 ICON.go='M5 12h12 M12 6l6 6-6 6';
@@ -4253,7 +4255,7 @@ const objId=()=>'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6
 // who goes through: every Party character, plus any token someone plays in a live session
 const portalParty=t=>!!t&&((TOKINFO[t.s]||{}).group==='Party'||!!(mp.sess&&mp.sess.live&&mp.sess.assign[t.s]));
 const cellOf=(x,y)=>[Math.floor(x/GRID),Math.floor(y/GRID)];
-// drawn front-on, one square, like the buildings
+// drawn front-on like the buildings: one square, the cave entrance two
 function portalSprite(k,put,R,E,LN,w,h){const st1=C.stone,st2=C.stoned,dk=C.dark,wd=C.wood,wdd=C.woodd;
   if(k==='door'){R(0,0,16,16,st2);for(let y=0;y<16;y+=3)for(let x=(y/3&1)*2;x<16;x+=4)R(x,y,3,2,st1);
     R(3,3,10,13,C.door);R(3,3,10,1,mix(C.door,LIGHT,.25));for(const x of [5,8,11])R(x,4,1,12,mix(C.door,DARK,.3));
@@ -4262,8 +4264,15 @@ function portalSprite(k,put,R,E,LN,w,h){const st1=C.stone,st2=C.stoned,dk=C.dark
     for(let j=0;j<6;j++){const y=1+j*2,c=mix(st1,DARK,j*.14);R(2,y,12,2,c);R(2,y,12,1,mix(c,LIGHT,.18))}R(2,13,12,3,dk);R(1,1,1,15,mix(st2,DARK,.2));R(14,1,1,15,mix(st2,DARK,.2))}
   else if(k==='stairsup'){R(1,0,2,16,wdd);R(13,0,2,16,wdd);
     for(let j=0;j<7;j++){const y=1+j*2,c=mix(wd,LIGHT,j*.05);R(3,y,10,2,c);R(3,y+1,10,1,mix(c,DARK,.22))}R(3,15,10,1,wdd);R(1,0,2,1,mix(wdd,LIGHT,.2));R(13,0,2,1,mix(wdd,LIGHT,.2))}
-  else if(k==='entrance'){E(8,9,8,7.5,(x,y)=>x+y<12?C.rockl:x+y>20?C.rockd:C.rock);E(8,11,5,5.5,dk);R(3,11,10,5,dk);
-    R(2,5,2,11,wd);R(12,5,2,11,wd);R(2,4,12,2,wdd);R(2,4,12,1,mix(wdd,LIGHT,.25));R(4,14,8,2,[38,30,30])}
+  else if(k==='entrance'){   // two squares wide: a craggy rock outcrop with a dark arched mouth in the middle square
+    const rk=(x,y)=>{const n=hash(x>>1,y>>1,71),l=(16-x)*.5+(12-y);return l>9||n>.86?C.rockl:l<-4||n<.12?C.rockd:C.rock};
+    for(const[cx,cy,rx,ry]of[[16,16,16,8],[8,13,8,8],[24,12,9,9],[16,9,8,7],[4,18,4,5],[29,18,3,5]])E(cx,cy,rx,ry,rk);
+    for(const[x0,y0,x1,y1]of[[5,9,8,14],[26,7,24,12],[28,13,30,17],[3,16,5,19]])LN(x0,y0,x1,y1,C.rockd);   // cracks
+    E(16,15,8.5,9,mix(C.rockd,DARK,.2));R(7,15,18,9,mix(C.rockd,DARK,.2));   // shadowed lip round the opening
+    E(16,15,7,8,dk);R(9,15,14,9,dk);E(16,17,5,6.5,[30,22,24]);R(11,17,10,7,[30,22,24]);E(16,19,3,4.5,[14,10,12]);R(13,19,6,5,[14,10,12]);
+    for(const[x,y,n]of[[11,10,3],[14,8,2],[18,8,3],[21,10,2]])for(let j=0;j<n;j++)R(x,y+j,j<n-1?2:1,1,C.rockd);   // stalactite teeth
+    R(7,7,4,1,C.rockl);R(20,5,5,1,C.rockl);   // sunlit ledges
+    for(const[cx,cy,rx,ry]of[[5,22,2.5,1.8],[27,22,3,2],[9,23,1.6,1.2],[24,23,1.4,1]])E(cx,cy,rx,ry,(x,y)=>x+y<cx+cy?C.rockl:C.rockd)}   // stones at its foot
   else if(k==='trapdoor'){R(1,1,14,14,wdd);for(let j=0;j<4;j++){const y=2+j*3;R(2,y,12,3,j%2?wd:mix(wd,LIGHT,.08));R(2,y+2,12,1,mix(wd,DARK,.25))}
     R(2,3,3,2,C.metal);R(2,10,3,2,C.metal);R(1,1,14,1,mix(wdd,LIGHT,.2));
     E(11.5,8,2.2,2.2,C.metal);E(11.5,8,1.2,1.2,mix(wd,DARK,.15))}   // iron hinges and a ring pull
@@ -4283,7 +4292,8 @@ function portalAnchor(o,s,here,fromId,fromName){const objs=s.objects||[];
 // n free squares around the anchor, closest first (beside a door rather than on it, on the side facing into the map),
 // avoiding the tokens that stay and every door
 function portalSpots(s,a,n,keep){const cols=s.cols,rows=s.rows,taken=new Set();
-  (s.objects||[]).forEach(q=>{if(isPortalK(q.k))taken.add(cellOf(q.x,q.y).join())});keep.forEach(t=>taken.add(cellOf(t.x,t.y-1).join()));
+  (s.objects||[]).forEach(q=>{if(!isPortalK(q.k))return;const[w,h]=SIZE[q.k]||[16,16],[a,b]=cellOf(q.x-w/2+2,q.y-h/2+2),[c,d]=cellOf(q.x+w/2-2,q.y+h/2-2);   // every square it covers
+    for(let i=a;i<=c;i++)for(let j=b;j<=d;j++)taken.add(i+','+j)});keep.forEach(t=>taken.add(cellOf(t.x,t.y-1).join()));
   let[c0,r0]=cellOf(a.x,a.y);
   if(a.door){const dx=cols/2-(c0+.5),dy=rows/2-(r0+.5);if(Math.abs(dx)>Math.abs(dy))c0+=Math.sign(dx)||1;else r0+=Math.sign(dy)||1}
   const ok=(c,r)=>c>=0&&c<cols&&r>=2&&r<rows&&!taken.has(c+','+r),out=[];
@@ -4356,7 +4366,7 @@ function portalSay(t,back,follow,sticky){if(roomCtx&&t)t=`In “${roomName(lib.c
   if(sticky)return m.hidden=false,btn('Cancel',sticky);
   m.hidden=false;portalSay.t=setTimeout(()=>{m.hidden=true;if(portalLast&&Date.now()-portalLast.t>5000)portalLast=null},back||follow?9000:3500)}
 // the door a token is standing on
-const portalUnder=t=>st.objects.findIndex(o=>isPortalK(o.k)&&Math.abs(t.x-o.x)<=SIZE[o.k][0]/2&&Math.abs(t.y-o.y)<=SIZE[o.k][1]/2);
+const portalUnder=t=>st.objects.findIndex(o=>{if(!isPortalK(o.k))return false;const[w,h]=portalHit(o);return Math.abs(t.x-o.x)<=w/2&&Math.abs(t.y-o.y)<=h/2});
 // a token just finished a move: if it stopped on a door that opens by walking, that token goes through (DM / solo pages only)
 function portalStep(t,byPlayer,from){if(!t)return;
   if(mp.role==='player'){const i=portalUnder(t),o=st.objects[i];if(o&&o.lock&&o.to&&o.walk!==0)portalSay(`The ${portalName(o).toLowerCase()} won’t open.`);return}const i=portalUnder(t);if(i<0)return;const o=st.objects[i];
