@@ -22,7 +22,7 @@ await p.keyboard.press('0');await p.waitForTimeout(200);
 await p.click('#newbtn');await p.waitForTimeout(200);
 if(!await p.isVisible('#newmodal'))fail('+ should open the new map dialog');
 const names=await p.$$eval('#newbases .basesw',bs=>bs.map(b=>b.textContent));
-if(names.join()!=='Sand,Scrub,Mesa,Water,Badlands,Stone')fail('unexpected ground list: '+names);
+if(names.join()!=='Sand,Scrub,Mesa,Water,Badlands,Stone,Ash,Brimstone')fail('unexpected ground list: '+names);
 if(await p.getAttribute('#newbases .basesw:first-child','aria-checked')!=='true')fail('sand should be picked by default');
 await p.screenshot({path:out('new_map_dialog.png')});
 // Escape cancels without adding a map

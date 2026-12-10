@@ -11,7 +11,7 @@ await p.click('#more');await p.click('#clear');await p.click('#clear');
 const tokens=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('dustmap-v2')).tokens);
 const n0=(await tokens()).length;
 await p.keyboard.press('t');
-const groups=await p.$$eval('#toks .seg button',els=>els.map(e=>e.textContent));ok(groups.join()==='Party,Town,Enemies,D&D','token groups '+groups);
+const groups=await p.$$eval('#toks .seg button',els=>els.map(e=>e.textContent));ok(groups.join()==='Party,Town,Enemies,Hell,D&D','token groups '+groups);
 const party=await p.$$eval('#toks .sw',els=>els.length);ok(party===4,'4 party tokens, got '+party);
 // Bandit variant B: open the Town group, pick Bandit, then its B colour
 await p.click('#tg-Townsfolk');
