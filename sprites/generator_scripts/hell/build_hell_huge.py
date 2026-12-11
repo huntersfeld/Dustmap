@@ -86,7 +86,7 @@ if __name__ == '__main__':
             for g in range(1, 3):
                 d.line([x + 32 * g, 12, x + 32 * g, 107], fill=GRIDC); d.line([x, 12 + 32 * g, x + 95, 12 + 32 * g], fill=GRIDC)
             d.ellipse([x + 48 - 22, 12 + 92, x + 48 + 22, 12 + 99], fill=(50, 40, 44))
-            im.alpha_composite(frs[0], (x, 12))
+            im.alpha_composite(frs[(f + i * 3) % N], (x, 12))
         # scale strip: map squares are 16 px; Huge = 3x3, Large = 2x2, Medium = 1x1 (tokens draw at 2x map scale)
         y0 = Hd + 4
         for gx in range(0, Wd, 16):
@@ -95,17 +95,34 @@ if __name__ == '__main__':
             d.line([0, gy, Wd, gy], fill=GRIDC)
         foot = y0 + 96
         for frs, cx in [(sets[0][1], 64), (pit, 160), (horned, 224), (imp, 280)]:
-            fr = frs[0]; s = fr.size[0]
+            fr = frs[f]; s = fr.size[0]
             im.alpha_composite(fr, (cx - s // 2, foot - s + 1))
         out.append(im)
     big = []
     for f, im in enumerate(out):
         b = im.resize((im.width * Z, im.height * Z), Image.NEAREST).convert('RGB'); d = ImageDraw.Draw(b)
-        d.text((8 * Z, 1 * Z), 'Abyssal tyrant - Huge (3x3), 96x96 token, still (no animation yet)', fill=INK, font=font(7 * Z // 2))
+        d.text((8 * Z, 1 * Z), 'Abyssal tyrant - Huge (3x3), 96x96 token, idle', fill=INK, font=font(7 * Z // 2))
         for i, (lab, _) in enumerate(sets):
             d.text(((8 + i * 104 + 2) * Z, 13 * Z), lab, fill=INK, font=font(4 * Z))
         d.text((8 * Z, (Hd - 1) * Z), 'scale next to the pit fiend, horned devil and imp', fill=(170, 150, 140), font=font(3 * Z))
         big.append(b)
     big[0].save(os.path.join(OUT, 'hell_tyrant_mockup.png'))
     big[0].save(os.path.join(OUT, 'hell_tyrant_idle.gif'), save_all=True, append_images=big[1:], duration=150, loop=0)
+    # detachment check: every frame's opaque pixels form one 8-connected blob
+    from PIL import Image as _I
+    for lab, frs in sets:
+        for i, fr in enumerate(frs):
+            a = np.array(fr)[:, :, 3] == 255
+            seen = np.zeros_like(a); n = 0
+            for y0, x0 in zip(*np.nonzero(a)):
+                if seen[y0, x0]: continue
+                n += 1; st = [(y0, x0)]; seen[y0, x0] = 1
+                while st:
+                    y, x = st.pop()
+                    for dy in (-1, 0, 1):
+                        for dx in (-1, 0, 1):
+                            Y, X = y + dy, x + dx
+                            if 0 <= Y < a.shape[0] and 0 <= X < a.shape[1] and a[Y, X] and not seen[Y, X]:
+                                seen[Y, X] = 1; st.append((Y, X))
+            if n != 1: print(lab, 'frame', i, 'components', n)
     print('ok', OUT)
