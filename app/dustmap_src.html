@@ -919,7 +919,12 @@ function updUndo(){$('undo').disabled=!hist.length}
 // ================= noise & helpers =================
 function hash(x,y,s){let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+Math.imul(s|0,982451653);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296}
 const ncache=new Map();
-function field(cell,seed){const k=cell+'|'+seed+'|'+W+'x'+H+'|'+OX+','+OY;if(ncache.has(k))return ncache.get(k);
+// noise field over the W×H area at OX,OY. During a partial redraw (REG set) the field is cut from the cached whole-map
+// field (same absolute coordinates, so the same values) instead of being recomputed for every edited rectangle.
+function field(cell,seed){
+  if(REG&&(OX||OY||W!==REG.W||H!==REG.H)){const ow=W,oh=H,ox=OX,oy=OY;let full;W=REG.W;H=REG.H;OX=0;OY=0;try{full=field(cell,seed)}finally{W=ow;H=oh;OX=ox;OY=oy}
+    const f=new Float32Array(W*H);for(let y=0;y<H;y++){const s=(y+OY)*REG.W+OX;f.set(full.subarray(s,s+W),y*W)}return f}
+  const k=cell+'|'+seed+'|'+W+'x'+H+'|'+OX+','+OY;if(ncache.has(k))return ncache.get(k);
   const f=new Float32Array(W*H);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const gx=(x+OX)/cell,gy=(y+OY)/cell,ix=Math.floor(gx),iy=Math.floor(gy);
     let fx=gx-ix,fy=gy-iy;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
@@ -953,12 +958,24 @@ function opPrep(op,oi,seed,rag){const p=op.pts;if(!p||!p.length||(op.kind==='pol
   let x0=W,y0=H,x1=0,y1=0;for(const[px,py]of p){x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}
   return{p,rg,s,
     x0:Math.max(0,Math.floor(x0-pad)),y0:Math.max(0,Math.floor(y0-pad)),x1:Math.min(W-1,Math.ceil(x1+pad)),y1:Math.min(H-1,Math.ceil(y1+pad))}}
-function eachHit(op,P,fn){const{p,rg,s}=P,bw=P.x1-P.x0+1,bh=P.y1-P.y0+1;if(bw<=0||bh<=0)return;const m=new Uint8Array(bw*bh);
-  for(let y=P.y0;y<=P.y1;y++)for(let x=P.x0;x<=P.x1;x++){const X=x+OX,Y=y+OY;
-    const px=rg?x+.5+(vn(X,Y,10,s)-.5)*2*rg+(vn(X,Y,4,s+50)-.5)*rg*.6:x+.5,py=rg?y+.5+(vn(X,Y,10,s+1)-.5)*2*rg+(vn(X,Y,4,s+51)-.5)*rg*.6:y+.5;
-    if(op.kind==='poly'?inPoly(px,py,p):segDist(px,py,p)<op.r)m[(y-P.y0)*bw+x-P.x0]=1}
-  if(op.kind==='stroke')fillHoles(m,bw,bh,Math.max(24,op.r*op.r*8));
-  for(let j=0;j<bh;j++)for(let i=0;i<bw;i++)if(m[j*bw+i]){const x=P.x0+i,y=P.y0+j;fn(y*W+x,x,y)}}
+// Which pixels an op covers. The mask is worked out over the op's whole box on the full map, in absolute coordinates, and
+// cached, so a partial redraw only recomputes the ops that actually changed (the roughened edges cost four noise lookups
+// per pixel per op). P's box (the part inside the area being painted) picks which part of the mask is used.
+const mcache=new Map();
+function opMask(op,P){const FW=REG?REG.W:W,FH=REG?REG.H:H,{rg,s}=P,pad=rg+2+(op.kind==='stroke'?op.r:0),p=op.pts.map(q=>[q[0]+OX,q[1]+OY]);
+  const key=op.kind+'|'+(op.r||0)+'|'+rg+'|'+s+'|'+FW+'x'+FH+'|'+p.join(';');const hit=mcache.get(key);if(hit)return hit;
+  let x0=FW,y0=FH,x1=0,y1=0;for(const[px,py]of p){x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}
+  x0=Math.max(0,Math.floor(x0-pad));y0=Math.max(0,Math.floor(y0-pad));x1=Math.min(FW-1,Math.ceil(x1+pad));y1=Math.min(FH-1,Math.ceil(y1+pad));
+  const bw=x1-x0+1,bh=y1-y0+1,M={x0,y0,bw,bh,m:null};
+  if(bw>0&&bh>0){const m=M.m=new Uint8Array(bw*bh);
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+      const px=rg?x+.5+(vn(x,y,10,s)-.5)*2*rg+(vn(x,y,4,s+50)-.5)*rg*.6:x+.5,py=rg?y+.5+(vn(x,y,10,s+1)-.5)*2*rg+(vn(x,y,4,s+51)-.5)*rg*.6:y+.5;
+      if(op.kind==='poly'?inPoly(px,py,p):segDist(px,py,p)<op.r)m[(y-y0)*bw+x-x0]=1}
+    if(op.kind==='stroke')fillHoles(m,bw,bh,Math.max(24,op.r*op.r*8))}
+  if(mcache.size>300)mcache.clear();mcache.set(key,M);return M}
+function eachHit(op,P,fn){if(P.x1<P.x0||P.y1<P.y0)return;const M=opMask(op,P);if(!M.m)return;const{x0,y0,bw,bh,m}=M;
+  const ys=Math.max(P.y0,y0-OY),ye=Math.min(P.y1,y0+bh-1-OY),xs=Math.max(P.x0,x0-OX),xe=Math.min(P.x1,x0+bw-1-OX);
+  for(let y=ys;y<=ye;y++){const row=(y+OY-y0)*bw-x0+OX;for(let x=xs;x<=xe;x++)if(m[row+x]){fn(y*W+x,x,y)}}}
 // Small enclosed gaps a brush stroke missed get filled; anything open to the outside or bigger than `max` stays empty.
 function fillHoles(m,w,h,max){const out=new Uint8Array(w*h),st2=[];
   const seed=(i)=>{if(!m[i]&&!out[i]){out[i]=1;st2.push(i)}};
@@ -1309,8 +1326,23 @@ function renderRegion(){let r=dRect;dRect=null;
   for(let y=iy0;y<iy1;y++)for(let x=ix0;x<ix1;x++){const a=y*W+x,b=(y-y0)*w+(x-x0);lastR.L[a]=R.L[b];lastR.Hm[a]=R.Hm[b];lastR.Sm[a]=R.Sm[b];lastR.own[a]=R.own[b]}
   lastR.sid=R.sid;lastR.wh=null;const inner=o=>o.x>=ix0&&o.x<ix1&&o.y>=iy0&&o.y<iy1;
   lastGen=lastGen.filter(g=>!inner(g.o)).concat(gen.filter(g=>inner(g.o)));lastRenderT=performance.now()}
-function renderObjects(){if(ocan.width!==W||ocan.height!==H){ocan.width=W;ocan.height=H}const img=octx.createImageData(W,H);
-  st.objects.filter(o=>o.k!=='landing'&&o.k!=='zone'&&o.k!=='iwall'&&!dynHid(o)).sort((a,b)=>isSpan(b)-isSpan(a)||a.y-b.y).forEach(o=>drawObject(img.data,W,H,o));octx.putImageData(img,0,0);objDirty=false}
+// While objects are being dragged, the layer under them (every other object) is built once and kept in objBase; each move
+// only copies it and draws the dragged objects on top (in front of the rest until they're dropped, then the whole layer is
+// rebuilt in the usual order). Rebuilding every object on every mouse move made drags slow on busy maps.
+let objBase=null,objWork=null;
+const objDrawn=o=>o.k!=='landing'&&o.k!=='zone'&&o.k!=='iwall'&&!dynHid(o);
+const objOrder=(a,b)=>isSpan(b)-isSpan(a)||a.y-b.y;
+function renderObjects(){if(ocan.width!==W||ocan.height!==H){ocan.width=W;ocan.height=H}objDirty=false;
+  const moving=drag&&drag.kind==='objs'&&drag.moved?new Set(drag.list):null;
+  if(moving){
+    if(!objBase||objBase.drag!==drag||objBase.img.width!==W||objBase.img.height!==H){const img=octx.createImageData(W,H);
+      st.objects.filter((o,i)=>!moving.has(i)&&objDrawn(o)).sort(objOrder).forEach(o=>drawObject(img.data,W,H,o));objBase={drag,img}}
+    if(!objWork||objWork.width!==W||objWork.height!==H)objWork=octx.createImageData(W,H);
+    objWork.data.set(objBase.img.data);
+    st.objects.filter((o,i)=>moving.has(i)&&objDrawn(o)).sort(objOrder).forEach(o=>drawObject(objWork.data,W,H,o));
+    octx.putImageData(objWork,0,0);return}
+  objBase=null;const img=octx.createImageData(W,H);
+  st.objects.filter(objDrawn).sort(objOrder).forEach(o=>drawObject(img.data,W,H,o));octx.putImageData(img,0,0)}
 
 // ================= sidebar =================
 function withSize(w,h,fn){const ow=W,oh=H;W=w;H=h;try{return fn()}finally{W=ow;H=oh}}
@@ -1609,8 +1641,16 @@ function mistUpdate(f,now){const w=st.cols*FT,h=st.rows*FT,k=st.cols+'x'+st.rows
   mistCan.getContext('2d').putImageData(mistIm,0,0)}
 function drawFogSolid(g,f){if(!f||!f.includes('1'))return;mistUpdate(f,performance.now());
   g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(mistCan,0,0,st.cols*GRID,st.rows*GRID);g.restore()}
-// DM: hidden squares stay visible under a hatched veil
-function drawFogVeil(g,f){if(!f||!f.includes('1'))return;g.save();fogPath(g,f);g.fillStyle='rgba(20,14,30,.45)';g.fill();g.clip();
+// DM: hidden squares stay visible under a hatched veil. Drawn once into a cache canvas (map size × the screen scale, so
+// lines stay sharp) and reused every frame until the fog, the map size or the zoom changes: redrawing the clipped hatching
+// every frame cost about as much as everything else on screen put together.
+const veilCan=document.createElement('canvas');let veilKey='';
+function drawFogVeil(g,f){if(!f||!f.includes('1'))return;
+  let k=Math.max(1,Math.min(4,Math.ceil(Z*dpr)));while(k>1&&W*H*k*k>12e6)k--;
+  const key=f+'|'+W+'x'+H+'|'+k+'|'+Z;
+  if(key!==veilKey){veilKey=key;veilCan.width=W*k;veilCan.height=H*k;const v=veilCan.getContext('2d');v.setTransform(k,0,0,k,0,0);veilPaint(v,f)}
+  g.save();g.imageSmoothingEnabled=true;g.drawImage(veilCan,0,0,W,H);g.restore()}
+function veilPaint(g,f){g.save();fogPath(g,f);g.fillStyle='rgba(20,14,30,.45)';g.fill();g.clip();
   g.strokeStyle='rgba(200,180,230,.22)';g.lineWidth=Math.max(.5,1.5/Z);g.beginPath();for(let k=-H;k<W;k+=8){g.moveTo(k,0);g.lineTo(k+H,H)}g.stroke();
   g.restore();g.save();g.beginPath();const hid=(c,r)=>c>=0&&r>=0&&c<st.cols&&r<st.rows&&f[r*st.cols+c]==='1';   // outline only where fog meets revealed ground
   for(let r=0;r<st.rows;r++)for(let c=0;c<st.cols;c++){if(!hid(c,r))continue;const x=c*GRID,y=r*GRID;
@@ -1725,8 +1765,13 @@ function zoomTo(z,sx=viewW/2,sy=viewH/2){const wx=cam.x+sx/Z,wy=cam.y+sy/Z;Z=z;c
 function zoomStep(d,sx,sy){let i=ZLEV.indexOf(Z);if(i<0)i=ZLEV.findIndex(l=>l>=Z);zoomTo(ZLEV[Math.max(0,Math.min(ZLEV.length-1,i+d))],sx,sy)}
 function syncZoom(){$('zlabel').textContent=Math.round(Z*100)+'%'}
 function draw(ts){
+  // dragging a terrain shape or corner: repainting the terrain takes 50-200+ ms, so while the pointer keeps moving only a
+  // tinted preview follows it, and the terrain is repainted once the pointer rests for SETTLE ms or lets go
+  // ("rests": no move for SETTLE ms and for at least two frames, so a slow machine that only manages a few frames a second
+  // doesn't take its own frame gaps for a pause)
   const busy=drag&&(drag.kind==='vertex'||drag.kind==='op');
-  if(dirty)renderTerrain();else if(dRect&&lastR&&!(busy&&performance.now()-lastRenderT<40))renderRegion();if(objDirty)renderObjects();
+  if(busy){if(drag.mv!==drag.seen){drag.seen=drag.mv;drag.still=0}else drag.still=(drag.still||0)+1}
+  if(dirty)renderTerrain();else if(dRect&&lastR&&!(busy&&(drag.still<2||performance.now()-(drag.mv||0)<SETTLE)))renderRegion();if(objDirty)renderObjects();
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#120f14';ctx.fillRect(0,0,cv.width,cv.height);
   const[skx,sky]=blastShake();ctx.setTransform(dpr*Z,0,0,dpr*Z,(skx-cam.x*Z)*dpr,(sky-cam.y*Z)*dpr);drawWorld(ctx,Z,ts);if(mp.role!=='player'&&!fogPreview)drawFogVeil(ctx,st.fog);
   ctx.setTransform(dpr,0,0,dpr,-cam.x*Z*dpr,-cam.y*Z*dpr);   // overlays: map coords × Z, in CSS pixels
@@ -1741,6 +1786,9 @@ function draw(ts){
       const tx=d==='l'?x:d==='r'?x+32-tw-12:x+16-(tw+12)/2,ty=d==='t'?y-26:y+38;ctx.fillStyle='rgba(29,27,34,.95)';ctx.beginPath();ctx.roundRect(tx,ty,tw+12,22,5);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(t,tx+6,ty+15)}
     edgeTabs.push({d,x,y})});
   portalDraw();zoneDraw();wallDraw();spanMarks();
+  if(busy&&dRect){const op=st.ops[drag.i];if(op&&op.pts.length){const p=op.pts.map(sc);pathPoly(p);
+    if(op.kind==='poly'){ctx.closePath();ctx.fillStyle=paintRGBA(op,.5);ctx.fill()}
+    else{ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=op.r*2*Z;ctx.strokeStyle=paintRGBA(op,.5);ctx.stroke()}}}
   // selection
   if((tool==='select'||hSel())&&sel){
     if(sel.type==='op'){const op=st.ops[sel.i];if(op){const p=op.pts.map(sc);
@@ -1816,7 +1864,7 @@ function draw(ts){
   pings.forEach(p=>{const t=(now-p.t0)/1600,rgb=p.rgb||'242,196,159';for(let k=0;k<2;k++){const tt=(t+k*.25)%1;ctx.beginPath();ctx.arc(p.x*Z,p.y*Z,8+tt*46,0,7);ctx.strokeStyle=`rgba(${rgb},${(1-tt)*(1-t*.6)})`;ctx.lineWidth=4;ctx.stroke()}
     ctx.beginPath();ctx.arc(p.x*Z,p.y*Z,6,0,7);ctx.fillStyle=p.rgb?`rgba(${rgb},${1-t})`:`rgba(196,86,62,${1-t})`;ctx.fill()});
 }
-const TAIL=650;
+const TAIL=650,SETTLE=150;
 function drawMeasure(ma,mb,col,who){const a=sc(ma),b=sc(mb);ctx.lineCap='round';
   ctx.strokeStyle='rgba(30,24,30,.75)';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();
   ctx.strokeStyle=col;ctx.lineWidth=3;ctx.setLineDash([12,6]);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();ctx.setLineDash([]);
@@ -1868,7 +1916,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientR
 const touches=new Map();let pinch=null;
 function pinchState(){const[a,b]=[...touches.values()];return{mx:(a.x+b.x)/2,my:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)||1}}
 cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;const r=cv.getBoundingClientRect();touches.set(e.pointerId,{x:e.clientX-r.left,y:e.clientY-r.top});
-  if(touches.size===2){if(stroke)stroke=null;if(sculpt)sculpt=null;if(lift){if(lift.moved){const op=st.ops[lift.i];if(op)setOpLevel(op,lift.h0,lift.pts0,lift.h0,lift.s0);hist.pop();updUndo()}lift=null}if(drag){drag=null}if(tool==='draw'&&draft.length&&performance.now()-lastTap<600){draft.pop();syncHint()}
+  if(touches.size===2){if(stroke)stroke=null;if(sculpt)sculpt=null;if(lift){if(lift.moved){const op=st.ops[lift.i];if(op)setOpLevel(op,lift.h0,lift.pts0,lift.h0,lift.s0);hist.pop();updUndo()}lift=null}if(drag){if(drag.kind==='objs')objDirty=true;drag=null}if(tool==='draw'&&draft.length&&performance.now()-lastTap<600){draft.pop();syncHint()}
     panning=null;const ps=pinchState();pinch={...ps,z:Z,cx:cam.x,cy:cam.y};e.stopImmediatePropagation()}},true);
 cv.addEventListener('pointermove',e=>{if(!touches.has(e.pointerId))return;const r=cv.getBoundingClientRect();touches.set(e.pointerId,{x:e.clientX-r.left,y:e.clientY-r.top});
   if(pinch&&touches.size===2){const ps=pinchState();const nz=Math.max(.5,Math.min(8,pinch.z*ps.d/pinch.d));const wx=pinch.cx+pinch.mx/pinch.z,wy=pinch.cy+pinch.my/pinch.z;
@@ -1949,6 +1997,7 @@ cv.addEventListener('pointermove',e=>{if(boxSel){boxSel.b=toMap(e);return}
     else{const d=Math.round((sculpt.y0-e.clientY)/34);const nd=Math.max(-sculpt.base,Math.min(SLAD.length-1-sculpt.base,d));if(nd!==sculpt.delta){sculpt.delta=nd;syncHint()}}
     return}
   if(!drag)return;
+  if(drag.kind==='vertex'||drag.kind==='op')drag.mv=performance.now();
   if(drag.kind==='vertex'){markOp(st.ops[drag.i]);st.ops[drag.i].pts[drag.v]=clamp(p);markOp(st.ops[drag.i])}
   else if(drag.kind==='token'){const t=st.tokens[drag.i],o=[t.x,t.y],nx=Math.max(8,Math.min(W-8,p[0]+drag.off[0])),ny=Math.max(30,Math.min(H-1,p[1]+drag.off[1]));
     if(walkRule()){const r=walkDrag(o,[nx,ny]);t.x=r.p[0];t.y=r.p[1];if(r.why&&!drag.bumped)walkSay(r.why,r.o);drag.bumped=!!r.why}else{t.x=nx;t.y=ny}if(drag.path)drag.path.push([t.x,t.y]);
@@ -1977,6 +2026,7 @@ function up(){
   if(drag.kind==='token'){const t=st.tokens[drag.i];mpMoved(t);if(drag.path)zoneStep(t,[...drag.path,[t.x,t.y]]);portalStep(t,false,drag.from)}
   if(drag.kind==='objs'&&drag.moved)zoneSnapAll(drag.list)
   if((drag.kind==='op'||drag.kind==='objs')&&!drag.moved&&!drag.adopted){hist.pop();updUndo()}
+  if(drag.kind==='objs')objDirty=true;
   drag=null;save()}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('pointerleave',()=>{hover=null;hoverScr=null});
@@ -2442,7 +2492,7 @@ function libLabel(){const m=libCur();$('libname').textContent=m?m.name:'';docume
 // replace the open map with s (already cleaned); undo history belongs to the old map
 function libOpen(id,s){if(!s){libSay('That map could not be read.');return false}mp.rooms.delete(id);
   const old=libCur();if(old)libPut(old.id,JSON.stringify(st));
-  st=s;lib.cur=id;hist=[];updUndo();sel=null;draft=[];stroke=null;sculpt=null;drag=null;measure=null;pings=[];fuses=fuses.filter(f=>f.o&&f.rm&&mp.role==='dm');blasts=[];
+  st=s;lib.cur=id;hist=[];updUndo();sel=null;draft=[];stroke=null;sculpt=null;drag=null;objDirty=true;measure=null;pings=[];fuses=fuses.filter(f=>f.o&&f.rm&&mp.role==='dm');blasts=[];
   try{localStorage.setItem('dustmap-v2',JSON.stringify(st))}catch(e){}libStore();
   applySize();fit();syncUI();libLabel();mpChanged();return true}
 function libAdd(name,s,open){const id=libId(),m={id,name:libUniq(name),...libMeta(s)};lib.maps.push(m);
@@ -2788,7 +2838,7 @@ function mpRoleChanged(){const was=mp.role,now=mpRole();
     mp.role=now;
     if(now==='player'&&$('mpmodal').hidden&&!Object.values(mp.sess.assign).includes(mp.me))setTimeout(()=>{if(mp.role==='player'&&$('mpmodal').hidden&&!Object.values(mp.sess.assign).includes(mp.me)){mp.autoPick=true;$('mpbtn').click()}},300);
     if(was==='player'&&mp.autoPick){mp.autoPick=false;$('mpmodal').hidden=true}
-    if(now==='player'){mp.applied=null;mp.tokApplied=null;hist=[];updUndo();sel=null;draft=[];stroke=null;sculpt=null;boxSel=null;drag=null;
+    if(now==='player'){mp.applied=null;mp.tokApplied=null;hist=[];updUndo();sel=null;draft=[];stroke=null;sculpt=null;boxSel=null;drag=null;objDirty=true;
       if(!PLAYER_TOOLS.includes(tool))tool='select';mpTryMap();mpTryTokens()}
     if(now==='dm'){mp.pushed={map:null,tok:null,fog:null};mp.pushedR.clear();mpIds();mpChanged()}
     if(now!=='dm'){mp.rooms.clear();roomAhead.clear()}
