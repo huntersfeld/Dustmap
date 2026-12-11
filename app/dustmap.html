@@ -143,6 +143,11 @@ input[type=range]{width:100%;accent-color:var(--rust)}
 .atkopt:hover{background:var(--raised)}.atkopt[aria-pressed="true"]{background:var(--raised);box-shadow:inset 0 0 0 1px var(--rust)}
 .atkopt b{font-size:13px;font-weight:600}.atkopt span:last-child{grid-column:2;font-size:11px;color:var(--muted);line-height:1.25}
 .atkopt#atk-auto{grid-column:1/-1}
+.thobjs{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:6px 8px 2px;border-top:1px solid var(--line,rgba(255,255,255,.08));margin-top:2px;flex-wrap:wrap}
+.thobjs>span{font-size:11px;color:var(--muted);margin-right:4px}
+.thobj{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--fg);cursor:pointer;font:600 14px/1 inherit;padding:0}
+.thobj canvas{width:20px;height:20px;image-rendering:pixelated}
+.thobj:hover{background:var(--raised)}.thobj[aria-pressed="true"]{background:var(--raised);box-shadow:inset 0 0 0 1px var(--rust)}
 @media (max-width:520px){.atkpop{grid-template-columns:1fr}}
 /* zoom */
 .zoom{right:var(--gapr);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;padding:4px;gap:1px}
@@ -2407,6 +2412,7 @@ function buildSelbar(){const bar=$('selbar');bar.replaceChildren();const add=(ic
   dynSelbar(bar,add);
   killSelbar(bar,add);
   hidSelbar(bar,add);
+  tieSelbar(bar,add);
   if(sel.type==='obj'&&isPortal(sel.i)){const i=sel.i;add('go','Send the party through','','Everyone in the party goes to where it leads',()=>portalGo(i));add('portal','Edit door','Enter','Where it leads and where tokens arrive',()=>portalEdit(i));add('link','Link','','Click where it leads, here or on another map',()=>portalLinkStart(i))}
   zoneSelbar(bar,add);
   wallSelbar(bar,add);
@@ -2438,7 +2444,7 @@ function openQuick(cx,cy,p){const m=$('qmenu'),pl=mp.role==='player';m.replaceCh
       add('copy','Duplicate '+nm,()=>{pickIt();dupSel()});
       // objects with looks (a chest open or shut, a banner's colour...): one item per other look; new ones then take that look
       if(h.type==='obj'){const o=st.objects[h.i],L=LOOKS[o.k];if(L){const cur=lookOf(o);L.forEach((lk,j)=>{if(j!==cur)add('look',nm+': '+lk,()=>{push();o.v=(o.v||0)-cur+j;objLook[o.k]=j;objDirty=true;save()})})}}
-      if(h.type==='token')hidQuick(add,h.i,nm);
+      if(h.type==='token'){hidQuick(add,h.i,nm);tieQuick(add,h.i,nm)}
       add('trash','Delete '+nm,()=>{pickIt();delSel()},'danger')}
     const ts=tokKind()>=0?tokKind():+lastTokKind.slice(4);
     if(TOKINFO[ts]){const cvs=tokSwatch(ts);add(cvs,'Place '+tokLabel(ts),()=>{push();const sn=v=>altDown?Math.round(v):Math.round(v/8)*8;st.tokens.push({s:ts,x:Math.max(8,Math.min(W-8,sn(p[0]))),y:Math.max(30,Math.min(H-1,sn(p[1]))),o:Math.floor(Math.random()*8),...(placeHidden?{hd:1}:{})});save()})}
@@ -2873,7 +2879,7 @@ async function mpPushRoom(id,s){let P=mp.pushedR.get(id);if(!P){P={};mp.pushedR.
   if(mj!==P.map){const rev=mpRev(),n=Math.max(1,Math.ceil(mj.length/CHUNK));
     for(let i=0;i<n;i++)await mp.db.doc(b+'parts/p'+i).set({rev,s:mj.slice(i*CHUNK,(i+1)*CHUNK)});
     await mp.db.doc(b+'map').set({rev,n,name:roomName(id)});P.map=mj}
-  const tj=JSON.stringify(shown.map(t=>[t.id,t.s,t.x,t.y,t.o||0,t.rv||0,t.re||'']));
+  const tj=JSON.stringify(shown.map(t=>[t.id,t.s,t.x,t.y,t.o||0,t.rv||0,t.re||'',t.tb?1:0]));
   const force=s.tokens.some(t=>mp.tokForce.has(t.id));
   if(tj!==P.tok||force){const rev=mpRev();
     // a move the token's player made isn't a change they missed: their next step (sent before this arrives) still counts
@@ -2881,7 +2887,7 @@ async function mpPushRoom(id,s){let P=mp.pushedR.get(id);if(!P){P={};mp.pushedR.
     s.tokens.forEach(t=>{const lp=mp.lastPos.get(t.id),pm=mp.plMv.get(t.id);if(mp.tokForce.delete(t.id)||(!lp||lp[0]!==t.x||lp[1]!==t.y)&&!(pm&&pm[0]===t.x&&pm[1]===t.y))mp.tokR[t.id]=rev;mp.plMv.delete(t.id)});
     // positions as sent, taken before the write: a move made while it's in flight must still count as a change next time
     const sent=s.tokens.map(t=>[t.id,[t.x,t.y]]);
-    await mp.db.doc(b+'tokens').set({rev,list:shown.map(t=>({id:t.id,s:t.s,x:t.x,y:t.y,o:t.o||0,r:mp.tokR[t.id]||0,...(t.rv?{rv:t.rv,re:t.re||'u'}:{})}))});
+    await mp.db.doc(b+'tokens').set({rev,list:shown.map(t=>({id:t.id,s:t.s,x:t.x,y:t.y,o:t.o||0,r:mp.tokR[t.id]||0,...(t.rv?{rv:t.rv,re:t.re||'u'}:{}),...(t.tb?{tb:1}:{})}))});
     P.tok=tj;sent.forEach(([k,v])=>mp.lastPos.set(k,v))}}
 
 // ---- players: take the shared map and tokens ----
@@ -2894,7 +2900,7 @@ function mpTryTokens(){if(mp.role!=='player'||!mp.tok)return;const d=mp.tok;
   if(drag&&drag.kind==='token'){mp.heldTok=true;return}   // taken when the drag ends
   if(d.rev===mp.tokApplied&&!mp.heldTok)return;mp.heldTok=false;
   const list=(Array.isArray(d.list)?d.list:[]).filter(t=>t&&typeof t.id==='string'&&Number.isInteger(t.s)&&t.s>=0&&t.s<SHEETS.length&&fin(t.x)&&fin(t.y))
-    .map(t=>({id:t.id,s:t.s,x:Math.max(0,Math.min(W,+t.x)),y:Math.max(0,Math.min(H,+t.y)),o:Number.isInteger(t.o)?t.o:0,r:fin(t.r)?+t.r:0,...(fin(t.rv)?{rv:+t.rv,re:ENT[t.re]?t.re:'u'}:{})}));
+    .map(t=>({id:t.id,s:t.s,x:Math.max(0,Math.min(W,+t.x)),y:Math.max(0,Math.min(H,+t.y)),o:Number.isInteger(t.o)?t.o:0,r:fin(t.r)?+t.r:0,...(fin(t.rv)?{rv:+t.rv,re:ENT[t.re]?t.re:'u'}:{}),...(t.tb===1?{tb:1}:{})}));
   // my own move stays on screen until the DM's page has taken it (or a newer DM move replaces it)
   const pe=mp.pend;if(pe){const t=list.find(t=>t.id===pe.id);if(t&&t.r<=pe.base){t.x=pe.x;t.y=pe.y}else mp.pend=null}
   entArrived(list,mp.tokApplied===null);st.tokens=list.map(({r,...t})=>t);mp.tokApplied=d.rev;syncHint()}
@@ -4012,11 +4018,15 @@ function killBoom(g,k,t,still){const x=k.x,y=k.y-14;
     g.fillStyle=`rgba(${140+R()*30|0},16,22,${.42*(1-p)*(1-p)})`;g.beginPath();g.arc(x+Math.cos(a)*d*(1+p*1.6),y+Math.sin(a)*d*.7-p*10,2+p*9,0,7);g.fill()}
     killGibs(g,k,tt,false);killDrops(g,k,tt,false)}}
 // ---- throwing ----
-const THROW_KINDS=['rock','bottle','knife'];
+const THROW_KINDS=['rock','bottle','knife'];   // what an old page (no th[].o) throws, by seed
+const THROW_OBJ=[{k:'rock',name:'Rock',spin:9},{k:'bottle',name:'Bottle',spin:16},{k:'knife',name:'Knife',spin:16},{k:'tomahawk',name:'Tomahawk',spin:14},
+  {k:'horseshoe',name:'Horseshoe',spin:12},{k:'pan',name:'Frying pan',spin:8},{k:'chair',name:'Chair',spin:5},{k:'spittoon',name:'Spittoon',spin:7}];
+const THROW_BY=Object.fromEntries(THROW_OBJ.map(o=>[o.k,o]));
+let thObj='random';try{const v=localStorage.getItem('dustmap-throwobj');if(THROW_BY[v])thObj=v}catch(e){}
 let throws=[],hits=[],thLog=[],thN=0,thLast=0;const thSeen=new Map();
 const throwDur=(fx,fy,tx,ty)=>.32+Math.hypot(tx-fx,ty-fy)/420;
-function throwStart(fx,fy,tx,ty,id,sd,judge,c,rm){const now=performance.now();c=ATK_BY[c]?c:'thrown';
-  throws.push({fx,fy,tx,ty,id,sd,c,kind:THROW_KINDS[sd%3],t0:now,dur:atkDur(c,Math.hypot(tx-fx,ty-fy))*1000,judge,rm:roomOk(rm)?rm:null})}
+function throwStart(fx,fy,tx,ty,id,sd,judge,c,rm,o){const now=performance.now();c=ATK_BY[c]?c:'thrown';
+  throws.push({fx,fy,tx,ty,id,sd,c,kind:THROW_BY[o]?o:THROW_KINDS[sd%3],t0:now,dur:atkDur(c,Math.hypot(tx-fx,ty-fy))*1000,judge,rm:roomOk(rm)?rm:null})}
 // a player clicks a townsfolk or enemy token: their own token throws at it
 function throwAt(i){if(mp.role!=='player'||!mp.sess||!mp.sess.live)return false;const t=st.tokens[i];if(!killable(t)||!t.id)return false;
   const me=st.tokens.find(q=>mp.sess.assign[q.s]===mp.me);if(!me)return false;const now=performance.now();if(now-thLast<350)return true;thLast=now;
@@ -4025,13 +4035,14 @@ function throwAt(i){if(mp.role!=='player'||!mp.sess||!mp.sess.live)return false;
 function throwPeer(key,th){if(!Array.isArray(th))th=[];const seen=thSeen.get(key),top=Math.max(0,...th.map(e=>e&&fin(e.n)?+e.n:0));thSeen.set(key,Math.max(seen||0,top));
   if(seen===undefined)return;th.forEach(e=>{if(!e||!fin(e.n)||+e.n<=seen||typeof e.id!=='string'||![e.fx,e.fy,e.tx,e.ty].every(fin))return;
     if(mp.role!=='dm'&&!roomSees(e.rm))return;   // players only see throws in their own room; the DM judges them all
-    throwStart(+e.fx,+e.fy,+e.tx,+e.ty,e.id,fin(e.sd)?Math.max(1,Math.floor(+e.sd)):1,mp.role==='dm',typeof e.c==='string'?e.c:'thrown',mp.role==='dm'&&roomOk(e.rm)&&e.rm!==lib.cur?e.rm:null)})}
+    throwStart(+e.fx,+e.fy,+e.tx,+e.ty,e.id,fin(e.sd)?Math.max(1,Math.floor(+e.sd)):1,mp.role==='dm',typeof e.c==='string'?e.c:'thrown',mp.role==='dm'&&roomOk(e.rm)&&e.rm!==lib.cur?e.rm:null,e.o)})}
 function throwTick(now){const done=throws.filter(p=>now-p.t0>=p.dur);if(!done.length)return;throws=throws.filter(p=>now-p.t0<p.dur);
   done.forEach(p=>{if(p.rm&&p.rm!==lib.cur){   // a throw in a room the DM isn't looking at: only whether it kills
-      if(p.judge)inRoom(p.rm,()=>{const i=p.id?st.tokens.findIndex(t=>t.id===p.id):-1,t=st.tokens[i];if(t&&t.kl&&killable(t))tokKill(i,klStyle(t))});return}
+      if(p.judge)inRoom(p.rm,()=>{const i=p.id?st.tokens.findIndex(t=>t.id===p.id):-1,t=st.tokens[i];if(p.c==='lasso')tokTie(t,true);else if(t&&t.kl&&killable(t))tokKill(i,klStyle(t))});return}
     const i=p.id?st.tokens.findIndex(t=>t.id===p.id):-1,t=st.tokens[i],x=t?t.x:p.tx,y=t?t.y:p.ty;
     const h={x,y,id:p.id,sd:p.sd,c:p.c,fx:p.fx,fy:p.fy,dir:p.tx>=p.fx?1:-1,t0:now,miss:!t};
-    if(p.judge&&t&&t.kl&&killable(t)){tokKill(i,klStyle(t));h.id='';h.kill=1}   // the death plays; the spell's burst still lands
+    if(p.judge&&t&&p.c==='lasso')tokTie(t,true);   // caught: tied up until the DM unties it
+    else if(p.judge&&t&&t.kl&&killable(t)){tokKill(i,klStyle(t));h.id='';h.kill=1}   // the death plays; the spell's burst still lands
     hits.push(h)});
   hits=hits.filter(h=>now-h.t0<1600)}
 // the thrown thing: an arc from the thrower's hand to the target's chest, spinning, with its shadow on the ground
@@ -4039,11 +4050,19 @@ function throwDraw(g,fv,now,still){throws.forEach(p=>{if(p.rm&&p.rm!==lib.cur)re
   if(p.c!=='thrown'){atkFlight(g,p,q,now,still);return}
   const hgt=Math.min(36,8+Math.hypot(p.tx-p.fx,p.ty-p.fy)*.22),z=14-2*q+(still?0:4*hgt*q*(1-q));
   g.fillStyle='rgba(60,30,30,.28)';g.fillRect(Math.round(gx)-1,Math.round(gy)-1,3,1);
-  g.save();g.translate(Math.round(gx),Math.round(gy-z));g.rotate((p.tx>=p.fx?1:-1)*q*p.dur/1000*(p.kind==='rock'?9:16));
-  if(p.kind==='rock'){g.fillStyle='#5a4a44';g.fillRect(-2,-1,4,3);g.fillRect(-1,-2,2,1);g.fillStyle='#8c7a70';g.fillRect(-1,-1,2,1)}
-  else if(p.kind==='bottle'){g.fillStyle='#2f5a38';g.fillRect(-1,-1,3,5);g.fillRect(0,-3,1,2);g.fillStyle='#6fae7a';g.fillRect(-1,0,1,2);g.fillStyle='#c9a46a';g.fillRect(0,-4,1,1)}
-  else{g.fillStyle='#d8dde2';g.fillRect(-1,-4,1,5);g.fillStyle='#ffffff';g.fillRect(-1,-4,1,1);g.fillStyle='#6a4a34';g.fillRect(-2,1,3,1);g.fillRect(-1,2,1,2)}
+  g.save();g.translate(Math.round(gx),Math.round(gy-z));g.rotate((p.tx>=p.fx?1:-1)*q*p.dur/1000*(THROW_BY[p.kind]||THROW_BY.rock).spin);thObjPaint(g,p.kind);
   g.restore()})}
+// a thrown thing, centred on 0,0 (the canvas is already turned)
+function thObjPaint(g,k){const F=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+  switch(k){
+  case'bottle':F('#2f5a38',-1,-1,3,5);F('#2f5a38',0,-3,1,2);F('#6fae7a',-1,0,1,2);F('#c9a46a',0,-4,1,1);break;
+  case'knife':F('#d8dde2',-1,-4,1,5);F('#ffffff',-1,-4,1,1);F('#6a4a34',-2,1,3,1);F('#6a4a34',-1,2,1,2);break;
+  case'tomahawk':F('#6a4a34',0,-3,1,7);F('#8a6444',0,-2,1,1);F('#7c8288',1,-4,2,3);F('#c9ccd2',3,-4,1,3);F('#ffffff',3,-4,1,1);F('#b83a2a',-1,3,1,1);F('#e0b050',-1,4,1,1);break;
+  case'horseshoe':F('#5c6168',-3,-3,2,5);F('#5c6168',2,-3,2,5);F('#5c6168',-2,1,5,2);F('#a8adb4',-3,-3,1,4);F('#a8adb4',2,-3,1,4);F('#a8adb4',-2,2,4,1);F('#2a2a2e',-2,-2,1,1);F('#2a2a2e',3,-2,1,1);break;
+  case'pan':F('#3a3b40',-3,-2,6,4);F('#22232a',-2,-1,4,2);F('#5c5e66',-3,-2,6,1);F('#5a3a24',3,-1,4,1);F('#22232a',6,-1,1,1);break;
+  case'chair':F('#6a4428',-3,-5,1,9);F('#6a4428',2,1,1,3);F('#9a6a3e',-3,0,6,1);F('#9a6a3e',-3,-5,1,5);F('#b8854e',-2,-4,1,1);F('#b8854e',-2,-2,1,1);F('#6a4428',-2,-4,1,3);F('#c89a62',-2,0,4,1);break;
+  case'spittoon':F('#8a6220',-2,-1,5,4);F('#e0b85a',-3,-2,7,1);F('#b8892e',-2,-1,4,3);F('#f2d48a',-1,0,1,1);F('#2a1a10',-1,-2,3,1);break;
+  default:F('#5a4a44',-2,-1,4,3);F('#5a4a44',-1,-2,2,1);F('#8c7a70',-1,-1,2,1)}}
 cv.addEventListener('pointerdown',e=>{if(e.button!==0||mp.role!=='player'||spaceDown||tool!=='select')return;const h=hit(toMap(e));
   if(h&&h.type==='token'&&throwAt(h.i)){e.stopImmediatePropagation();e.preventDefault()}},true);
 window.addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='k'||e.ctrlKey||e.metaKey||e.altKey||e.target!==document.body&&e.target.tagName!=='CANVAS')return;const i=killSel();if(i>=0){e.preventDefault();tokKill(i)}});
@@ -4076,7 +4095,8 @@ function aimPath(me,a,b){let dx=b[0]-a[0],dy=b[1]-a[1];const L=Math.hypot(dx,dy)
     if(Math.hypot(sx+vx*s-cx,sy+vy*s-cy)<=10&&s<bs){bs=s;best=t}});
   return{ex,ey,t:best}}
 function throwEmit(me,tx,ty,id){const sd=1+Math.floor(Math.random()*99999),c=atkTake(me),ev={n:++thN,id,fx:Math.round(me.x),fy:Math.round(me.y),tx:Math.round(tx),ty:Math.round(ty),sd,c};if(mp.myRoom)ev.rm=mp.myRoom;
-  thLog.push(ev);if(thLog.length>6)thLog.shift();mp.pres.th=thLog.slice();throwStart(ev.fx,ev.fy,ev.tx,ev.ty,id,sd,false,c)}
+  if(c==='thrown')ev.o=THROW_BY[thObj]?thObj:THROW_OBJ[Math.floor(Math.random()*THROW_OBJ.length)].k;   // what's thrown (Random picks each time)
+  thLog.push(ev);if(thLog.length>6)thLog.shift();mp.pres.th=thLog.slice();throwStart(ev.fx,ev.fy,ev.tx,ev.ty,id,sd,false,c,null,ev.o)}
 cv.addEventListener('pointerdown',e=>{if(tool!=='attack'||mp.role!=='player'||e.button!==0||spaceDown)return;e.stopImmediatePropagation();e.preventDefault();
   const p=toMap(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}aim={a:p,b:p,id:e.pointerId,sx:e.clientX,sy:e.clientY,far:false};syncUI()},true);
 cv.addEventListener('pointermove',e=>{if(!aim||e.pointerId!==aim.id)return;aim.b=toMap(e);if(Math.hypot(e.clientX-aim.sx,e.clientY-aim.sy)>6)aim.far=true;hover=aim.b},true);
@@ -4106,16 +4126,19 @@ function aimDraw(g){if(!aim||!aim.far)return;const me=myTok();if(!me)return;cons
 //   necrotic   a wavering dark orb trailing smoke; tendrils close in     (necrotic)
 //   acid       a green glob lobbed in an arc; a splash that hisses       (acid, poison)
 //   sonic      rings of sound and music notes; the target shudders      (thunder; bard)
+//   lasso      a loop twirled overhead, then thrown; on a hit it drops over the target and cinches, and the target stays
+//              tied up (t.tb = 1, on the map and in live/tokens) until the DM unties it; a miss lands flat and is reeled in
 // Which kind: the player picks one in the Attack tool's tray (remembered per browser in dustmap-attack), or Auto, which
 // goes by the class on their D&D Beyond card (first class listed), then by the token (the Wizard casts arcane), then thrown.
 // The kind rides on the throw (th[].c on presence); a page that doesn't know it plays a plain throw.
 // Hook for spell and dice panels: atkKindFor({spell, damage, weapon, ranged, cls}) names the kind for an attack, and
 // atkArm(kind) makes the player's next attack that kind (and picks the Attack tool). Both are on window.dustmapAttack too.
 const ATK=[
- {k:'thrown',name:'Throw',verb:'throw',sub:'A rock, a bottle or a knife',col:[214,184,150],phys:1},
+ {k:'thrown',name:'Throw',verb:'throw',sub:'A rock, a knife, a tomahawk, a chair…',col:[214,184,150],phys:1},
  {k:'melee',name:'Strike',verb:'strike',sub:'Sword, axe, club or fist',col:[236,236,242],phys:1},
  {k:'arrow',name:'Arrow',verb:'shoot',sub:'Bow or crossbow',col:[200,160,110],phys:1},
  {k:'shot',name:'Gunshot',verb:'shoot',sub:'Pistol, rifle or musket',col:[255,214,120],phys:1},
+ {k:'lasso',name:'Lasso',verb:'rope',sub:'Ties up whoever it catches',col:[222,180,112],phys:1,tint:[222,180,112]},
  {k:'fire',name:'Fire',verb:'cast',sub:'Fire Bolt, Fireball, Scorching Ray',col:[255,140,40],tint:[255,110,20]},
  {k:'frost',name:'Frost',verb:'cast',sub:'Ray of Frost, Ice Knife, Cone of Cold',col:[150,210,255],tint:[120,190,255]},
  {k:'lightning',name:'Lightning',verb:'cast',sub:'Witch Bolt, Shocking Grasp, Lightning Bolt',col:[200,220,255],tint:[255,250,190]},
@@ -4125,7 +4148,7 @@ const ATK=[
  {k:'acid',name:'Acid & poison',verb:'cast',sub:'Acid Splash, Poison Spray, Melf’s Acid Arrow',col:[150,230,70],tint:[120,210,40]},
  {k:'sonic',name:'Sonic',verb:'cast',sub:'Vicious Mockery, Thunderwave: bardic and thunder',col:[255,150,210],tint:[255,140,200]}];
 const ATK_BY=Object.fromEntries(ATK.map(a=>[a.k,a]));
-const atkBleeds=h=>!!ATK_BY[h.c].phys;
+const atkBleeds=h=>!!ATK_BY[h.c].phys&&h.c!=='lasso';   // a lasso catches, it doesn't wound
 // a class's usual attack (D&D Beyond's class names; the card's first class wins on a multiclass)
 const ATK_CLASS={barbarian:'melee',fighter:'melee',monk:'melee',paladin:'radiant',rogue:'thrown',ranger:'arrow',bard:'sonic',cleric:'radiant',
   druid:'lightning',sorcerer:'fire',wizard:'arcane',warlock:'necrotic',artificer:'shot','blood hunter':'necrotic'};
@@ -4158,7 +4181,7 @@ window.dustmapAttack={kinds:ATK.map(a=>({k:a.k,name:a.name})),kindFor:atkKindFor
 // how long a kind takes to get there (seconds), d = distance in map px
 function atkDur(c,d){switch(c){case'melee':return .26+d/1400;case'arrow':return .12+d/650;case'shot':return .07+d/2400;case'fire':return .28+d/300;
   case'frost':return .32+d/900;case'lightning':return .2;case'arcane':return .42+d/380;case'radiant':return .46;case'necrotic':return .38+d/250;
-  case'acid':return .3+d/380;case'sonic':return .3+d/320;default:return throwDur(0,0,d,0)}}
+  case'acid':return .3+d/380;case'sonic':return .3+d/320;case'lasso':return .62+d/300;default:return throwDur(0,0,d,0)}}
 // ---- drawing ----
 const atkRgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${Math.max(0,Math.min(1,a))})`;
 function atkGlow(g,x,y,r,c,a){if(a<=0||r<=0)return;const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,atkRgba(c,a));gr.addColorStop(1,atkRgba(c,0));
@@ -4220,12 +4243,14 @@ function atkFlight(g,p,q,now,still){const A=ATK_BY[p.c],col=A.col,ax=p.fx,ay=p.f
     g.fillStyle='rgba(60,30,30,.25)';g.fillRect(gx-1,Math.round(p.fy+(p.ty-p.fy)*q)-1,3,1);
     if(!still)for(let i=0;i<3;i++){const b=(t*3+i/3)%1;atkPx(g,gx+(i-1),gy+2+b*6,[150,230,70],1-b,1)}
     atkGlow(g,gx,gy,6,[150,240,60],.5);g.fillStyle='#4c8a1c';g.fillRect(gx-2,gy-1,4,3);g.fillRect(gx-1,gy-2,2,5);g.fillStyle='#b8f060';g.fillRect(gx-1,gy-1,1,1);break}
+  case'lasso':lassoFlight(g,p,q,t,still);break;
   case'sonic':{for(let i=0;i<3;i++){const qi=q-i*.16;if(qi<0||qi>1)continue;const cx=ax+dx*qi,cy=ay+dy*qi,r=3+qi*5,an=Math.atan2(dy,dx);
       g.strokeStyle=atkRgba(col,.9*(1-qi*.4));g.lineWidth=1.2;g.beginPath();g.arc(cx-ux*r,cy-uy*r,r,an-.9,an+.9);g.stroke()}
     if(!still)for(let i=0;i<3;i++){const b=(t*1.4+i/3)%1;atkNote(g,ax+nx*(i-1)*6+ux*3+Math.sin(b*6+i)*2,ay-4-b*10,[255,190,230],1-b)}break}}}
 // the landing: under the hit flash, for every kind that has one (weapons keep the old flash, starburst and blood)
 function atkHit(g,h,t,tk,still){const A=ATK_BY[h.c],c=A.col,x=h.x,y=h.y-(h.miss?2:12),R=mulberry(h.sd+11),s=h.miss?.6:1;
   switch(h.c){
+  case'lasso':lassoLand(g,h,t,tk,still);break;
   case'melee':if(t<.3&&!h.miss){const a=1-t/.3,an=(h.dir>0?1:-1)*.7;g.save();g.lineCap='round';g.strokeStyle=`rgba(255,255,255,${a})`;g.lineWidth=1.3;
     for(const o of[-3,2]){g.beginPath();g.moveTo(x-7+o,y-6*an);g.lineTo(x+7+o,y+6*an);g.stroke()}g.restore()}break;
   case'shot':if(!still&&t<1){for(let i=0;i<4;i++){const b=t-i*.06;if(b<0)continue;const a=.32*(1-t);g.fillStyle=`rgba(200,196,190,${a})`;g.beginPath();   // gun smoke curls up from the muzzle
@@ -4265,6 +4290,69 @@ function atkHit(g,h,t,tk,still){const A=ATK_BY[h.c],c=A.col,x=h.x,y=h.y-(h.miss?
         g.ellipse(x,y,(3+b*16)*s,(3+b*16)*.7*s,0,0,7);g.stroke()}
       if(tk&&!still&&t<.4)tokTint(g,tintCv,{...tk,x:tk.x+(Math.floor(t*40)%2?1:-1)},`rgba(255,160,215,${.4*(1-t/.4)})`);   // it shudders
       if(!still)for(let i=0;i<3;i++){const a=-Math.PI/2+(i-1)*.8,d=6+p*12;atkNote(g,x+Math.cos(a)*d,y+Math.sin(a)*d,[255,190,230],1-p)}}break}}
+// ---- the lasso ----
+// Flight (q 0..1): the loop is twirled over the thrower's head for the first part, then flies in a low arc, the rope
+// paying out behind it in a sag that pulls straighter as it goes. A hit: the loop drops over the target's head, slides
+// down and cinches into the coils of the tied-up look, while the rope back to the thrower goes slack and fades. A miss:
+// the loop lands flat on the ground, then is reeled back in. Screen only; the tie itself is t.tb on the map.
+const ROPE=[222,180,112],ROPE_D=[138,98,50],ROPE_L=[246,214,156],LASSO_SPIN=.3;
+// the loop: an ellipse, the back half darker
+function lassoLoop(g,x,y,rx,ry,a){g.save();g.lineWidth=1.2;g.strokeStyle=atkRgba(ROPE_D,a);g.beginPath();g.ellipse(x,y,rx,ry,0,Math.PI,Math.PI*2);g.stroke();
+  g.strokeStyle=atkRgba(ROPE,a);g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI);g.stroke();g.restore()}
+// rope from a to b, sagging by sag (map px, down)
+function lassoRope(g,ax,ay,bx,by,sag,a){g.save();g.lineCap='round';const mx=(ax+bx)/2,my=(ay+by)/2+sag;
+  g.lineWidth=1.8;g.strokeStyle=atkRgba([60,36,20],.35*a);g.beginPath();g.moveTo(ax,ay+.6);g.quadraticCurveTo(mx,my+.6,bx,by+.6);g.stroke();
+  g.lineWidth=1;g.strokeStyle=atkRgba(ROPE,a);g.beginPath();g.moveTo(ax,ay);g.quadraticCurveTo(mx,my,bx,by);g.stroke();g.restore()}
+const lassoTop=id=>{const t=id&&st.tokens.find(q=>q.id===id);return t?t.y+tokTop(t.s):null};
+function lassoFlight(g,p,q,t,still){const dir=p.tx>=p.fx?1:-1,hx=p.fx+dir*3,hy=p.fy-14,ox=p.fx+dir*2,oy=p.fy-27;
+  if(q<LASSO_SPIN&&!still){const w=t*20,px=ox+Math.cos(w)*6,py=oy+Math.sin(w)*2.4;   // twirling overhead
+    lassoRope(g,hx,hy,px,py,0,1);lassoLoop(g,ox,oy,6.5,2.6,1);return}
+  const f=still?1:Math.min(1,(q-LASSO_SPIN)/(1-LASSO_SPIN)),e=1-(1-f)*(1-f),top=lassoTop(p.id),ex=p.tx,ey=top!==null?top-3:p.ty-2,
+    L=Math.hypot(ex-ox,ey-oy),z=Math.min(16,L*.18)*4*f*(1-f),lx=ox+(ex-ox)*e,ly=oy+(ey-oy)*e-z;
+  g.fillStyle='rgba(60,30,30,.22)';g.fillRect(Math.round(p.fx+(p.tx-p.fx)*e)-3,Math.round(p.fy+(p.ty-p.fy)*e)-1,7,1);   // its shadow on the ground
+  lassoRope(g,hx,hy,lx-dir*5,ly,10*(1-f)+2,1);lassoLoop(g,lx,ly,6-f,2.6-f*.4,1)}
+function lassoLand(g,h,t,tk,still){const dir=h.dir,hx=h.fx+dir*3,hy=h.fy-14;
+  if(h.miss){const back=still?1:clamp01((t-.45)/.75),a=1-clamp01((t-1)/.4),lx=h.x+(h.fx-h.x)*back*back,ly=h.y-1+(h.fy-h.y)*back*back;if(a<=0)return;
+    lassoRope(g,hx,hy,lx-dir*5,ly,3,a);g.save();g.globalAlpha=a;lassoLoop(g,lx,ly,6,2.2,1);g.restore();
+    if(!still&&t<.5){const R=mulberry(h.sd+3);for(let i=0;i<5;i++){const an=R()*Math.PI*2,pp=t/.5;g.fillStyle=`rgba(196,160,128,${.45*(1-pp)})`;g.beginPath();
+      g.arc(h.x+Math.cos(an)*(4+pp*6),h.y+Math.sin(an)*(1+pp*2)-pp*2,1+pp*2,0,7);g.fill()}}
+    return}
+  if(!tk)return;const x=Math.round(tk.x),y=Math.round(tk.y),top=y+tokTop(tk.s),bd=tieBand(tk.s),w=(bd.x1-bd.x0)/2+1.5,cy=y-bd.off-1,
+    d=still?1:clamp01(t/.35),ly=top-3+(cy-top+3)*d*d,rx=7.5+(w-7.5)*d;
+  // the rope back to the thrower: taut, then slack, then gone
+  const a=1-clamp01((t-.6)/.7),sag=t<.4?0:Math.min(10,(t-.4)*24);if(a>0)lassoRope(g,hx,hy,x+bd.x0-1,cy+1,sag,a);
+  if(d<1)lassoLoop(g,x,ly,rx,2.4,1);
+  else if(!tk.tb){tieDraw(g,tk.s,x,y,t)}   // until the tie reaches this page with the map
+  if(!still&&t>.3&&t<.55){const pp=(t-.3)/.25;g.strokeStyle=`rgba(255,240,200,${1-pp})`;g.lineWidth=1;for(const s of[-1,1]){g.beginPath();g.moveTo(x+s*(w+2),cy-2);g.lineTo(x+s*(w+4+pp*3),cy-4-pp*2);g.stroke()}}}
+// is a lasso still settling on this token (draw that, not the tie)
+const lassoFresh=id=>!!id&&hits.some(h=>h.c==='lasso'&&h.id===id&&!h.miss&&performance.now()-h.t0<350);
+// how wide the body is at the waist, from the sprite's first frame (cached per sheet): x0/x1 relative to the token's x,
+// off = height above the feet. It takes the solid run through the middle of the body (not arms or a held gun) on the
+// narrowest of a few rows around the waist, so the rope hugs the torso.
+const tieBands={};
+function tieBand(s){if(tieBands[s])return tieBands[s];const n=tsz(s),top=-tokTop(s),off=Math.max(3,Math.round(top*.42)),im=sheets[s];let x0=-4,x1=3;
+  if(im&&im.complete&&im.naturalWidth){const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.drawImage(im,0,0,n,n,0,0,n,n);
+    try{const d=g.getImageData(0,0,n,n).data,op=(xx,yy)=>d[(yy*n+xx)*4+3]>100;let best=null;
+      for(let r=-2;r<=4;r++){const yy=n-1-off-r;if(yy<0||yy>=n)continue;let m=-1;for(let k=0;k<6&&m<0;k++){if(op(n/2-k,yy))m=n/2-k;else if(op(n/2+k,yy))m=n/2+k}if(m<0)continue;
+        let a=m,b=m;while(a>0&&op(a-1,yy))a--;while(b<n-1&&op(b+1,yy))b++;if(b-a>=3&&(!best||b-a<best[1]-best[0]))best=[a,b]}
+      if(best){x0=best[0]-n/2;x1=best[1]-n/2}}catch(e){}
+    return tieBands[s]={x0,x1,off}}
+  return{x0,x1,off}}
+// tied up: two coils of twisted rope around the middle, a knot on one side and a loose end that sways
+function tieDraw(g,s,x,y,t){const b=tieBand(s),P=(c,px,py,w,h)=>{g.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`;g.fillRect(px,py,w||1,h||1)},OUT=[60,36,20];
+  for(const dy of[-3,1]){const yy=y-b.off+dy,a=x+b.x0,z=x+b.x1;   // two turns, a line of body showing between them
+    P(OUT,a-1,yy,1,2);P(OUT,z+1,yy,1,2);
+    for(let px=a;px<=z;px++){const k=(px-yy)&3;P(k<2?ROPE_L:ROPE,px,yy,1,1);P(k===1||k===2?ROPE:ROPE_D,px,yy+1,1,1)}}
+  // the knot on one side and the loose end
+  const kx=x+b.x1+1,ky=y-b.off;P(OUT,kx-1,ky-2,4,4);P(ROPE,kx,ky-1,2,2);P(ROPE_L,kx,ky-1,1,1);
+  const sw=Math.round(Math.sin(t*2.2+s)*1);P(OUT,kx+1+sw,ky+2,1,4);P(ROPE,kx+sw,ky+2,1,3);P(ROPE_D,kx+sw,ky+5,1,1)}
+// the DM's page ties (or unties) a token: one undo takes it back
+function tokTie(t,on){if(!t||!!t.tb===on)return;if(on&&!killable(t))return;push();if(on)t.tb=1;else delete t.tb;save();if(!roomCtx){selKey='';syncUI()}}
+// selection bar and right-click menu: untie
+ICON.lasso='M12 4c4.4 0 8 1.8 8 4s-3.6 4-8 4-8-1.8-8-4 3.6-4 8-4z M8 11.5c-1 2.5-3 4-3 6.5 M5 18c0 1.5 1 2.5 2 3';
+function tieSelbar(bar,add){if(tool!=='select'||mp.role==='player'||!sel||sel.type!=='token')return;const t=st.tokens[sel.i];if(!t||!t.tb)return;
+  add('lasso','Untie','','It was caught by a lasso. Untie it so it can move freely.',()=>{const q=st.tokens[sel&&sel.i];if(q)tokTie(q,false)})}
+function tieQuick(add,i,nm){const t=st.tokens[i];if(t&&t.tb)add('lasso','Untie '+nm,()=>tokTie(st.tokens[i],false))}
 // the Attack tool's tray: which kind the next attack is (Auto names what it picked)
 ICON.atkkind='M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z';
 function atkSync(){if(typeof syncUI==='function'&&$('pane-atk'))syncUI()}
@@ -4272,7 +4360,7 @@ function atkSwatch(k){const c=ATK_BY[k].col;return `<span class="atkdot" style="
 function buildAtk(){const box=$('pane-atk'),me=myTok(),cur=atkCur(me),auto=atkPick==='auto'&&!atkNext;box.replaceChildren();
   const sep=document.createElement('span');sep.className='tsep';box.append(sep);
   const b=document.createElement('button');b.className='btn atkbtn';b.id='atkbtn';b.setAttribute('aria-expanded',String(!$('atkpop').hidden));b.setAttribute('aria-haspopup','true');
-  b.innerHTML=atkSwatch(cur)+'<span></span>';b.lastChild.textContent=ATK_BY[cur].name+(atkNext?' · next attack':auto?' · auto':'');
+  b.innerHTML=atkSwatch(cur)+'<span></span>';b.lastChild.textContent=(cur==='thrown'&&THROW_BY[thObj]?'Throw: '+THROW_BY[thObj].name:ATK_BY[cur].name)+(atkNext?' · next attack':auto?' · auto':'');
   b.dataset.tip='What your attack looks like';b.dataset.sub=auto?'Auto goes by your character’s class. Click to pick one.':'Click to change';
   b.setAttribute('aria-label','Attack looks like: '+ATK_BY[cur].name);b.onclick=()=>atkPop($('atkpop').hidden);box.append(b);
   const pop=$('atkpop');pop.replaceChildren();
@@ -4281,7 +4369,20 @@ function buildAtk(){const box=$('pane-atk'),me=myTok(),cur=atkCur(me),auto=atkPi
     o.onclick=()=>{atkSet(k);atkPop(false)};pop.append(o)};
   const ac=myChar&&atkClass(myChar.cls),why=ac?(myChar.cls.split(/[\s(/]/)[0]||'your class'):me&&me.s===3?'the Wizard token':'no class yet';
   opt('auto','Auto: '+ATK_BY[atkAuto(me)].name,'From '+why,atkPick==='auto'&&!atkNext);
-  ATK.forEach(a=>opt(a.k,a.name,a.sub,!atkNext&&atkPick===a.k||atkNext===a.k))}
+  ATK.forEach(a=>opt(a.k,a.name,a.sub,!atkNext&&atkPick===a.k||atkNext===a.k));
+  // what a throw throws: Random, or one thing every time (remembered per browser); picking one also picks Throw
+  const row=document.createElement('div');row.className='thobjs';row.setAttribute('role','group');row.setAttribute('aria-label','What you throw');
+  const lab=document.createElement('span');lab.textContent='Throw';row.append(lab);
+  [{k:'random',name:'Random'},...THROW_OBJ].forEach(o=>{const c=document.createElement('button');c.className='thobj';c.id='thobj-'+o.k;c.setAttribute('aria-pressed',String(thObj===o.k));
+    c.setAttribute('aria-label',o.name);c.dataset.tip=o.name;if(o.k==='random')c.textContent='?';else c.append(thObjIcon(o.k));
+    c.onclick=()=>{thObj=o.k;try{localStorage.setItem('dustmap-throwobj',o.k)}catch(e){}atkSet('thrown');atkPop(false)};row.append(c)});
+  pop.append(row)}
+// a thrown thing as a little picture for the picker (drawn with the same pixels as in flight, at 3×)
+function thObjIcon(k){const sc=document.createElement('canvas');sc.width=sc.height=24;const sg=sc.getContext('2d');sg.translate(12,12);thObjPaint(sg,k);
+  const c=document.createElement('canvas');c.width=c.height=30;let x0=24,y0=24,x1=-1,y1=-1;
+  try{const d=sg.getImageData(0,0,24,24).data;for(let i=0;i<576;i++)if(d[i*4+3]>0){const x=i%24,y=i/24|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}}catch(e){}
+  if(x1<0)return c;const w=x1-x0+1,h=y1-y0+1,k2=Math.max(1,Math.floor(Math.min(30/w,30/h))),g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  g.drawImage(sc,x0,y0,w,h,Math.floor((30-w*k2)/2),Math.floor((30-h*k2)/2),w*k2,h*k2);return c}
 function atkPop(on){const pop=$('atkpop');if(on){pop.hidden=false;const r=$('atkbtn').getBoundingClientRect();pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.left+r.width/2-pop.offsetWidth/2))+'px';
     pop.style.bottom=(innerHeight-r.top+10)+'px'}else pop.hidden=true;const b=$('atkbtn');if(b)b.setAttribute('aria-expanded',String(on))}
 document.addEventListener('pointerdown',e=>{const pop=$('atkpop');if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('#atkbtn'))atkPop(false)},true);
@@ -4325,6 +4426,7 @@ function tokDraw(g,t,scr){const f=(frame+(t.o||0))%8,im=sheets[t.s],x=Math.round
   const gh=scr&&mp.role!=='player'&&tokHid(t.ref||t);
   if(gh){g.save();g.globalAlpha=.42}
   const n=tsz(t.s);if(n>32)g.drawImage(shadowImg,x-14,y-3,28,6);else g.drawImage(shadowImg,x-7,y-2);if(im.complete)g.drawImage(im,f*n,0,n,n,x-n/2,y-(n-1),n,n);
+  if(t.tb&&!lassoFresh(t.id))tieDraw(g,t.s,x,y,performance.now()/1000);
   if(gh){g.restore();hidMark(g,t,x,y)}}
 // DM only: a dotted ring at its feet and a closed eye over its head
 function hidMark(g,t,x,y){const a=.65+.25*Math.sin(performance.now()/300);g.fillStyle=`rgba(176,140,255,${a})`;
