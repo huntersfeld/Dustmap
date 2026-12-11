@@ -224,5 +224,8 @@
  "hell_horned_c_idle",
  "hell_pitfiend_idle",
  "hell_pitfiend_b_idle",
- "hell_pitfiend_c_idle"
+ "hell_pitfiend_c_idle",
+ "hell_tyrant_idle",
+ "hell_tyrant_b_idle",
+ "hell_tyrant_c_idle"
 ]
