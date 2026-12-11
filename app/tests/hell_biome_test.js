@@ -1,5 +1,5 @@
 // Brimstone (hell) set: ash, brimstone, lava, skull road and infernal citadel ground; pits in hell ground glow red;
-// hell decor, lights and traps in the Objects tray; the Hell tab of demon tokens, including Large (2×2) ones.
+// hell decor, lights and traps in the Objects tray; the Hell tab of demon tokens, including Large (2×2) ones and the Huge (3×3) abyssal tyrant.
 // Checks a sample hell map draws without errors, citadels fill with buildings, Large tokens pick and die at their size,
 // and a partial redraw over lava, skull road and a citadel matches a full redraw pixel for pixel.
 // Run after `python3 app/build_dustmap.py`. Writes app/tests/output/hell_*.png.
@@ -20,7 +20,7 @@ function sampleMap(){const ops=[],objs=[],toks=[];let sid=900;
   height(-2,[[2,13],[7,12.5],[8.5,15],[6.5,17.5],[2.5,17],[1.5,15]]);
   poly(14,[[27,12],[41,11.5],[41,29],[26,29],[25.5,18]]);
   HELL_OBJS.forEach((k,i)=>objs.push({k,x:G*(1.5+2*(i%10)),y:G*(i<10?2.5:6.5)+(['spire','forge','hcage'].includes(k)?0:0),v:0}));
-  HELL.filter(([id])=>!/_[bc]_idle$/.test(id)).forEach(([id,s],i)=>toks.push({s,x:G*(3+i*2),y:G*25,o:i}));
+  HELL.filter(([id])=>!/_[bc]_idle$/.test(id)).forEach(([id,s],i)=>toks.push({s,x:G*(3+i*2+(id==='hell_tyrant_idle'?3:0)),y:G*25,o:i}));
   return{v:3,cols:40,rows:28,base:10,seed:66,rag:5,ops,objects:objs,tokens:toks,skip:[]}}
 (async()=>{const b=await chromium.launch();let code=0;
 try{const p=await b.newPage({viewport:{width:1500,height:1000}});
@@ -66,6 +66,17 @@ if((await S()).kills<1)fail('K should kill the selected pit fiend');
 await anim(true);await p.waitForTimeout(900);
 await p.screenshot({path:path.join(OUT,'hell_kill_large.png'),clip:{x:sx-160,y:sy-160,width:320,height:260}});
 await anim(false);
+// a Huge (3x3) token picks from its horns, 80 px above its feet, and dies too
+{const hu=HELL.find(([id])=>id==='hell_tyrant_idle');if(!hu)fail('the manifest should list the Huge abyssal tyrant');
+  const hi=st.tokens.findIndex(t=>t.s===hu[1]);if(hi<0)fail('the sample should hold a tyrant');const H=st.tokens[hi];
+  const ATL=JSON.parse(fs.readFileSync(path.resolve(__dirname,'..','..','sprites','game_ready','hell','hell_idle_atlas.json'),'utf8')).animations;
+  if(ATL.hell_tyrant_idle.size!==96)fail('the tyrant should be a 96 px (Huge) token');
+  await p.keyboard.press('Escape');const d2=await S();const hx=box.x+(H.x-d2.cam.x)*d2.Z,hy=box.y+(H.y-80-d2.cam.y)*d2.Z;
+  await p.mouse.click(hx,hy);await p.waitForTimeout(200);
+  const D2=await S(),s2=D2.sel;if(!s2||s2.type!=='token'||D2.st.tokens[s2.i].s!==hu[1])fail('clicking a tyrant 80 px above its feet should select it: '+JSON.stringify(s2));
+  await p.screenshot({path:path.join(OUT,'hell_huge_token.png'),clip:{x:hx-200,y:hy-120,width:400,height:260}});
+  const k0=(await S()).kills;await p.keyboard.press('k');await p.waitForTimeout(300);
+  if((await S()).kills<=k0)fail('K should kill the selected tyrant')}
 // partial redraws over hell ground match a full redraw
 const shape=async(t,pts)=>{await p.keyboard.press('d');await p.click('#p-g'+t);const dd=await S();
   for(const [x,y] of pts){await p.mouse.click(box.x+(x-dd.cam.x)*dd.Z,box.y+(y-dd.cam.y)*dd.Z);await p.waitForTimeout(250)}await p.keyboard.press('Enter');await p.waitForTimeout(700)};

@@ -852,11 +852,11 @@ Object.assign(C,{ash:[74,64,66],ash2:[86,74,74],ash3:[64,56,60],ashd:[56,48,52],
 const ROOFS=[[[132,86,58],[106,68,46],'rows'],[[156,150,142],[122,116,110],'seams'],[[172,78,56],[138,58,42],'rows'],[[110,104,96],[86,80,74],'seams']];
 const WALLS=[[C.wood,C.woodd],[[228,216,198],[198,186,168]],[[156,146,134],[128,118,108]]];
 const SHEETS=__SHEETS__;
-// one entry per sheet: {name, group:'Party'|'Townsfolk'|'Enemies'|'Hell'|'D&D', sz:64 on a Large (2×2) token, v:'A'..'D' (D&D: the class name), def:1 on the class a D&D species shows by default}; index = token.s (append-only, see app/token_manifest.json)
+// one entry per sheet: {name, group:'Party'|'Townsfolk'|'Enemies'|'Hell'|'D&D', sz:64 on a Large (2×2) token or 96 on a Huge (3×3) one, v:'A'..'D' (D&D: the class name), def:1 on the class a D&D species shows by default}; index = token.s (append-only, see app/token_manifest.json)
 const TOKINFO=__TOKINFO__;
-// frame size of a token's sheet: 32, or 64 for a Large token (2×2 squares, standing point at (32, 63))
+// frame size of a token's sheet: 32, 64 for a Large token (2×2 squares, standing point at (32, 63)), or 96 for a Huge one (3×3, (48, 95))
 const tsz=s=>(TOKINFO[s]&&TOKINFO[s].sz)||32;
-// a token's pick box in map px around its standing point: [left, top, right, bottom] offsets (Large tokens are twice the size)
+// a token's pick box in map px around its standing point: [left, top, right, bottom] offsets (Large tokens are twice the size, Huge three times)
 const tokBox=t=>{const k=tsz(t.s)/32;return[-11*k,-28*k,11*k,1]};
 const tokUnder=(t,p,pad=0)=>{const b=tokBox(t);return p[0]>t.x+b[0]-pad&&p[0]<t.x+b[2]+pad&&p[1]>t.y+b[1]-pad&&p[1]<t.y+b[3]+pad};
 
@@ -4324,7 +4324,7 @@ function tokDraw(g,t,scr){const f=(frame+(t.o||0))%8,im=sheets[t.s],x=Math.round
   const en=scr&&entFind(t);if(en){entDraw(g,t,en,im,f,x,y);return}
   const gh=scr&&mp.role!=='player'&&tokHid(t.ref||t);
   if(gh){g.save();g.globalAlpha=.42}
-  const n=tsz(t.s);if(n>32)g.drawImage(shadowImg,x-14,y-3,28,6);else g.drawImage(shadowImg,x-7,y-2);if(im.complete)g.drawImage(im,f*n,0,n,n,x-n/2,y-(n-1),n,n);
+  const n=tsz(t.s);if(n>32){const w=n*7/16;g.drawImage(shadowImg,x-w/2,y-3,w,6+(n>64?2:0))}else g.drawImage(shadowImg,x-7,y-2);if(im.complete)g.drawImage(im,f*n,0,n,n,x-n/2,y-(n-1),n,n);
   if(gh){g.restore();hidMark(g,t,x,y)}}
 // DM only: a dotted ring at its feet and a closed eye over its head
 function hidMark(g,t,x,y){const a=.65+.25*Math.sin(performance.now()/300);g.fillStyle=`rgba(176,140,255,${a})`;
