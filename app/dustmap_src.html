@@ -1315,6 +1315,8 @@ function renderRegion(){let r=dRect;dRect=null;
     for(let y=Math.max(0,r[1]);y<Math.min(H,r[3])&&!hits;y++)for(let x=Math.max(0,r[0]);x<Math.min(W,r[2]);x++){const i=y*W+x;if(lastR.own[i]===oi&&lastR.L[i]===op.t){hits=true;break}}
     if(!hits&&opBox(op).every((v,k)=>k<2?v>=r[0+k]:v<=r[k]))hits=true;
     if(hits)r=[Math.min(r[0],b[0]),Math.min(r[1],b[1]),Math.max(r[2],b[2]),Math.max(r[3],b[3])]});
+  // a town's box (opBox) isn't whole pixels: round again, or the repainted area gets a fractional size and comes out sheared
+  r=[Math.floor(r[0]),Math.floor(r[1]),Math.ceil(r[2]),Math.ceil(r[3])];
   const ix0=Math.max(0,r[0]),iy0=Math.max(0,r[1]),ix1=Math.min(W,r[2]),iy1=Math.min(H,r[3]);if(ix1<=ix0||iy1<=iy0)return;
   if((ix1-ix0)*(iy1-iy0)>W*H*.6)return renderTerrain();
   const M=24,x0=Math.max(0,ix0-M),y0=Math.max(0,iy0-M),x1=Math.min(W,ix1+M),y1=Math.min(H,iy1+M),w=x1-x0,h=y1-y0;
