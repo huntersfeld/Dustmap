@@ -812,6 +812,8 @@ const ICON={select:'M6 3l13 8-6 1.5-3 6z',
  sculpt:'M12 17V4 M7 9l5-5 5 5 M4 21h16',
  reveal:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 9a3 3 0 110 6 3 3 0 010-6z',
  hide:'M3 3l18 18 M10.6 5.1A10 10 0 0112 5c6 0 10 7 10 7a17 17 0 01-3.2 3.9 M6.6 6.6A17 17 0 002 12s4 7 10 7a9.6 9.6 0 005.4-1.6',
+ bld:'M4 11l8-6 8 6 M6 9.5V20h12V9.5 M10 20v-5h4v5',
+ bldoff:'M4 11l8-6 8 6 M6 9.5V20h12V9.5 M10 20v-5h4v5 M3 3l18 18',
  box:'M4 4h4 M12 4h4 M20 4v4 M20 12v4 M20 20h-4 M12 20H8 M4 20v-4 M4 12V8',
  showall:'M3 3h18v18H3z M7 12s2-3 5-3 5 3 5 3-2 3-5 3-5-3-5-3z',
  hideall:'M3 3h18v18H3z M7 9h10 M7 13h10 M7 17h6',
@@ -1267,7 +1269,9 @@ function paintMap(img,R,seed,opts={}){
   const emit=(pre,o)=>{const key=`${pre}:${Math.round(o.x+OX)}:${Math.round(o.y+OY)}`;gen.push({key,o:{...o,x:o.x+OX,y:o.y+OY}});if(!skip.has(key))drawObject(data,W,H,o)};
   const blocked=i=>mW[i]||dWo[i]<=2||mM[i]||cliff[i]||ol[i]||face[i]||mR[i]||dRo[i]<=1||rockTop(i)||rail[i]||mLv[i]||dLvo[i]<=2||mSk[i]||mCi[i];
   // ---- towns: each town shape fills with S/M/L buildings and props ----
-  const towns=new Set();for(let i=0;i<W*H;i++)if(mT[i])towns.add(own[i]);
+  // a town or citadel painted with Auto-buildings off (op.nb) keeps its ground but stays empty
+  const nob=oi=>!!(R.ops&&R.ops[oi]&&R.ops[oi].nb);
+  const towns=new Set();for(let i=0;i<W*H;i++)if(mT[i]&&!nob(own[i]))towns.add(own[i]);
   towns.forEach(oi=>{
     const inT=q=>mT[q]&&own[q]===oi&&!face[q]&&!mR[q];
     const Rt=mulberry(seed*17+5+(sid[oi]||0)*13+oi),rects=[],town=[];
@@ -1291,7 +1295,7 @@ function paintMap(img,R,seed,opts={}){
       else if(pr<.55&&okP(px,py))emit(`p${sk}:c`,{k:'crates',x:px,y:py});
       else if(pr<.7&&okP(o.x-w/2+12,o.y+h/2+7))emit(`p${sk}:t`,{k:'trough',x:o.x-w/2+12,y:o.y+h/2+7})})});
   // ---- infernal citadels: like towns, each citadel shape fills with spires and forges, then cages; spikes and bone piles beside them ----
-  const cits=new Set();for(let i=0;i<W*H;i++)if(mCi[i])cits.add(own[i]);
+  const cits=new Set();for(let i=0;i<W*H;i++)if(mCi[i]&&!nob(own[i]))cits.add(own[i]);
   cits.forEach(oi=>{
     const inT=q=>mCi[q]&&own[q]===oi&&!face[q]&&!mR[q]&&!mSk[q];
     const Rt=mulberry(seed*23+9+(sid[oi]||0)*13+oi),rects=[],town=[];
@@ -1403,7 +1407,9 @@ function itemBtn(id,cv,name,sub,key,on){const b=document.createElement('button')
 const tsep=()=>{const s=document.createElement('span');s.className='tsep';return s};
 const swCache={};
 function buildPaints(){const box=$('paints');box.replaceChildren();
-  if(tab==='ground')TERR.forEach((t,i)=>{if(t.hidden)return;if(t.sep)box.append(tsep());swCache['g'+i]=swCache['g'+i]||groundSwatch(i);box.append(itemBtn('p-g'+i,swCache['g'+i],t.name,t.sub,t.key,()=>pickPaint({layer:'ground',t:i})))});
+  if(tab==='ground'){TERR.forEach((t,i)=>{if(t.hidden)return;if(t.sep)box.append(tsep());swCache['g'+i]=swCache['g'+i]||groundSwatch(i);box.append(itemBtn('p-g'+i,swCache['g'+i],t.name,t.sub,t.key,()=>pickPaint({layer:'ground',t:i})))});
+    // Town and Infernal citadel: Auto-buildings on/off (for the new paint, or the selected shape)
+    const sp=tsep();sp.id='bld-sep';const b=document.createElement('button');b.className='sw';b.id='p-bld';b.onclick=toggleBld;box.append(sp,b)}
   else{HSTYLE.forEach((e,i)=>{const k='hs'+i;swCache[k]=swCache[k]||elevSwatch({h:1,s:e.s});box.append(itemBtn('p-hs'+i,swCache[k],e.name,e.sub,String(i+1),()=>pickHillStyle(e.s)))});
     // the selected hill or cliff: one level down / up (also ↓ ↑, or drag it)
     const lv=document.createElement('div');lv.className='seg walkr';lv.id='hlevel';lv.setAttribute('role','group');lv.setAttribute('aria-label','Height of the selected hill or cliff');
@@ -1587,6 +1593,16 @@ function pickRail(id){const td=TOOLS.find(t=>t.id===id)||{};if(mp.role==='player
 // B / D (and the Brush / Shape switch): paint with a brush or click out a shape, keeping the current terrain or hill
 function setPaintMode(m,ground){if(!ground&&railOf()==='height'){hillMode=m;paint=heightPaint;setTool(m==='brush'?'sculpt':'draw');return}paintMode=m;paint=groundPaint;setTool(m);if(tab!=='ground'){tab='ground';buildPaints()}}
 // the hill or cliff being worked on: selected with Select, or the one just drawn or dragged with the Hills tool
+// ---- auto-buildings ----
+// Town and Infernal citadel fill themselves with buildings. With Auto-buildings off a shape is painted with nb:1: the same ground, nothing built on it.
+// The tray toggle sets it for new strokes and shapes (remembered per browser), or flips it on the selected town or citadel shape (one undo).
+const BLDT=[6,14];let autoBld=true;try{autoBld=localStorage.getItem('dustmap-autobld')!=='0'}catch(e){}
+const bldFlag=p=>p.layer==='ground'&&BLDT.includes(p.t)&&!autoBld?{nb:1}:{};
+function bldSel(){if(tool!=='select'||!sel||sel.type!=='op')return null;const op=st.ops[sel.i];return op&&op.layer==='ground'&&BLDT.includes(op.t)?op:null}
+function toggleBld(){const op=bldSel();
+  if(op){push();if(op.nb)delete op.nb;else op.nb=1;markOp(op);save()}
+  else{autoBld=!autoBld;try{localStorage.setItem('dustmap-autobld',autoBld?'1':'0')}catch(e){}}
+  syncUI()}
 function hSel(){if(!sel||sel.type!=='op')return null;const op=st.ops[sel.i];return op&&op.layer==='height'&&(tool==='select'||railOf()==='height')?op:null}
 // Hill or Cliff: the style for new strokes and shapes, and for the selected one if it is raised
 function pickHillStyle(s){hillStyle=s;heightPaint={...heightPaint,s};const op=hSel();
@@ -2067,7 +2083,7 @@ function up(){
   if(panning){const r=panning.rot&&!panning.moved,q=!panning.moved&&panning.qm,cx=panning.x,cy=panning.y;panning=null;cv.style.cursor='';if(r)rotatePlacement();else if(q)openQuick(cx,cy,q);return}
   if(fogPaint){fogDone();return}
   if(tool==='brush'&&stroke){push();if(paint.t===9&&paint.layer==='ground'){const sp=[];stroke.pts.forEach((q,k)=>{if(!sp.length||k===stroke.pts.length-1||dist(sp[sp.length-1],q)>=10)sp.push(q)});stroke.pts=sp}
-    st.ops.push({kind:'stroke',...paint,r:paint.t===9&&paint.layer==='ground'?5:stroke.r,pts:stroke.pts.map(q=>[Math.round(q[0]*2)/2,Math.round(q[1]*2)/2]),sid:Math.floor(Math.random()*1000)});markOp(st.ops[st.ops.length-1]);mergeStroke();stroke=null;save();return}
+    st.ops.push({kind:'stroke',...paint,...bldFlag(paint),r:paint.t===9&&paint.layer==='ground'?5:stroke.r,pts:stroke.pts.map(q=>[Math.round(q[0]*2)/2,Math.round(q[1]*2)/2]),sid:Math.floor(Math.random()*1000)});markOp(st.ops[st.ops.length-1]);mergeStroke();stroke=null;save();return}
   if(tool==='sculpt'&&sculpt){const sp=sculpt;sculpt=null;if(sp.phase==='raise'&&sp.delta!==0){push();const lv=SLAD[sp.base+sp.delta],hs=hStyleAt(lv.h,hillStyle);
       const up=sculptLift(lv.h,SLAD[sp.base].h,hs),pts=[];sp.pts.forEach(q=>{if(!pts.length||dist(pts[pts.length-1],q)>=Math.max(1.5,bsize/3))pts.push([Math.round(q[0]*2)/2,Math.round((q[1]-up)*2)/2])});
       st.ops.push({kind:'stroke',layer:'height',h:lv.h,s:hs,r:bsize,pts,sid:Math.floor(Math.random()*1000)});markOp(st.ops[st.ops.length-1]);sel={type:'op',i:st.ops.length-1};save()}syncUI();return}
@@ -2094,7 +2110,7 @@ function finish(close){const m=draftMin();if(draft.length>m&&dist(draft[draft.le
   if(draft.length<m)return;push();let op;
   if(isPathPaint(paint)){const pts=draft.slice();if(close===true&&pts.length>=3)pts.push(pts[0].slice());
     op={kind:'stroke',...paint,r:paint.t===9?5:bsize,pts,sid:Math.floor(Math.random()*1000)}}
-  else{op={kind:'poly',...paint,pts:draft,sid:Math.floor(Math.random()*1000)};
+  else{op={kind:'poly',...paint,...bldFlag(paint),pts:draft,sid:Math.floor(Math.random()*1000)};
     if(paint.layer==='height'){
       // a new hill or cliff starts one level above what's under it and stays selected, ready to drag up or down
       const xs=draft.map(q=>q[0]),ys=draft.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),inside=[];
@@ -2356,6 +2372,12 @@ function syncUI(){if(roomCtx)return;
    if(![...sel2.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.dataset.custom='1';o.textContent=`${st.cols} × ${st.rows} squares`;sel2.append(o)}sel2.value=v}
   const opSel=tool==='select'&&sel&&sel.type==='op';
   TERR.forEach((t,i)=>{const b=$('p-g'+i);if(b)b.setAttribute('aria-pressed',String(paint.layer==='ground'&&paint.t===i))});
+  {const b=$('p-bld');if(b){const op=bldSel(),show=!!op||tab==='ground'&&paint.layer==='ground'&&BLDT.includes(paint.t)&&tool!=='select',on=op?!op.nb:autoBld,
+     what=(op?op.t:paint.t)===14?'spires, forges and cages':'buildings and props';
+     b.hidden=$('bld-sep').hidden=!show;if(show){b.setAttribute('aria-pressed',String(on));if(b.dataset.on!==String(on)){b.dataset.on=String(on);b.innerHTML=svgI(on?'bld':'bldoff',2)}
+     const nm='Auto-buildings: '+(on?'on':'off');b.dataset.tip=nm;b.setAttribute('aria-label',nm);
+     b.dataset.sub=op?(on?'This shape fills with '+what+'. Click to clear them and keep just the ground':'This shape is just ground. Click to fill it with '+what):
+       (on?'New '+TERR[paint.t].name.toLowerCase()+' fills with '+what+'. Click to paint just the ground':'Paints just the ground, no '+what+'. Click to turn them back on')}}}
   {const ho=hSel(),sty=ho&&ho.h>0?ho.s:ho&&ho.h<0?-1:hillStyle;HSTYLE.forEach((e,i)=>{const b=$('p-hs'+i);if(b)b.setAttribute('aria-pressed',String(sty===e.s))});
    const lv=$('hlevel');if(lv){lv.hidden=$('hl-sep').hidden=!ho;if(ho){$('hl-v').textContent=ho.h>0?'+'+ho.h:ho.h<0?'−'+-ho.h:'Flat';$('hl-v').title=elevName(ho.h,ho.s);$('hl-dn').disabled=ho.h<=HMIN;$('hl-up').disabled=ho.h>=HMAX}}}
   {if(!objMix&&!objKind.startsWith('tok:')&&(objCatOf(objKind)!==objCat||objCat==='decor'&&decorSubOf(objKind)!==objSub)){objCat=objCatOf(objKind);if(objCat==='decor')objSub=decorSubOf(objKind);showObjCat()}const mix=objMix&&!objKind.startsWith('stamp:');OBJ.forEach(o=>$('o-'+o.k).setAttribute('aria-pressed',String(mix?mixKinds.has(o.k):objKind===o.k)))}
@@ -5497,6 +5519,7 @@ function gorgeOpen(){const s=libClean(gorgeMap());if(!s)return;const m=libAdd('O
 $('libgorge').onclick=gorgeOpen;$('gorge').onclick=()=>{menuShow(false);gorgeOpen()};
 // read-only peek for the tests
 window.__terrain=()=>({cv:tcan,L:lastR.L,W,H});
+window.__genKeys=()=>(lastGen||[]).map(g=>g.key);   // tests: keys of the auto-placed items
 window.__walk={rule:()=>walkRule(),level:(x,y)=>walkHeights(walkRaster())[walkIx(x,y)],reach:(a,b)=>walkReach(a,b),line:(a,b)=>walkLine(a,b),along:(a,b)=>walkAlong(a,b),save(){objDirty=true;save()},moved(){mpMoved(st.tokens.find(t=>t.s===0))}};   // tests
 window.__mpMe=()=>mp.me;window.__entClock=v=>{entClock=v==null?null:+v};window.__rooms={fogAll(){st.fog=fogAll('1');st.fogWalk=true;save()},clearTokens(){st.tokens=[];save()},addObj(o){st.objects.push(o);objDirty=true;save()},roll:r=>rollPost(r),rolls:()=>rolls.map(r=>r.l+'|'+(r.p||''))};   // tests
 window.__dustmap=()=>({rooms:roomIds(),myRoom:mp.myRoom,st,fog:fogGet(),litFires:litFires(fogView()).length,role:mp.role,cam:{...cam},Z,pings:pings.map(p=>({x:p.x,y:p.y,rgb:p.rgb||null})),blasts:blasts.map(b=>({x:b.x,y:b.y,r:b.r})),fuses:fuses.length,kills:kills.length,ents:ents.length,entStyle,throws:throws.length,hits:hits.length,th:thLog.slice(),tool,peers:mp.peers.length,busy:mp.busy,err:mp.err,again:mp.again,ks:kLive()?{n:kstep.n,path:kstep.path}:null,trail:showTrail,stepDraws,hist:hist.length,sel});
