@@ -223,12 +223,15 @@ for k in HE.ORDER:
     entries.append((k, HE.E[k]['name'], None, anim(k)))
     for i in range(len(HE.E[k]['variants'])):
         entries.append((k, HE.E[k]['name'], i, anim(k, i)))
+# Huge tokens (96x96, 3x3 squares): sheets and atlas only, not in the 32/64 preview lineups below
+import build_hell_huge as HUGE
+huge = [('tyrant', HUGE.HH.NAME, v, HUGE.anim(v)) for v in (None, 0, 1)]
 
 import json
 os.makedirs(os.path.join(OUT, 'sheets'), exist_ok=True)
 meta = {"frame_duration_ms": 150, "frames_per_animation": N,
-        "pivot": {"note": "bottom-centre standing point: (16, 31) in a 32x32 frame, (32, 63) in a 64x64 one"}, "animations": {}}
-for k, name, v, frs in entries:
+        "pivot": {"note": "bottom-centre standing point: (16, 31) in a 32x32 frame, (32, 63) in a 64x64 one, (48, 95) in a 96x96 one"}, "animations": {}}
+for k, name, v, frs in entries + huge:
     sz = frs[0].size[0]
     sh = Image.new('RGBA', (sz * N, sz))
     for i, f in enumerate(frs):

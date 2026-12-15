@@ -2,7 +2,7 @@
   "frame_duration_ms": 150,
   "frames_per_animation": 8,
   "pivot": {
-    "note": "bottom-centre standing point: (16, 31) in a 32x32 frame, (32, 63) in a 64x64 one"
+    "note": "bottom-centre standing point: (16, 31) in a 32x32 frame, (32, 63) in a 64x64 one, (48, 95) in a 96x96 one"
   },
   "animations": {
     "hell_imp_idle": {
@@ -212,6 +212,27 @@
       "name": "Pit fiend",
       "variant": "C",
       "size": 64,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_tyrant_idle": {
+      "name": "Abyssal tyrant",
+      "variant": "A",
+      "size": 96,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_tyrant_b_idle": {
+      "name": "Abyssal tyrant",
+      "variant": "B",
+      "size": 96,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_tyrant_c_idle": {
+      "name": "Abyssal tyrant",
+      "variant": "C",
+      "size": 96,
       "frames": 8,
       "loop": true
     }
