@@ -143,6 +143,11 @@ input[type=range]{width:100%;accent-color:var(--rust)}
 .atkopt:hover{background:var(--raised)}.atkopt[aria-pressed="true"]{background:var(--raised);box-shadow:inset 0 0 0 1px var(--rust)}
 .atkopt b{font-size:13px;font-weight:600}.atkopt span:last-child{grid-column:2;font-size:11px;color:var(--muted);line-height:1.25}
 .atkopt#atk-auto{grid-column:1/-1}
+.thobjs{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:6px 8px 2px;border-top:1px solid var(--line,rgba(255,255,255,.08));margin-top:2px;flex-wrap:wrap}
+.thobjs>span{font-size:11px;color:var(--muted);margin-right:4px}
+.thobj{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--fg);cursor:pointer;font:600 14px/1 inherit;padding:0}
+.thobj canvas{width:20px;height:20px;image-rendering:pixelated}
+.thobj:hover{background:var(--raised)}.thobj[aria-pressed="true"]{background:var(--raised);box-shadow:inset 0 0 0 1px var(--rust)}
 @media (max-width:520px){.atkpop{grid-template-columns:1fr}}
 /* zoom */
 .zoom{right:var(--gapr);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;padding:4px;gap:1px}
@@ -648,9 +653,14 @@ const TERR=[
  {name:'Sand',key:'1',sub:'Pebbles, ripples, cacti'},{name:'Scrub',key:'2',sub:'Grass tufts'},{name:'Mesa',key:'3',sub:'Red rock ground; raise it with Cliffs'},
  {name:'Water',key:'4',sub:'Shoreline and foam'},{name:'Badlands',key:'5',sub:'Purple rock, boulders'},
  {name:'Road',key:'6',sub:'Climbs one level at a time'},{name:'Town',key:'7',sub:'Fills with buildings'},
- {name:'Stone',key:'8',sub:'Cave floor; raise it for rock walls'},{name:'Cave wall',key:'',hidden:true},{name:'Mine rail',key:'9',sub:'Track that follows your stroke'}];
+ {name:'Stone',key:'8',sub:'Cave floor; raise it for rock walls'},{name:'Cave wall',key:'',hidden:true},{name:'Mine rail',key:'9',sub:'Track that follows your stroke'},
+ // brimstone (hell) set: 10-14. A pit dug into ash, brimstone or a citadel glows red from below instead of going dark.
+ {name:'Ash',key:'',sub:'Hell ground: cinders and embers. Lower it for a glowing abyss',sep:true},{name:'Brimstone',key:'',sub:'Dark basalt; raise it for cliffs with glowing cracks'},
+ {name:'Lava',key:'',sub:'Black crust shore, scorched edges, hot core'},{name:'Skull road',key:'',sub:'Bone-paved road; climbs one level at a time'},
+ {name:'Infernal citadel',key:'',sub:'Fills with obsidian spires, forges and cages'}];
+const HELLG=t=>t===10||t===11||t===14;   // hell grounds: their pits glow
 // ground a whole map can start from (st.base); roads, towns and rails only make sense painted
-const BASES=[0,1,2,3,4,7];
+const BASES=[0,1,2,3,4,7,10,11];
 // index 8 (old "Cave wall") is retired: migrate() turns it into Stone raised two levels.
 // Cliffs are always sculpted: draw with the brush or a shape, and drag it up or down. Raised ground is always a cliff
 // (older maps' soft hills, s:0, draw and walk as cliffs too).
@@ -702,6 +712,26 @@ const LOOKS={chest:['Closed','Open with gold','Iron-bound'],scroll:['Rolled','Un
 const objLook={};   // kind -> the look last picked (from the right-click menu), used for new ones
 const lookOf=o=>LOOKS[o.k]?(o.v||0)%LOOKS[o.k].length:0;
 const lookV=(k,v)=>{const L=LOOKS[k];if(!L)return v;const n=L.length;return v-v%n+((objLook[k]||0)%n)};
+// ================= brimstone (hell) objects =================
+// Decor (Decor → Hell), lights and interactive pieces for the hell set, drawn from pixel grids (one character = one pixel;
+// the generator art is in sprites/generator_scripts/hell/hell_objects.py) or, for the citadel buildings, in code below.
+// HGLOW: a static glow under the sprite [x, y, radius, colour]; HFLAT: floor marks drawn without outline or shadow.
+const HPAT={"bonepile":[["....bb..........","...bBBb.bb......",".bBkBkBbBBb..b..","bBBBBBBBBkBb.Bb.",".bBBbBBBBBBBBBBb","..bb.BBb.bBBbb.."],{"B":[232,224,200],"b":[184,174,150],"k":[40,26,24]}],"spike":[["....S....","...BSB...","..BBBBB..","..BkBkB..","..BBBBB..","...BbB...","....S....","....S....","....s....","....S....","....s....","...rSs...","..rrSss..",".rrrsssr."],{"S":[130,124,124],"s":[56,52,54],"B":[232,224,200],"b":[184,174,150],"k":[40,26,24],"r":[70,54,52]}],"hchains":[["IIIIIIIIIIIIII","II..........II","I.c...C..c..I.","I.C...c..C..I.","I.c...C..c..I.","I.C...c..C..I.","I.c...H..c..I.","I.C......C..I.","I.H......c..I.","I........H..I.","I...........I.","I...........I.","I...........I.","II.........II."],{"I":[70,54,52],"C":[130,124,124],"c":[56,52,54],"H":[170,170,176]}],"gibbet":[["IIIIIIIII.....","I.......I.....","I.......c.....","I......CCC....","I.....CB.BC...","I.....CkBkC...","I.....CBBBC...","I.....C.B.C...","I.....CbBbC...","I.....C.B.C...","I.....C.b.C...","I......CCC....","I.............","I.............","I.............","I.............","rr............"],{"I":[70,54,52],"C":[84,78,80],"c":[56,52,54],"B":[232,224,200],"b":[184,174,150],"k":[40,26,24],"r":[60,48,46]}],"obsidian":[[".....L.........",".....LO........","....LOO....L...","....LOd...LO...","..L.LOd...LOd..","..LOLOdd.LOOd..",".LOdLOOdLLOOd..",".LOdLOOdLOOdd..","LOOddOdddOOdd.."],{"L":[92,80,110],"O":[46,38,52],"d":[30,24,34]}],"vent":[["...yyyyyy...","..yYYYYYYy..",".yYYkkkkYYy.","yYYkKKKKkYYy","yYYkKKKKkYYy",".yYYkkkkYYy.","..yyYYYYyy.."],{"Y":[220,200,80],"y":[170,150,56],"k":[80,64,40],"K":[40,30,26]}],"dstatue":[["..h.......h...","..hh.....hh...","...hSSSSSh....","....SeSSeS....","....SSSSSS....","W....SSSS....W","WW.SSSSSSSS.WW","WwWSSsSSsSSWwW","WwwSS.SSS.SSwW",".WwSS.SSS.SSW.","..W...SsS...W.","......S.S.....",".....SS.SS....","..PPPPPPPPPP..","..PpppppppppP.","..PPPPPPPPPP.."],{"h":[150,140,136],"S":[120,112,112],"s":[90,84,84],"e":[255,80,40],"W":[80,74,76],"w":[104,98,98],"P":[96,84,82],"p":[70,60,60]}],"throne":[["..h..........h..","..hh.OOOOOO.hh..","...hOOOOOOOOh...","...OOLLLLLLOO...","...OLrrrrrrLO...","...OLrrrrrrLO...","...OLrrrrrrLO...","..BOLrrrrrrLOB..","..BOOOOOOOOOOB..","..BOrrrrrrrrOB..","..BOOOOOOOOOOB..","...OO......OO...","..GGGGGGGGGGGG..","..GgggggggggggG."],{"h":[232,224,200],"O":[46,38,52],"L":[92,80,110],"r":[150,30,34],"B":[232,224,200],"G":[90,70,66],"g":[66,50,48]}],"anvil":[[".IIIIIIIIIIII..","IIlllllllllIIII",".IIIIIIIIIIIIII","....iIIIIi.....",".....IIII......","....iIIIIi.....","...IIIIIIII...."],{"I":[84,78,80],"i":[56,52,54],"l":[255,150,60]}],"sigil":[[".....rrrrrr.....","...rr......rr...","..r...r..r...r..",".r.....rr.....r.",".r..r.rrrr.r..r.","r....rr..rr....r","r...r.r..r.r...r","r..r..r..r..r..r","r..r..r..r..r..r","r...r.r..r.r...r","r....rr..rr....r",".r..r.rrrr.r..r.",".r.....rr.....r.","..r...r..r...r..","...rr......rr...",".....rrrrrr....."],{"r":[255,120,50]}],"brazier":[[".IIIIIIIIIIII.","..iIIIIIIIIi..","...iIIIIIIi...",".....iIIi.....","......II......",".....I..I.....","....I....I....","...II....II..."],{"F":[240,112,36],"f":[255,196,72],"h":[255,240,170],"I":[84,78,80],"i":[56,52,54]}],"fissure":[["kk..............",".kOk............","..kOOk.....kk...","...kOYOk..kOOk..","....kOYOkkOYOk..",".....kOYYOOk....","......kOOk..kk..",".......kOOk.kOk.","........kOOkOk..",".........kkOk...","...........k...."],{"k":[34,26,28],"O":[230,90,30],"Y":[255,210,90]}],"soullamp":[["....II....","...I..I...","..IIIIII..","..IgGGgI..","..IGWWGI..","..IGWWGI..","..IgGGgI..","..IIIIII..","....II....","....II....","....II....","....II....","...IIII..."],{"I":[56,52,54],"G":[120,230,140],"g":[70,170,100],"W":[220,255,220]}],"hellgate":[["........hh............hh........",".........hhOOOOOOOOOOhh.........",".......OOOOLLLLLLLLLLOOOO.......",".....OOOLLLrrrrrrrrrrLLLOOO.....","....OOLLrrRRRRRRRRRRRRrrLLOO....","...OOLrrRRRyyyyyyyyyyRRRrrLOO...","...OLrRRRyyyYYYYYYYYyyyRRRrLO...","..OOLrRRyyYYYWWWWWWYYYyyRRrLOO..","..OLrRRyyYYWWWWWWWWWWYYyyRRrLO..","..OLrRRyYYWWWWWWWWWWWWYYyRRrLO..","..OLrRRyYYWWWWWWWWWWWWYYyRRrLO..","..OLrRRyYYWWWWWWWWWWWWYYyRRrLO..","..OLrRRyYYWWWWWWWWWWWWYYyRRrLO..","..OLrRRyYYWWWWWWWWWWWWYYyRRrLO..","..OLrRRyYYWWWWWWWWWWWWYYyRRrLO..",".OOOOOOOOOOOOOOOOOOOOOOOOOOOOOO.","OOLLLLLLLLLLLLLLLLLLLLLLLLLLLLOO"],{"h":[232,224,200],"O":[46,38,52],"L":[92,80,110],"r":[120,24,26],"R":[190,40,30],"y":[230,90,30],"Y":[255,160,50],"W":[255,220,120]}],"scircle":[["........RRRRRRRR........",".....RRR........RRR.....","...RR....r....r....RR...","..R.....rr....rr.....R..",".R...rrrrrrrrrrrrrr...R.",".R....r..........r....R.","R......r........r......R","R...r...r......r...r...R","R...rr...r....r...rr...R","R....rr...r..r...rr....R","R.....rr...rr...rr.....R","R......rr.rrrr.rr......R",".R......rrr..rrr......R.",".R.......r....r.......R.","..R..................R..","...RR..............RR...",".....RRR........RRR.....","........RRRRRRRR........"],{"R":[200,40,34],"r":[230,80,40]}],"geyser":[["PPPPPPPPPPPPPP","PpppppppppppPP","Pp,kk,kk,kk,PP","Pp,kK,kK,kK,PP","Pp,,,,,,,,,,PP","Pp,kk,kk,kk,PP","Pp,kK,kK,kK,PP","Pp,,,,,,,,,,PP","Pp,kk,kk,kk,PP","Pp,kK,kK,kK,PP","PPPPPPPPPPPPPP"],{"P":[100,86,84],"p":[130,116,112],"k":[40,30,30],"K":[255,120,40],",":[70,58,58]}],"keg":[["...wwwwww...","..WWWWWWWW..",".WWWWwwWWWW.",".IIIIIIIIII.",".WWWYYYYWWW.",".WWYkYYkYWW.",".WWWYYYYWWW.",".WWWWYYWWWW.",".IIIIIIIIII.",".WWWWWWWWWW.","..WWWWWWWW.."],{"W":[96,50,40],"w":[70,36,30],"I":[56,52,54],"Y":[230,200,70],"k":[96,50,40]}]};
+const HGLOW={anvil:[6,1,10,[255,120,40]],sigil:[8,8,12,[255,90,40]],fissure:[8,5,14,[255,100,30]],soullamp:[5,5,14,[110,230,130]],hellgate:[16,9,18,[255,110,40]],
+  scircle:[12,9,14,[255,60,40]],spire:[22,40,14,[255,130,50]],forge:[30,38,20,[255,120,40]]};
+const HFLAT=new Set(['sigil','fissure','scircle']);
+Object.keys(HPAT).forEach(k=>{SIZE[k]=[HPAT[k][0][0].length,HPAT[k][0].length]});
+Object.assign(SIZE,{cinder:[5,4],spire:[44,44],forge:[60,44],hcage:[28,28]});
+OBJ.push(
+ {k:'spire',name:'Obsidian spire',sub:'Citadel tower, about 3×3 squares',g:'Hell'},{k:'forge',name:'Hell forge',sub:'Citadel forge with a lava trough, 4×3 squares',g:'Hell'},
+ {k:'hcage',name:'Soul cage',sub:'Iron cage with a prisoner, 2×2 squares',g:'Hell'},{k:'bonepile',name:'Bone pile',sub:'Bones and skulls, about 1 square',g:'Hell'},
+ {k:'spike',name:'Impaling spike',sub:'A skull on an iron spike',g:'Hell'},{k:'hchains',name:'Hanging chains',sub:'Chains on a frame',g:'Hell'},
+ {k:'gibbet',name:'Gibbet cage',sub:'A hanging cage with a skeleton',g:'Hell'},{k:'obsidian',name:'Obsidian shards',sub:'Glassy black rock spikes',g:'Hell'},
+ {k:'vent',name:'Sulfur vent',sub:'A crusted yellow vent',g:'Hell'},{k:'dstatue',name:'Demon statue',sub:'Winged stone demon on a plinth',g:'Hell'},
+ {k:'throne',name:'Infernal throne',sub:'Obsidian and bone',g:'Hell'},{k:'anvil',name:'Hell-forge anvil',sub:'Glows red-hot',g:'Hell'},
+ {k:'sigil',name:'Floor sigil',sub:'A glowing rune circle on the floor',g:'Hell'},
+ {k:'brazier',name:'Hellfire brazier',sub:'Iron fire bowl · flickers and glows',g:'Hell'},{k:'fissure',name:'Lava fissure',sub:'A glowing crack in the ground',g:'Hell'},
+ {k:'soullamp',name:'Soul lantern',sub:'Casts a sickly green glow',g:'Hell'});
 const DECORK=new Set(['papers','scroll','books','potions','sacks','table','bedroll','haybale','skulls','cobweb','mushrooms','stalagmites','banner','coffin','grave','key']);
 // draws one of the kinds above into a sprite; returns true when the sprite takes no outline or shadow (the cobweb)
 function decorSprite(k,v,put,R,E,LN,w,h){
@@ -818,11 +848,22 @@ const C={sand:[240,202,184],sand2:[236,196,178],sand3:[244,208,191],peb:[204,160
  stone1:[132,122,116],stone2:[120,110,104],stone3:[144,134,128],crack:[86,78,76],dust:[156,144,134],wall:[80,72,74],walld:[66,60,62],walll:[96,88,90],wallrim:[118,108,108],
  wface:[96,86,84],wfaced:[76,68,66],tie:[112,76,54],tied:[86,58,42],rail:[168,168,174],raild:[96,96,104],
  metal:[104,98,96],metall:[140,134,130],ore:[60,52,50],gold:[226,184,88],lamp:[255,226,140],cryst:[170,140,230],crystl:[220,206,255],crystd:[110,86,170]};
+// brimstone (hell) ground and props
+Object.assign(C,{ash:[74,64,66],ash2:[86,74,74],ash3:[64,56,60],ashd:[56,48,52],ember:[240,120,44],bonef:[170,160,150],
+  brim:[84,58,58],brim2:[94,64,62],brimd:[74,50,52],brimc:[50,34,36],crust:[40,30,30],crust2:[58,42,40],lavah:[255,170,60],lavay:[255,236,150],
+  lava0:[112,26,20],lava1:[168,40,22],lava2:[212,74,26],lava3:[240,124,36],lava4:[255,190,80],skr:[112,98,90],skr2:[124,110,100],skrd:[80,68,64],skro:[52,40,40],
+  bone2:[226,216,192],obs:[46,40,52],obs2:[52,46,58],obs3:[60,52,68],grout:[26,20,28],grouth:[200,60,34],scorch:[104,52,40],scorch2:[92,56,48],abyss2:[150,30,20],abyss3:[230,90,40],
+  cinder:[62,52,54],cinderd:[42,34,36]});
 const ROOFS=[[[132,86,58],[106,68,46],'rows'],[[156,150,142],[122,116,110],'seams'],[[172,78,56],[138,58,42],'rows'],[[110,104,96],[86,80,74],'seams']];
 const WALLS=[[C.wood,C.woodd],[[228,216,198],[198,186,168]],[[156,146,134],[128,118,108]]];
 const SHEETS=__SHEETS__;
-// one entry per sheet: {name, group:'Party'|'Townsfolk'|'Enemies'|'D&D', v:'A'..'D' (D&D: the class name), def:1 on the class a D&D species shows by default}; index = token.s (append-only, see app/token_manifest.json)
+// one entry per sheet: {name, group:'Party'|'Townsfolk'|'Enemies'|'Hell'|'D&D', sz:64 on a Large (2×2) token, v:'A'..'D' (D&D: the class name), def:1 on the class a D&D species shows by default}; index = token.s (append-only, see app/token_manifest.json)
 const TOKINFO=__TOKINFO__;
+// frame size of a token's sheet: 32, or 64 for a Large token (2×2 squares, standing point at (32, 63))
+const tsz=s=>(TOKINFO[s]&&TOKINFO[s].sz)||32;
+// a token's pick box in map px around its standing point: [left, top, right, bottom] offsets (Large tokens are twice the size)
+const tokBox=t=>{const k=tsz(t.s)/32;return[-11*k,-28*k,11*k,1]};
+const tokUnder=(t,p,pad=0)=>{const b=tokBox(t);return p[0]>t.x+b[0]-pad&&p[0]<t.x+b[2]+pad&&p[1]>t.y+b[1]-pad&&p[1]<t.y+b[3]+pad};
 
 // ================= state =================
 const example=()=>({v:3,cols:40,rows:28,seed:7,rag:5,ops:[
@@ -883,7 +924,12 @@ function updUndo(){$('undo').disabled=!hist.length}
 // ================= noise & helpers =================
 function hash(x,y,s){let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+Math.imul(s|0,982451653);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296}
 const ncache=new Map();
-function field(cell,seed){const k=cell+'|'+seed+'|'+W+'x'+H+'|'+OX+','+OY;if(ncache.has(k))return ncache.get(k);
+// noise field over the W×H area at OX,OY. During a partial redraw (REG set) the field is cut from the cached whole-map
+// field (same absolute coordinates, so the same values) instead of being recomputed for every edited rectangle.
+function field(cell,seed){
+  if(REG&&(OX||OY||W!==REG.W||H!==REG.H)){const ow=W,oh=H,ox=OX,oy=OY;let full;W=REG.W;H=REG.H;OX=0;OY=0;try{full=field(cell,seed)}finally{W=ow;H=oh;OX=ox;OY=oy}
+    const f=new Float32Array(W*H);for(let y=0;y<H;y++){const s=(y+OY)*REG.W+OX;f.set(full.subarray(s,s+W),y*W)}return f}
+  const k=cell+'|'+seed+'|'+W+'x'+H+'|'+OX+','+OY;if(ncache.has(k))return ncache.get(k);
   const f=new Float32Array(W*H);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const gx=(x+OX)/cell,gy=(y+OY)/cell,ix=Math.floor(gx),iy=Math.floor(gy);
     let fx=gx-ix,fy=gy-iy;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
@@ -911,18 +957,54 @@ const DARK=[60,40,52],LIGHT=[255,242,228];
 // Heights first, then ground, so roads can check the finished height map.
 function opPrep(op,oi,seed,rag){const p=op.pts;if(!p||!p.length||(op.kind==='poly'&&p.length<3))return null;
   const s=seed*31+oi*10+(op.sid||0),isH=op.layer==='height';
-  let rg=isH?Math.min(rag,4):op.t===2?Math.min(rag,3):op.t===5?Math.min(rag,2):op.t===6?Math.min(rag,3):rag;
+  let rg=isH?Math.min(rag,4):op.t===2?Math.min(rag,3):op.t===5||op.t===13?Math.min(rag,2):op.t===6||op.t===14?Math.min(rag,3):rag;
   if(op.kind==='stroke')rg*=.5;
   const pad=rg+2+(op.kind==='stroke'?op.r:0);
   let x0=W,y0=H,x1=0,y1=0;for(const[px,py]of p){x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}
   return{p,rg,s,
     x0:Math.max(0,Math.floor(x0-pad)),y0:Math.max(0,Math.floor(y0-pad)),x1:Math.min(W-1,Math.ceil(x1+pad)),y1:Math.min(H-1,Math.ceil(y1+pad))}}
-function eachHit(op,P,fn){const{p,rg,s}=P,bw=P.x1-P.x0+1,bh=P.y1-P.y0+1;if(bw<=0||bh<=0)return;const m=new Uint8Array(bw*bh);
-  for(let y=P.y0;y<=P.y1;y++)for(let x=P.x0;x<=P.x1;x++){const X=x+OX,Y=y+OY;
-    const px=rg?x+.5+(vn(X,Y,10,s)-.5)*2*rg+(vn(X,Y,4,s+50)-.5)*rg*.6:x+.5,py=rg?y+.5+(vn(X,Y,10,s+1)-.5)*2*rg+(vn(X,Y,4,s+51)-.5)*rg*.6:y+.5;
-    if(op.kind==='poly'?inPoly(px,py,p):segDist(px,py,p)<op.r)m[(y-P.y0)*bw+x-P.x0]=1}
-  if(op.kind==='stroke')fillHoles(m,bw,bh,Math.max(24,op.r*op.r*8));
-  for(let j=0;j<bh;j++)for(let i=0;i<bw;i++)if(m[j*bw+i]){const x=P.x0+i,y=P.y0+j;fn(y*W+x,x,y)}}
+// Which pixels an op covers. The mask is worked out over the op's whole box on the full map, in absolute coordinates, and
+// cached, so a partial redraw only recomputes the ops that actually changed (the roughened edges cost four noise lookups
+// per pixel per op). P's box (the part inside the area being painted) picks which part of the mask is used.
+const mcache=new Map();
+// A stroke can hold several pen-up parts (brush strokes merged into one shape, see mergeStroke): br lists the point indices
+// where a new part starts and rs the brush radius of each part when they differ (op.r is then the largest).
+function strokeParts(op){const b=op.br||[],out=[];let a=0;for(let k=0;k<=b.length;k++){const e=k<b.length?b[k]:op.pts.length;out.push({pts:op.pts.slice(a,e),r:op.rs?op.rs[k]:op.r});a=e}return out}
+const strokeIn=(x,y,op)=>!op.br?segDist(x,y,op.pts)<op.r:strokeParts(op).some(q=>segDist(x,y,q.pts)<q.r);
+function opHas(op,x,y){return op.kind==='poly'?inPoly(x,y,op.pts):strokeIn(x,y,op)}
+function opMask(op,P){const FW=REG?REG.W:W,FH=REG?REG.H:H,{rg,s}=P,pad=rg+2+(op.kind==='stroke'?op.r:0),p=op.pts.map(q=>[q[0]+OX,q[1]+OY]);
+  const key=op.kind+'|'+(op.r||0)+'|'+rg+'|'+s+'|'+FW+'x'+FH+'|'+p.join(';')+(op.br?'|'+op.br.join()+'|'+(op.rs||[]).join():'');const hit=mcache.get(key);if(hit)return hit;
+  let x0=FW,y0=FH,x1=0,y1=0;for(const[px,py]of p){x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}
+  x0=Math.max(0,Math.floor(x0-pad));y0=Math.max(0,Math.floor(y0-pad));x1=Math.min(FW-1,Math.ceil(x1+pad));y1=Math.min(FH-1,Math.ceil(y1+pad));
+  const bw=x1-x0+1,bh=y1-y0+1,M={x0,y0,bw,bh,m:null};
+  if(bw>0&&bh>0){const m=M.m=new Uint8Array(bw*bh),poly=op.kind==='poly';
+    // Edges (poly) or path segments (stroke) sorted into a grid of CS-pixel cells: each cell lists every segment that comes
+    // within reach of it. A sample is displaced at most 1.3*rg from its pixel, so a pixel whose cell lists nothing can't touch
+    // the stroke (skip it) or lies the same side of every poly edge as its displaced sample (no noise needed); otherwise only
+    // the listed segments are measured. Same results as testing every segment, much less work on long scribbles.
+    const segs=[];
+    if(poly){for(let i=0;i<p.length;i++)segs.push([p[i],p[(i+1)%p.length],0])}
+    else for(const q of strokeParts({...op,pts:p})){if(q.pts.length===1)segs.push([q.pts[0],q.pts[0],q.r]);for(let i=1;i<q.pts.length;i++)segs.push([q.pts[i-1],q.pts[i],q.r])}
+    const CS=8,gw=Math.ceil(bw/CS),gh=Math.ceil(bh/CS),cells=Array.from({length:gw*gh},()=>[]),dmax=1.3*rg+1.5;
+    segs.forEach((sg,k)=>{const reach=sg[2]+dmax;
+      const cx0=Math.max(0,Math.floor((Math.min(sg[0][0],sg[1][0])-reach-x0)/CS)),cx1=Math.min(gw-1,Math.floor((Math.max(sg[0][0],sg[1][0])+reach-x0)/CS));
+      const cy0=Math.max(0,Math.floor((Math.min(sg[0][1],sg[1][1])-reach-y0)/CS)),cy1=Math.min(gh-1,Math.floor((Math.max(sg[0][1],sg[1][1])+reach-y0)/CS));
+      for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++)cells[cy*gw+cx].push(k)});
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const list=cells[((y-y0)/CS|0)*gw+((x-x0)/CS|0)];
+      if(!list.length){if(poly&&inPoly(x+.5,y+.5,p))m[(y-y0)*bw+x-x0]=1;continue}
+      const px=rg?x+.5+(vn(x,y,10,s)-.5)*2*rg+(vn(x,y,4,s+50)-.5)*rg*.6:x+.5,py=rg?y+.5+(vn(x,y,10,s+1)-.5)*2*rg+(vn(x,y,4,s+51)-.5)*rg*.6:y+.5;
+      let on=false;
+      if(poly)on=inPoly(px,py,p);
+      else for(const k of list){const[a,b,r]=segs[k];let d;
+        if(a===b)d=Math.hypot(px-a[0],py-a[1]);
+        else{const ax=a[0],ay=a[1],dx=b[0]-ax,dy=b[1]-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=t<0?0:t>1?1:t;d=Math.hypot(px-ax-t*dx,py-ay-t*dy)}
+        if(d<r){on=true;break}}
+      if(on)m[(y-y0)*bw+x-x0]=1}
+    if(op.kind==='stroke')fillHoles(m,bw,bh,Math.max(24,op.r*op.r*8))}
+  if(mcache.size>300)mcache.clear();mcache.set(key,M);return M}
+function eachHit(op,P,fn){if(P.x1<P.x0||P.y1<P.y0)return;const M=opMask(op,P);if(!M.m)return;const{x0,y0,bw,bh,m}=M;
+  const ys=Math.max(P.y0,y0-OY),ye=Math.min(P.y1,y0+bh-1-OY),xs=Math.max(P.x0,x0-OX),xe=Math.min(P.x1,x0+bw-1-OX);
+  for(let y=ys;y<=ye;y++){const row=(y+OY-y0)*bw-x0+OX;for(let x=xs;x<=xe;x++)if(m[row+x]){fn(y*W+x,x,y)}}}
 // Small enclosed gaps a brush stroke missed get filled; anything open to the outside or bigger than `max` stays empty.
 function fillHoles(m,w,h,max){const out=new Uint8Array(w*h),st2=[];
   const seed=(i)=>{if(!m[i]&&!out[i]){out[i]=1;st2.push(i)}};
@@ -945,7 +1027,7 @@ function rasterize(ops,seed,rag,base){
   ops.forEach((op,oi)=>{if(op.layer!=='height')return;const P=opPrep(op,oi,seed,rag);if(P)eachHit(op,P,i=>{Hm[i]=op.h;Sm[i]=op.h>0?1:op.s})});
   ops.forEach((op,oi)=>{if(op.layer==='height'||op.t===9)return;const P=opPrep(op,oi,seed,rag);if(!P)return;
     let ok=null;
-    if(op.t===5){
+    if(op.t===5||op.t===13){
       if(op.kind==='stroke'){const S=roadSamples(op,Hm);
         ok=(i,x,y)=>{let b=null,bd=1e9;for(const s of S){const d=(s.x-x)*(s.x-x)+(s.y-y)*(s.y-y);if(d<bd){bd=d;b=s}}return b.ok&&Math.abs(Hm[i]-b.lv)<=1}}
       else{const base=hAt(Hm,op.pts[0][0],op.pts[0][1]);ok=i=>Math.abs(Hm[i]-base)<=1}}
@@ -961,10 +1043,11 @@ const PATTERNS={
   cactus:[['..o....','.oLo...','.oGo.o.','ooGooGo','oGGGGGo','ooGooo.','.oGo...','.oDo...','..sss..'],{o:'out',G:'cact',L:'cactl',D:'cactd'}],
   rock:[['.oo..','orro.','orrdo','.sss.'],{r:'rock',o:'out',d:'rockd'}],
   skull:[['kkk','kok','.k.'],{k:'skull',o:'out'}]};
+PATTERNS.cinder=[['.oo..','orro.','orrdo','.sss.'],{r:'cinder',o:'out',d:'cinderd'}];   // ash and brimstone scatter
 const SHADOW=[50,24,34,72];
 const SPR=new Map();
 function sprite(k,v){v=(v||0)%12;const key=k+':'+v;if(SPR.has(key))return SPR.get(key);
-  const[w,h]=SIZE[k],gl=(k==='lantern'||k==='crystals')?14:0,sw=w+6+gl*2,sh=h+5+gl*2,px=new Uint8ClampedArray(sw*sh*4),body=new Uint8Array(sw*sh);
+  const[w,h]=SIZE[k],gl=(k==='lantern'||k==='crystals')?14:HGLOW[k]?HGLOW[k][2]:0,sw=w+6+gl*2,sh=h+5+gl*2,px=new Uint8ClampedArray(sw*sh*4),body=new Uint8Array(sw*sh);
   const put=(x,y,c)=>{x=Math.round(x)+1+gl;y=Math.round(y)+1+gl;if(x<0||y<0||x>=sw||y>=sh)return;const i=y*sw+x;px[i*4]=c[0];px[i*4+1]=c[1];px[i*4+2]=c[2];px[i*4+3]=255;body[i]=1};
   const R=(x,y,ww,hh,c)=>{for(let j=0;j<hh;j++)for(let i=0;i<ww;i++)put(x+i,y+j,typeof c==='function'?c(x+i,y+j):c)};
   const E=(cx,cy,rx,ry,c)=>{for(let y=Math.floor(cy-ry)-1;y<=Math.ceil(cy+ry);y++)for(let x=Math.floor(cx-rx)-1;x<=Math.ceil(cx+rx);x++){const dx=(x+.5-cx)/rx,dy=(y+.5-cy)/ry;if(dx*dx+dy*dy<=1)put(x,y,typeof c==='function'?c(x,y):c)}};
@@ -1013,6 +1096,18 @@ function sprite(k,v){v=(v||0)%12;const key=k+':'+v;if(SPR.has(key))return SPR.ge
   else if(k==='rubble'){for(const[cx,cy,rx,ry]of[[4,7,4,3.5],[10,8,5,3.5],[7,4,3.5,3],[13,4,2.5,2.2],[2,3,2,1.8]])E(cx,cy,rx,ry,(x,y)=>x+y<cx+cy-1?C.rockl:x+y>cx+cy+1?C.rockd:C.rock)}
   else if(k==='crystals'){glow(6,7,10,[170,150,255]);const sh=(x0,y0,x1,y1,wd)=>{for(let t=0;t<=1;t+=.05){const x=x0+(x1-x0)*t,y=y0+(y1-y0)*t,ww=wd*(1-t*.7);for(let k=-ww;k<=ww;k+=.5)put(x+k,y,t>.75?C.crystl:k<0?C.cryst:C.crystd)}};
     sh(6,11,6,0,2.2);sh(3,11,1,4,1.6);sh(9,11,11,5,1.6)}
+  else if(HPAT[k]){if(HGLOW[k]){const[gx,gy,gr,gc]=HGLOW[k];glow(gx,gy,gr,gc)}own=HFLAT.has(k);const[rows,map]=HPAT[k];
+    rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch!=='.'&&map[ch])put(i,j,map[ch])}))}
+  else if(k==='spire'){glow(...HGLOW.spire.slice(0,3),HGLOW.spire[3]);const rh=h-12,px=w>>1,py=rh>>1;
+    R(0,rh-2,w,14,[38,30,42]);for(let x=3;x<w-3;x+=5)R(x,rh,1,10,[30,24,34]);
+    R(px-3,h-9,7,9,[255,120,40]);R(px-2,h-8,5,8,[255,200,90]);R(4,rh+3,3,4,[230,80,36]);R(w-7,rh+3,3,4,[230,80,36]);
+    for(let j=0;j<rh;j++)for(let i=0;i<w;i++){const dx=(i+.5-px)/(w/2),dy=(j+.5-py)/(rh/2),ax=Math.abs(dx),ay=Math.abs(dy);
+      put(i,j,Math.abs(ax-ay)<.06?[104,90,124]:ay>=ax?(dy<0?[70,58,82]:[48,38,56]):(dx<0?[56,46,66]:[40,32,48]))}
+    R(px-1,py-1,3,3,[255,196,72]);R(0,0,3,3,C.bone2);R(w-3,0,3,3,C.bone2)}
+  else if(k==='forge'){glow(...HGLOW.forge.slice(0,3),HGLOW.forge[3]);const rh=h-10;for(let j=0;j<=rh;j++)R(0,j,w,1,j%4===2?[48,40,46]:[58,48,54]);
+    R(0,rh,w,h-rh,[40,32,38]);R(6,rh+2,w-13,h-rh-3,[200,60,24]);R(8,rh+3,w-17,h-rh-5,[255,170,60]);R(w-12,2,8,8,[30,24,28])}
+  else if(k==='hcage'){for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(j<3)put(i,j,[56,52,54]);else if(i%4===0||i===w-1||j===h-1)put(i,j,[110,104,104]);
+    R((w>>1)-3,(h>>1)-1,6,7,C.bone2);put((w>>1)-2,(h>>1)+1,C.out);put((w>>1)+1,(h>>1)+1,C.out)}
   else if(k==='sign')signSprite(put,R,w,h,v);
   else if(k==='dynamite')dynSprite(put,R,LN);
   else if(k==='blood'){own=true;bloodSprite(put,R,E,v)}
@@ -1054,10 +1149,17 @@ function paintMap(img,R,seed,opts={}){
   const sv=new Float32Array(W*H);for(let i=0;i<W*H;i++)sv[i]=hash(i%W+OX,((i/W)|0)+OY,seed+999);
   const is=t=>{const m=new Uint8Array(W*H);for(let i=0;i<W*H;i++)m[i]=L[i]===t?1:0;return m};
   const not=m=>{const o=new Uint8Array(W*H);for(let i=0;i<W*H;i++)o[i]=1-m[i];return o};
-  const mW=is(3),mS=is(1),mM=is(2),mB=is(4),mR=is(5),mT=is(6),mSt=is(7);
+  const mW=is(3),mS=is(1),mM=is(2),mB=is(4),mR=is(5),mT=is(6),mSt=is(7),mLv=is(12),mSk=is(13),mCi=is(14);
+  const dPit=distIn(Hm.map(h=>h<0?1:0)),dLv=distIn(mLv),dLvo=distIn(not(mLv)),dSk=distIn(mSk),fl=field(10,seed+81),pl=field(7,seed+82),sk=field(16,seed+83),gc=field(24,seed+84),gm=field(40,seed+85),fcr=field(8,seed+86);
   const dW=distIn(mW),dWo=distIn(not(mW)),dSo=distIn(not(mS)),dB=distIn(mB),dRo=distIn(not(mR)),dTo=distIn(not(mT)),dR=distIn(mR),dStO=distIn(not(mSt));
   // ruts follow the merged road shape, so crossings and junctions join up cleanly
   const localMax=(x,y)=>{let m=0;for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){const xx=x+i,yy=y+j;if(xx>=0&&yy>=0&&xx<W&&yy<H){const v=dR[yy*W+xx];if(v>m)m=v}}return m};
+  // lava: banded by distance from its shore (capped at 12 px: an edit repaints at least 14 px around itself, so a partial redraw matches), wobbled by a flow field;
+  // cooled crust plates drift on it with hot rims, and a few bright streaks
+  const plate=i=>pl[i]>.74&&dLv[i]>4;
+  const lavaC=(i,x,y)=>{const d=dLv[i];if(d<=1)return C.crust;if(plate(i)){const e=(x>0&&!plate(i-1))||(x<W-1&&!plate(i+1))||(y>0&&!plate(i-W))||(y<H-1&&!plate(i+W));return e?C.lavah:sv[i]>.5?C.crust2:C.crust}
+    const dd=Math.min(d,12)+(fl[i]-.5)*5;if(dd>7&&Math.abs(sk[i]-.5)<.008)return C.lavay;
+    return dd<2.5?C.lava0:dd<4.5?C.lava1:dd<7.5?C.lava2:dd<10.5||fl[i]<.6?C.lava3:C.lava4};
   // mesa terrain sits flat like any other ground (raise it with Cliffs), so it has no cliff, shadow or outline of its own
   const cliff=new Uint8Array(W*H),shad=new Uint8Array(W*H),ol=new Uint8Array(W*H);
   // raised stone is solid rock: dark cave-wall texture on top, with a lighter rim where it drops away
@@ -1080,6 +1182,13 @@ function paintMap(img,R,seed,opts={}){
       const lv=Hm[i],edge=q=>!rockTop(q)||Hm[q]<lv;if((y>0&&edge(i-W))||(x>0&&edge(i-1))||(x<W-1&&edge(i+1)))c=C.wallrim}
     else if(t===7){c=C.stone1;if(n[i]>.64&&s>.3)c=C.stone3;else if(n[i]<.3&&s>.3)c=C.stone2;if(s>.975)c=C.dust;if(Math.abs(cr2[i]-.5)<.016)c=C.crack}
     else if((t===0||t===1)&&dStO[i]<=1&&s>.5)c=C.stone2;
+    if(t===10){c=C.ash;if(n[i]>.64&&s>.3)c=C.ash2;else if(n[i]<.3&&s>.3)c=C.ash3;if(s>.94)c=C.ashd;if(s>.993)c=C.ember;else if(s<.006)c=C.bonef}
+    else if(t===11){c=C.brim;if(n[i]>.64&&s>.3)c=C.brim2;else if(n[i]<.3&&s>.3)c=C.brimd;if(s>.96)c=C.brimd;if(Math.abs(cr2[i]-.5)<.016)c=C.brimc;if(Math.abs(gc[i]-.5)<.006&&gm[i]>.55)c=C.ember}
+    else if(t===12)c=lavaC(i,x,y);
+    else if(t===13){c=C.skr;if(n[i]>.6&&s>.4)c=C.skr2;if(dSk[i]<=1)c=C.skrd}
+    else if(t===14){const X=x+OX,Y=y+OY,row=Math.floor(Y/8),sx=X+(row&1)*4,tx=Math.floor(sx/8),gx=sx-tx*8,gy=Y-row*8,tn=hash(tx,row,seed+40);
+      c=tn>.85?C.obs3:tn>.45?C.obs2:C.obs;if(gx===0||gy===0)c=hash(tx,row,seed+41)>.95?C.grouth:C.grout;else if(gx===1||gy===1)c=mix(c,LIGHT,.1)}
+    if(t!==12&&dLvo[i]<=4){c=dLvo[i]<=2?C.scorch:s>.4?C.scorch2:c}
     if(shad[i]&&t!==3)c=C.shadow;
     if(t===2){const band=(y+OY+Math.floor(mb[i]*8))%10;c=C.mesa;if(band===0)c=C.mesad;else if(band===5&&s>.3)c=C.mesal;
       if(cr[i]>.8&&s>.6)c=C.mesad;if((y>0&&!mM[i-W])||(x>0&&!mM[i-1])||(x<W-1&&!mM[i+1]))c=C.mesal}
@@ -1095,18 +1204,19 @@ function paintMap(img,R,seed,opts={}){
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const j=y*W+x;
       for(let k=1;k<=9&&y-k>=0;k++){const up=j-k*W;if(Hm[up]===Hm[j])continue;if(Hm[up]<Hm[j])break;
         const diff=Hm[up]-Hm[j],s2=sty(up,j),len=s2?Math.min(9,4*diff):Math.min(9,3+2*diff);if(k<=len){face[j]=k;fS[j]=s2;fT[j]=L[up];fL[j]=len}break}}
-    const faceCol=t=>t===2?[C.cliff,C.cliffd]:t===4?[[88,70,112],[66,52,88]]:t===7?[C.wface,C.wfaced]:[[194,138,108],[164,110,84]];
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,lv=Hm[i],t=L[i],road=t===5;let c=get(i);
+    const faceCol=t=>t===2?[C.cliff,C.cliffd]:t===4?[[88,70,112],[66,52,88]]:t===7?[C.wface,C.wfaced]:t===11?[[74,46,46],[48,30,32]]:t===10?[[84,72,74],[62,52,56]]:t===14?[[54,46,60],[36,30,42]]:t===12?[[60,34,30],[40,24,24]]:[[194,138,108],[164,110,84]];
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,lv=Hm[i],t=L[i],road=t===5||t===13;let c=get(i);
       if(t===3){if(lv===-1&&dW[i]>1)c=C.deeper;if(lv<=-2&&dW[i]>1)c=C.abyss;if(lv>0)c=mix(c,LIGHT,.06*lv);
         if(lv<0&&dW[i]>1&&((x+y+OX+OY)&1)){const nb=[i-1,i+1,i-W,i+W].some(q=>q>=0&&q<W*H&&L[q]===3&&Hm[q]>lv);if(nb)c=lv===-1?C.deep:C.deeper}}
-      else{if(lv>0)c=mix(c,LIGHT,(t===7?.02:Sm[i]?.05:.1)*lv);if(lv<0)c=mix(c,DARK,.11*-lv);if(y>0&&Hm[i-W]<lv)c=mix(c,LIGHT,.18);
+      else{if(lv>0)c=mix(c,LIGHT,(t===7||t===12?.02:Sm[i]?.05:.1)*lv);if(lv<0)c=HELLG(t)?(lv<=-2&&sv[i]>.985?C.ember:mix(mix(c,C.abyss2,Math.min(.8,.3*-lv)),C.abyss3,Math.min(1,dPit[i]/12)*(.25+.15*n[i])*Math.min(2,-lv))):mix(c,DARK,.11*-lv);if(y>0&&Hm[i-W]<lv)c=mix(c,LIGHT,.18);
         if(lv>0&&!Sm[i]){   // hills: lit north and west slopes, shaded east slope, so the rise reads from every side
           const lo=q=>Hm[q]<lv;if(y>1&&!lo(i-W)&&lo(i-2*W))c=mix(c,LIGHT,.1);
           if(x>0&&lo(i-1))c=mix(c,LIGHT,.16);else if(x>1&&lo(i-2))c=mix(c,LIGHT,.08);
           if(x<W-1&&lo(i+1))c=mix(c,DARK,.2);else if(x<W-2&&lo(i+2))c=mix(c,DARK,(x+y+OX+OY)&1?.12:.06)}}
       const k=face[i];
       if(k&&fT[i]!==3){
-        if(fS[i]&&!road){const fc=faceCol(fT[i]);c=k===fL[i]?C.out:((y+OY)%3===0?fc[1]:fc[0]);if(k===1)c=mix(fc[0],LIGHT,.1);if(lv<0)c=mix(c,DARK,.2)}
+        if(fS[i]&&!road){const fc=faceCol(fT[i]);c=k===fL[i]?C.out:((y+OY)%3===0?fc[1]:fc[0]);if(k===1)c=mix(fc[0],LIGHT,.1);if(lv<0)c=HELLG(fT[i])?mix(c,C.abyss2,.12*k):mix(c,DARK,.2);
+          if(fT[i]===11&&k>1&&k<fL[i]&&Math.abs(fcr[i]-.5)<.014)c=C.ember}
         else{const f=1-(k-1)/fL[i],a=.05+.27*f+((x+y+OX+OY)&1?.05:0);c=mix(c,DARK,road?a*.7:a)}}   // hills: a soft graded slope; roads become ramps
       else if(i+W<W*H&&face[i+W]===1&&fT[i+W]!==3&&t!==3){c=(fS[i+W]&&L[i+W]!==5&&!road)?C.out:mix(c,LIGHT,.16)}
       else if(t!==3){
@@ -1126,6 +1236,15 @@ function paintMap(img,R,seed,opts={}){
     if(hash(u,v,seed+21)>.42)continue;const x=u*cw+Math.floor(hash(u,v,seed+22)*(cw-4))-OX,y=v*ch+Math.floor(hash(u,v,seed+23)*ch)-OY;
     if(x<0||y<0||x+3>=W||y>=H)continue;const i=y*W+x;
     if(dW[i]>3&&dW[i+3]>3&&!face[i]){const c=hash(u,v,seed+24)<.5?C.ripple:C.water2;for(let j=0;j<3;j++)put(x+j,y,c)}}}
+  // skull road: skulls and loose bones on a 7×6 px lattice in absolute map cells, each ringed in dark packed earth
+  {const SKP=[['.bbb.','bkbkb','bbbbb','.b.b.'],['bb.bb'],['b...','.bb.','...b'],['...b','.bb.','b...']];
+  for(let v=Math.floor(OY/6)-1;v<=Math.floor((OY+H)/6);v++)for(let u=Math.floor(OX/7)-1;u<=Math.floor((OX+W)/7);u++){const h=hash(u,v,seed+50);if(h<.3)continue;
+    const ox=u*7+Math.floor(hash(u,v,seed+51)*3)-OX,oy=v*6+Math.floor(hash(u,v,seed+52)*3)-OY,pat=h>.62?SKP[0]:SKP[1+Math.floor(h*97)%3],pts=[];
+    pat.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch!=='.')pts.push([ox+i,oy+j,ch])}));
+    if(!pts.every(([x,y])=>x>0&&y>0&&x<W-1&&y<H-1&&mSk[y*W+x]&&!face[y*W+x]))continue;
+    const sh=.82+.18*hash(u,v,seed+53),bc=mix(C.dark,C.bone2,sh),on=new Set(pts.map(([x,y])=>y*W+x));
+    for(const[x,y]of pts)for(const q of [y*W+x+1,y*W+x-1,y*W+x+W,y*W+x-W])if(!on.has(q)&&mSk[q]&&!face[q])put(q%W,(q/W)|0,C.skrd);
+    for(const[x,y,ch]of pts)put(x,y,ch==='b'?bc:C.skro)}}
   // ---- mine rails: ties across the path, two steel rails along it ----
   const rail=new Uint8Array(W*H);
   // every rail is sampled along its centreline first; a sample that lands on track already laid (by an earlier
@@ -1146,7 +1265,7 @@ function paintMap(img,R,seed,opts={}){
     for(const[x,y,nx,ny]of smp)for(const side of [-3,3])P2(x+nx*side,y+ny*side,C.rail)}
   if(opts.noScatter)return gen;
   const emit=(pre,o)=>{const key=`${pre}:${Math.round(o.x+OX)}:${Math.round(o.y+OY)}`;gen.push({key,o:{...o,x:o.x+OX,y:o.y+OY}});if(!skip.has(key))drawObject(data,W,H,o)};
-  const blocked=i=>mW[i]||dWo[i]<=2||mM[i]||cliff[i]||ol[i]||face[i]||mR[i]||dRo[i]<=1||rockTop(i)||rail[i];
+  const blocked=i=>mW[i]||dWo[i]<=2||mM[i]||cliff[i]||ol[i]||face[i]||mR[i]||dRo[i]<=1||rockTop(i)||rail[i]||mLv[i]||dLvo[i]<=2||mSk[i]||mCi[i];
   // ---- towns: each town shape fills with S/M/L buildings and props ----
   const towns=new Set();for(let i=0;i<W*H;i++)if(mT[i])towns.add(own[i]);
   towns.forEach(oi=>{
@@ -1171,6 +1290,27 @@ function paintMap(img,R,seed,opts={}){
       if(pr<.35&&okP(px,py))emit(`p${sk}:b`,{k:'barrels',x:px,y:py});
       else if(pr<.55&&okP(px,py))emit(`p${sk}:c`,{k:'crates',x:px,y:py});
       else if(pr<.7&&okP(o.x-w/2+12,o.y+h/2+7))emit(`p${sk}:t`,{k:'trough',x:o.x-w/2+12,y:o.y+h/2+7})})});
+  // ---- infernal citadels: like towns, each citadel shape fills with spires and forges, then cages; spikes and bone piles beside them ----
+  const cits=new Set();for(let i=0;i<W*H;i++)if(mCi[i])cits.add(own[i]);
+  cits.forEach(oi=>{
+    const inT=q=>mCi[q]&&own[q]===oi&&!face[q]&&!mR[q]&&!mSk[q];
+    const Rt=mulberry(seed*23+9+(sid[oi]||0)*13+oi),rects=[],town=[];
+    let bx0=W,by0=H,bx1=0,by1=0;for(let i=0;i<W*H;i++)if(mCi[i]&&own[i]===oi){const x=i%W,y=(i/W)|0;if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y}
+    const S=new Int32Array((W+1)*(H+1));for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){row+=inT(y*W+x)?1:0;S[(y+1)*(W+1)+x+1]=S[y*(W+1)+x+1]+row}}
+    const area=(x,y,w,h)=>S[(y+h)*(W+1)+x+w]-S[y*(W+1)+x+w]-S[(y+h)*(W+1)+x]+S[y*(W+1)+x];
+    const fits=(x,y,w,h)=>{if(x<1||y<1||x+w+4>=W||y+h+3>=H)return false;
+      if(area(x,y,w+3,h+2)!==(w+3)*(h+2))return false;
+      return !rects.some(r=>x<r[0]+r[2]+4&&x+w+4>r[0]&&y<r[1]+r[3]+3&&y+h+3>r[1])};
+    const tA=area(0,0,W,H);let bigA=0;
+    for(let k=0;k<1500;k++){const x=bx0+Math.floor(Rt()*(bx1-bx0+1)),y=by0+Math.floor(Rt()*(by1-by0+1));if(!inT(y*W+x))continue;
+      const r=Rt(),big=k<300,kind=big?(r<.6?'spire':'forge'):r<.15?'spire':r<.3?'forge':'hcage';if(!big&&kind==='hcage'&&Rt()<.8)continue;
+      if(big&&bigA+SIZE[kind][0]*SIZE[kind][1]>tA*.3)continue;
+      for(const kd of big?[kind]:[kind,'hcage']){const[ww,hh]=SIZE[kd];if(fits(x,y,ww,hh)){rects.push([x,y,ww,hh]);if(big)bigA+=ww*hh;town.push({k:kd,x:x+ww/2,y:y+hh/2,v:Math.floor(Rt()*12)});break}}}
+    const sk=sid[oi]||0;
+    town.sort((a,b)=>a.y-b.y).forEach(o=>{emit(`h${sk}:${o.k}`,o);const[w,h]=SIZE[o.k];
+      const pr=Rt(),px=o.x+w/2+6,py=o.y+h/2-6;const okP=(xx,yy)=>inT((yy|0)*W+(xx|0));
+      if(pr<.35&&okP(px,py))emit(`q${sk}:s`,{k:'spike',x:px,y:py});
+      else if(pr<.55&&okP(px,py))emit(`q${sk}:b`,{k:'bonepile',x:px,y:py+3})})});
   // ---- scatter ----
   const free=(x,y,r)=>{if(x-r<0||y-r<0||x+r>=W||y+r>=H)return false;for(let yy=y-r;yy<=y+r;yy++)for(let xx=x-r;xx<=x+r;xx++){const q=yy*W+xx;if(blocked(q)||mT[q])return false}return true};
   const CS=9;
@@ -1179,6 +1319,8 @@ function paintMap(img,R,seed,opts={}){
     if(x<6||y<6||x>=W-8||y>=H-8||!free(x,y,3))continue;const t=L[y*W+x],r=hash(u,v,seed+13);
     if(t===4){if(r<.3)emit('s:r',{k:'rock',x:x+2.5,y:y+2})}
     else if(t===7){if(r<.035)emit('s:r',{k:'rock',x:x+2.5,y:y+2});else if(r<.042&&free(x,y,8))emit('s:u',{k:'rubble',x:x+.5,y:y})}
+    else if(t===10){if(r<.06)emit('s:r',{k:'cinder',x:x+2.5,y:y+2});else if(r<.075)emit('s:k',{k:'skull',x:x+1.5,y:y+1.5})}
+    else if(t===11||t===14){if(r<.04)emit('s:r',{k:'cinder',x:x+2.5,y:y+2})}
     else if(t===1){if(r<.75)stampTo(put,['tGt','dGd','.d.'],x-1,y-1,{G:'tuft',t:'tuftl',d:'tuftd'})}
     else if(r<.03){if(free(x,y-3,5))emit('s:c',{k:'cactus',x:x+.5,y:y-1.5})}
     else if(r<.07)emit('s:r',{k:'rock',x:x+2.5,y:y+2});
@@ -1197,12 +1339,14 @@ const markOp=op=>{if(op&&op.pts&&op.pts.length)markRect(...opBox(op))};
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
 function renderRegion(){let r=dRect;dRect=null;
   r=[Math.floor(r[0])-8,Math.floor(r[1])-8,Math.ceil(r[2])+8,Math.ceil(r[3])+8];
-  st.ops.forEach((op,oi)=>{if(!(op.layer==='ground'&&op.t===6&&op.pts.length>=3))return;const b=opBox(op);if(!overlap(b,r))return;
+  st.ops.forEach((op,oi)=>{if(!(op.layer==='ground'&&(op.t===6||op.t===14)&&op.pts.length>=3))return;const b=opBox(op);if(!overlap(b,r))return;
     // does the edit reach pixels this town currently owns, or is the town itself what changed?
     let hits=overlap(r,[b[0]+st.rag+12,b[1]+st.rag+12,b[2]-st.rag-12,b[3]-st.rag-12])&&false;
-    for(let y=Math.max(0,r[1]);y<Math.min(H,r[3])&&!hits;y++)for(let x=Math.max(0,r[0]);x<Math.min(W,r[2]);x++){const i=y*W+x;if(lastR.own[i]===oi&&lastR.L[i]===6){hits=true;break}}
+    for(let y=Math.max(0,r[1]);y<Math.min(H,r[3])&&!hits;y++)for(let x=Math.max(0,r[0]);x<Math.min(W,r[2]);x++){const i=y*W+x;if(lastR.own[i]===oi&&lastR.L[i]===op.t){hits=true;break}}
     if(!hits&&opBox(op).every((v,k)=>k<2?v>=r[0+k]:v<=r[k]))hits=true;
     if(hits)r=[Math.min(r[0],b[0]),Math.min(r[1],b[1]),Math.max(r[2],b[2]),Math.max(r[3],b[3])]});
+  // a town's box (opBox) isn't whole pixels: round again, or the repainted area gets a fractional size and comes out sheared
+  r=[Math.floor(r[0]),Math.floor(r[1]),Math.ceil(r[2]),Math.ceil(r[3])];
   const ix0=Math.max(0,r[0]),iy0=Math.max(0,r[1]),ix1=Math.min(W,r[2]),iy1=Math.min(H,r[3]);if(ix1<=ix0||iy1<=iy0)return;
   if((ix1-ix0)*(iy1-iy0)>W*H*.6)return renderTerrain();
   const M=24,x0=Math.max(0,ix0-M),y0=Math.max(0,iy0-M),x1=Math.min(W,ix1+M),y1=Math.min(H,iy1+M),w=x1-x0,h=y1-y0;
@@ -1214,8 +1358,23 @@ function renderRegion(){let r=dRect;dRect=null;
   for(let y=iy0;y<iy1;y++)for(let x=ix0;x<ix1;x++){const a=y*W+x,b=(y-y0)*w+(x-x0);lastR.L[a]=R.L[b];lastR.Hm[a]=R.Hm[b];lastR.Sm[a]=R.Sm[b];lastR.own[a]=R.own[b]}
   lastR.sid=R.sid;lastR.wh=null;const inner=o=>o.x>=ix0&&o.x<ix1&&o.y>=iy0&&o.y<iy1;
   lastGen=lastGen.filter(g=>!inner(g.o)).concat(gen.filter(g=>inner(g.o)));lastRenderT=performance.now()}
-function renderObjects(){if(ocan.width!==W||ocan.height!==H){ocan.width=W;ocan.height=H}const img=octx.createImageData(W,H);
-  st.objects.filter(o=>o.k!=='landing'&&o.k!=='zone'&&o.k!=='iwall'&&!dynHid(o)).sort((a,b)=>isSpan(b)-isSpan(a)||a.y-b.y).forEach(o=>drawObject(img.data,W,H,o));octx.putImageData(img,0,0);objDirty=false}
+// While objects are being dragged, the layer under them (every other object) is built once and kept in objBase; each move
+// only copies it and draws the dragged objects on top (in front of the rest until they're dropped, then the whole layer is
+// rebuilt in the usual order). Rebuilding every object on every mouse move made drags slow on busy maps.
+let objBase=null,objWork=null;
+const objDrawn=o=>o.k!=='landing'&&o.k!=='zone'&&o.k!=='iwall'&&!dynHid(o);
+const objOrder=(a,b)=>isSpan(b)-isSpan(a)||a.y-b.y;
+function renderObjects(){if(ocan.width!==W||ocan.height!==H){ocan.width=W;ocan.height=H}objDirty=false;
+  const moving=drag&&drag.kind==='objs'&&drag.moved?new Set(drag.list):null;
+  if(moving){
+    if(!objBase||objBase.drag!==drag||objBase.img.width!==W||objBase.img.height!==H){const img=octx.createImageData(W,H);
+      st.objects.filter((o,i)=>!moving.has(i)&&objDrawn(o)).sort(objOrder).forEach(o=>drawObject(img.data,W,H,o));objBase={drag,img}}
+    if(!objWork||objWork.width!==W||objWork.height!==H)objWork=octx.createImageData(W,H);
+    objWork.data.set(objBase.img.data);
+    st.objects.filter((o,i)=>moving.has(i)&&objDrawn(o)).sort(objOrder).forEach(o=>drawObject(objWork.data,W,H,o));
+    octx.putImageData(objWork,0,0);return}
+  objBase=null;const img=octx.createImageData(W,H);
+  st.objects.filter(objDrawn).sort(objOrder).forEach(o=>drawObject(img.data,W,H,o));octx.putImageData(img,0,0)}
 
 // ================= sidebar =================
 function withSize(w,h,fn){const ow=W,oh=H;W=w;H=h;try{return fn()}finally{W=ow;H=oh}}
@@ -1224,7 +1383,9 @@ function sampleMap(ops,noScatter){return withSize(48,48,()=>{const img=new Image
   const c=document.createElement('canvas');c.width=c.height=18;c.getContext('2d').drawImage(tmp,15,16,18,18,0,0,18,18);return c})}
 const full=[[0,0],[48,0],[48,48],[0,48]],top=[[0,0],[48,0],[48,24],[0,24]];
 function groundSwatch(t){
-  if(t===5)return sampleMap([{kind:'stroke',layer:'ground',t:5,r:9,pts:[[0,25],[48,25]]}],true);
+  if(t===5||t===13)return sampleMap([{kind:'poly',layer:'ground',t:t===13?10:0,pts:full},{kind:'stroke',layer:'ground',t,r:9,pts:[[0,25],[48,25]]}],true);
+  if(t===11)return sampleMap([{kind:'poly',layer:'ground',t:10,pts:full},{kind:'poly',layer:'ground',t:11,pts:full},{kind:'poly',layer:'height',h:1,s:1,pts:[[0,0],[48,0],[48,22],[0,22]]}],true);
+  if(t===12)return sampleMap([{kind:'poly',layer:'ground',t:10,pts:full},{kind:'poly',layer:'ground',t:12,pts:[[0,8],[48,8],[48,48],[0,48]]}],true);
   if(t===7)return sampleMap([{kind:'poly',layer:'ground',t:7,pts:full},{kind:'poly',layer:'height',h:2,s:1,pts:[[0,0],[48,0],[48,20],[0,20]]}],true);
   if(t===9)return sampleMap([{kind:'poly',layer:'ground',t:7,pts:full},{kind:'stroke',layer:'ground',t:9,r:5,pts:[[0,28],[48,22]]}],true);
   return sampleMap([{kind:'poly',layer:'ground',t,pts:full}],t!==1)}
@@ -1233,7 +1394,7 @@ function elevSwatch(e){const g=e.h<0?[{kind:'poly',layer:'ground',t:3,pts:full}]
   return sampleMap([...g,{kind:'poly',layer:'height',h:e.h,s:e.s,pts:top}],true)}
 function objSwatch(k){const[w,h]=SIZE[k];const c=document.createElement('canvas');const s=Math.max(w,h)+8;c.width=c.height=s;c.className='objsw';
   const g=c.getContext('2d');g.fillStyle='rgb(240,202,184)';g.fillRect(0,0,s,s);const img=g.getImageData(0,0,s,s);
-  const o={k,x:s/2,y:s/2+(k==='torch'?3:k==='campfire'?3:0),v:k==='saloon'?4:k==='hotel'?2:0};drawObject(img.data,s,s,o);g.putImageData(img,0,0);
+  const o={k,x:s/2,y:s/2+(k==='torch'||k==='campfire'||k==='brazier'?3:0),v:k==='saloon'?4:k==='hotel'?2:0};drawObject(img.data,s,s,o);g.putImageData(img,0,0);
   if(isFire(o)){const F=FIRE[k];g.drawImage(flameFrames(k)[2],Math.round(o.x-F.w/2),Math.round(flameTop(o)))}if(isLamp(o))lampLit(g,o,0,1);return c}
 function itemBtn(id,cv,name,sub,key,on){const b=document.createElement('button');b.className='sw';b.id=id;b.setAttribute('aria-pressed','false');b.setAttribute('aria-label',name);
   b.dataset.tip=name;if(sub)b.dataset.sub=sub;
@@ -1242,7 +1403,7 @@ function itemBtn(id,cv,name,sub,key,on){const b=document.createElement('button')
 const tsep=()=>{const s=document.createElement('span');s.className='tsep';return s};
 const swCache={};
 function buildPaints(){const box=$('paints');box.replaceChildren();
-  if(tab==='ground')TERR.forEach((t,i)=>{if(t.hidden)return;swCache['g'+i]=swCache['g'+i]||groundSwatch(i);box.append(itemBtn('p-g'+i,swCache['g'+i],t.name,t.sub,t.key,()=>pickPaint({layer:'ground',t:i})))});
+  if(tab==='ground')TERR.forEach((t,i)=>{if(t.hidden)return;if(t.sep)box.append(tsep());swCache['g'+i]=swCache['g'+i]||groundSwatch(i);box.append(itemBtn('p-g'+i,swCache['g'+i],t.name,t.sub,t.key,()=>pickPaint({layer:'ground',t:i})))});
   else{HSTYLE.forEach((e,i)=>{const k='hs'+i;swCache[k]=swCache[k]||elevSwatch({h:1,s:e.s});box.append(itemBtn('p-hs'+i,swCache[k],e.name,e.sub,String(i+1),()=>pickHillStyle(e.s)))});
     // the selected hill or cliff: one level down / up (also ↓ ↑, or drag it)
     const lv=document.createElement('div');lv.className='seg walkr';lv.id='hlevel';lv.setAttribute('role','group');lv.setAttribute('aria-label','Height of the selected hill or cliff');
@@ -1331,18 +1492,19 @@ function paintPick(s){$('gridpick').querySelectorAll('span').forEach(el=>el.clas
 // Objects tray: Decoration / Light sources / Interaction, picked like the Tokens tray's Party / Town / Enemies.
 // Every swatch stays in the tray (hidden outside its category) so a mix can span categories.
 const OBJCATS=[['decor','Decor','Decoration'],['light','Lights','Light sources'],['interact','Interact','Interaction']];
-const LIGHTK=new Set(['torch','campfire','lamp','lantern','crystals']),INTERK=new Set(['sign','dynamite','landing','zone','plate','lever']);
+const LIGHTK=new Set(['torch','campfire','lamp','lantern','crystals','brazier','fissure','soullamp']),INTERK=new Set(['sign','dynamite','landing','zone','plate','lever','geyser','scircle','keg']);
 const objCatOf=k=>k.startsWith('stamp:')?'decor':LIGHTK.has(k)?'light':INTERK.has(k)||(OBJ.find(o=>o.k===k)||{}).g==='Doors & stairs'?'interact':'decor';
 let objCat='decor',objAuto=null;   // objAuto: what was picked before a tab switch auto-picked that tab's first object, so a Ctrl-click mix starts from it
 // Decor is split again into subcategories, picked from a second column to the right of the Decor/Lights/Interact column.
 const DECORSUBS=[['town','Town','Buildings & town'],['outdoors','Outdoors','Rocks, cacti & trees'],['cave','Cave','Cave & mine'],
-  ['interior','Interior','Furniture, supplies & clutter'],['treasure','Treasure','Treasure & loot'],['grim','Grim','Blood, bones & graves'],['stamps','Stamps','Your stamps']];
+  ['interior','Interior','Furniture, supplies & clutter'],['treasure','Treasure','Treasure & loot'],['grim','Grim','Blood, bones & graves'],['hell','Hell','Brimstone & demons'],['stamps','Stamps','Your stamps']];
 const DECORSUB={shack:'town',saloon:'town',hotel:'town',well:'town',wagon:'town',trough:'town',
   boulder:'outdoors',rock:'outdoors',cactus:'outdoors',tree:'outdoors',
   cart:'cave',timber:'cave',rubble:'cave',stalagmites:'cave',mushrooms:'cave',
   barrels:'interior',crates:'interior',sacks:'interior',haybale:'interior',bedroll:'interior',table:'interior',banner:'interior',papers:'interior',scroll:'interior',books:'interior',potions:'interior',
   chest:'treasure',gold:'treasure',key:'treasure',
-  blood:'grim',gore:'grim',bones:'grim',skulls:'grim',cobweb:'grim',coffin:'grim',grave:'grim'};
+  blood:'grim',gore:'grim',bones:'grim',skulls:'grim',cobweb:'grim',coffin:'grim',grave:'grim',
+  spire:'hell',forge:'hell',hcage:'hell',bonepile:'hell',spike:'hell',hchains:'hell',gibbet:'hell',obsidian:'hell',vent:'hell',dstatue:'hell',throne:'hell',anvil:'hell',sigil:'hell'};
 const decorSubOf=k=>k.startsWith('stamp:')?'stamps':DECORSUB[k]||'interior';
 let objSub='town';
 // a decor swatch shows only under its subcategory; every swatch stays in the tray so a mix can still span them
@@ -1369,11 +1531,11 @@ function buildObjs(){$('objs').replaceChildren();buildGridPick();const box=$('ob
   stamps.forEach((sp,i)=>{const b=itemBtn('o-stamp:'+i,stampCanvas(sp),sp.name,'Your stamp · '+sp.items.length+' objects',i<9?String(i+1):'',()=>{objKind='stamp:'+i;objMix=false;stampRot=0;syncUI()});
     const x=document.createElement('span');x.className='del';x.textContent='×';x.setAttribute('aria-label','Delete this stamp');x.onclick=e=>{e.stopPropagation();stamps.splice(i,1);saveStamps();if(objKind==='stamp:'+i)objKind='crates';buildObjs();syncUI()};b.append(x);b.dataset.cat='decor';b.dataset.dsub='stamps';box.append(b)});
   showObjCat()}
-function tokSwatch(s){const c=document.createElement('canvas');c.width=c.height=32;const im=sheets[s],g=c.getContext('2d');
-  const go=()=>{g.clearRect(0,0,32,32);g.drawImage(im,0,0,32,32,0,0,32,32)};if(im.complete&&im.naturalWidth)go();else im.addEventListener('load',go,{once:true});return c}
+function tokSwatch(s){const c=document.createElement('canvas');c.width=c.height=32;const im=sheets[s],g=c.getContext('2d'),n=tsz(s);
+  const go=()=>{g.clearRect(0,0,32,32);g.drawImage(im,0,0,n,n,0,0,32,32)};if(im.complete&&im.naturalWidth)go();else im.addEventListener('load',go,{once:true});return c}
 // Tokens tray: Party / Town / Enemies, one swatch per character. Clicking a character with colour variants opens its colours
 // in a column above the swatch (↑ ↓ step through them). Ctrl/Cmd-click adds tokens to a random mix, placed scattered.
-const TOKGROUPS=[['Party','Party','Party token'],['Townsfolk','Town','Townsfolk'],['Enemies','Enemies','Enemy'],['D&D','D&D','D&D character']];
+const TOKGROUPS=[['Party','Party','Party token'],['Townsfolk','Town','Townsfolk'],['Enemies','Enemies','Enemy'],['Hell','Hell','Demon'],['D&D','D&D','D&D character']];
 // D&D species pick a class instead of a colour
 const tokVarWord=g=>g==='D&D'?'classes':'colours';
 const tokKindName=g=>(TOKGROUPS.find(q=>q[0]===g)||[0,0,'Token'])[2];
@@ -1384,7 +1546,7 @@ function tokPick(s,e){const multi=e&&(e.ctrlKey||e.metaKey),wasMix=tokMix.size>0
     if(tokMix.size===1){objKind='tok:'+[...tokMix][0];tokMix.clear()}else objKind='tok:'+(tokMix.has(s)||!tokMix.size?s:[...tokMix][0])}
   else{if(tokMix.size)tokScatter=false;tokMix.clear();objKind='tok:'+s}if(tokMix.size&&!wasMix)tokScatter=true;objMix=false}
 function buildToks(){const box=$('toks');box.replaceChildren();const cur=tokKind();if(cur>=0&&TOKINFO[cur])tokGroup=TOKINFO[cur].group;
-  const seg=document.createElement('div');seg.className='seg col';seg.setAttribute('role','group');seg.setAttribute('aria-label','Token group');
+  const seg=document.createElement('div');seg.className='seg col sub';seg.setAttribute('role','group');seg.setAttribute('aria-label','Token group');   // five groups: two columns, so the tray stays low
   TOKGROUPS.forEach(([g,short])=>{const b=document.createElement('button');b.id='tg-'+g;b.textContent=short;b.setAttribute('aria-pressed',String(g===tokGroup));b.dataset.tip=g;
     b.onclick=()=>{if(tokGroup===g)return;tokGroup=g;tokVarOpen=null;const s=TOKINFO.findIndex(t=>t.group===g);if(s>=0){objKind='tok:'+s;objMix=false}buildToks();syncUI()};seg.append(b)});
   box.append(seg,tsep());
@@ -1438,7 +1600,7 @@ function setOpLevel(op,h,pts0,h0,s0){h=Math.max(HMIN,Math.min(HMAX,h));const s=h
 function stepLevel(d){const op=hSel();if(!op||mp.role==='player')return false;const h=Math.max(HMIN,Math.min(HMAX,op.h+d));if(h===op.h)return true;
   push();setOpLevel(op,h,op.pts.map(q=>[...q]),op.h,op.s);save();syncUI();return true}
 // the hill or cliff on top at p (later ops win, as in rasterize)
-function hitHeight(p){for(let i=st.ops.length-1;i>=0;i--){const op=st.ops[i];if(op.layer!=='height')continue;if(op.kind==='poly'?inPoly(p[0],p[1],op.pts):segDist(p[0],p[1],op.pts)<op.r)return i}return-1}
+function hitHeight(p){for(let i=st.ops.length-1;i>=0;i--){const op=st.ops[i];if(op.layer!=='height')continue;if(opHas(op,p[0],p[1]))return i}return-1}
 // most common level under a set of points, as a step on the ladder
 function levelUnder(pts){const cnt={};if(lastR)pts.forEach(q=>{const x=Math.max(0,Math.min(W-1,q[0]|0)),y=Math.max(0,Math.min(H-1,q[1]|0)),v=sladIdx(lastR.Hm[y*W+x]);cnt[v]=(cnt[v]||0)+1});
   let base=SLAD0,best=-1;for(const k in cnt)if(cnt[k]>best){best=cnt[k];base=+k}return base}
@@ -1511,8 +1673,16 @@ function mistUpdate(f,now){const w=st.cols*FT,h=st.rows*FT,k=st.cols+'x'+st.rows
   mistCan.getContext('2d').putImageData(mistIm,0,0)}
 function drawFogSolid(g,f){if(!f||!f.includes('1'))return;mistUpdate(f,performance.now());
   g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(mistCan,0,0,st.cols*GRID,st.rows*GRID);g.restore()}
-// DM: hidden squares stay visible under a hatched veil
-function drawFogVeil(g,f){if(!f||!f.includes('1'))return;g.save();fogPath(g,f);g.fillStyle='rgba(20,14,30,.45)';g.fill();g.clip();
+// DM: hidden squares stay visible under a hatched veil. Drawn once into a cache canvas (map size × the screen scale, so
+// lines stay sharp) and reused every frame until the fog, the map size or the zoom changes: redrawing the clipped hatching
+// every frame cost about as much as everything else on screen put together.
+const veilCan=document.createElement('canvas');let veilKey='';
+function drawFogVeil(g,f){if(!f||!f.includes('1'))return;
+  let k=Math.max(1,Math.min(4,Math.ceil(Z*dpr)));while(k>1&&W*H*k*k>12e6)k--;
+  const key=f+'|'+W+'x'+H+'|'+k+'|'+Z;
+  if(key!==veilKey){veilKey=key;veilCan.width=W*k;veilCan.height=H*k;const v=veilCan.getContext('2d');v.setTransform(k,0,0,k,0,0);veilPaint(v,f)}
+  g.save();g.imageSmoothingEnabled=true;g.drawImage(veilCan,0,0,W,H);g.restore()}
+function veilPaint(g,f){g.save();fogPath(g,f);g.fillStyle='rgba(20,14,30,.45)';g.fill();g.clip();
   g.strokeStyle='rgba(200,180,230,.22)';g.lineWidth=Math.max(.5,1.5/Z);g.beginPath();for(let k=-H;k<W;k+=8){g.moveTo(k,0);g.lineTo(k+H,H)}g.stroke();
   g.restore();g.save();g.beginPath();const hid=(c,r)=>c>=0&&r>=0&&c<st.cols&&r<st.rows&&f[r*st.cols+c]==='1';   // outline only where fog meets revealed ground
   for(let r=0;r<st.rows;r++)for(let c=0;c<st.cols;c++){if(!hid(c,r))continue;const x=c*GRID,y=r*GRID;
@@ -1558,13 +1728,15 @@ function fogResize(oc,or,cols,rows,dx,dy){if(!st.fog)return;const old=st.fog;let
 const cv=$('map'),ctx=cv.getContext('2d');
 const sc=p=>[p[0]*Z,p[1]*Z];
 function paintRGBA(p,a){if(p.layer==='height'){if(p.h>0)return p.s?`rgba(120,60,40,${a})`:`rgba(255,236,190,${a})`;if(p.h<0)return `rgba(24,34,80,${a})`;return `rgba(200,200,200,${a})`}
-  const c=[C.sand,C.scrubg,C.mesa,C.water,C.bad,C.road,C.town,C.stone1,C.wall,C.tie][p.t];return `rgba(${c[0]},${c[1]},${c[2]},${a})`}
+  const c=[C.sand,C.scrubg,C.mesa,C.water,C.bad,C.road,C.town,C.stone1,C.wall,C.tie,C.ash,C.brim,C.lava2,C.skr,C.obs2][p.t];return `rgba(${c[0]},${c[1]},${c[2]},${a})`}
+// trace each part of a stroke op (screen coords) and stroke it at its own brush width, or at width w; style set by the caller
+function strokeOp(op,w){strokeParts(op).forEach(q=>{pathPoly(q.pts.map(sc));ctx.lineWidth=w||q.r*2*Z;ctx.stroke()})}
 function pathPoly(p){ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));if(p.length===1)ctx.lineTo(p[0][0]+.1,p[0][1])}
 // camera: Z = screen pixels per map pixel, cam = map pixel at the top-left of the view
 const cam={x:0,y:0};let dpr=1,viewW=800,viewH=560,fitted=false;
 // ---- fire: torches and campfires get a flickering flame and a soft warm glow, drawn every frame between the
 // objects and the fog (so fog still hides them; the glow never reveals anything). Flames are 8 pre-drawn pixel frames.
-const FIRE={torch:{w:7,h:10,by:3,glow:32,a:.6},campfire:{w:12,h:14,by:8,glow:48,a:.66}};   // by: where the flame's foot sits, px below the sprite's top
+const FIRE={torch:{w:7,h:10,by:3,glow:32,a:.6},campfire:{w:12,h:14,by:8,glow:48,a:.66},brazier:{w:11,h:11,by:2,glow:44,a:.68}};   // by: where the flame's foot sits, px below the sprite's top
 const flameTop=o=>o.y-SIZE[o.k][1]/2+FIRE[o.k].by-FIRE[o.k].h;
 const FLAMES={};
 function flameFrames(k){if(FLAMES[k])return FLAMES[k];const{w,h}=FIRE[k],out=[];
@@ -1577,7 +1749,7 @@ function flameFrames(k){if(FLAMES[k])return FLAMES[k];const{w,h}=FIRE[k],out=[];
     if(k==='campfire')for(let n=0;n<2;n++){const x=Math.floor(R()*w),y=Math.floor(R()*h*.35);im.data.set([255,190,90,230],(y*w+x)*4)}
     g.putImageData(im,0,0);out.push(c)}
   return FLAMES[k]=out}
-const isFire=o=>o.k==='torch'||o.k==='campfire';
+const isFire=o=>o.k==='torch'||o.k==='campfire'||o.k==='brazier';
 const litFires=fv=>st.objects.filter(o=>isFire(o)&&!o.off&&!fogAt(fv,o.x,o.y));   // fires in squares the viewer can't see give off no light
 function drawFires(g,ts,fv){const list=litFires(fv);if(!list.length)return;const still=!$('anim').checked||reduce.matches,t=still?0:ts||0;
   g.save();g.globalCompositeOperation='screen';
@@ -1602,10 +1774,10 @@ function drawWorld(g,s,ts){ // draw terrain, objects, tokens and grid in map uni
 // Screen only (not in snapshots). Map units, drawn under the token.
 // top of a token's drawn art (map y relative to the standing point), from its first frame
 const tokTops={};
-function tokTop(s){if(tokTops[s]!==undefined)return tokTops[s];const im=sheets[s];if(!im.complete||!im.naturalWidth)return-31;
-  const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');g.drawImage(im,0,0,32,32,0,0,32,32);let top=31;
-  try{const d=g.getImageData(0,0,32,32).data;for(let i=0;i<32*32;i++)if(d[i*4+3]>128){top=Math.floor(i/32);break}}catch(e){top=0}
-  return tokTops[s]=top-31}
+function tokTop(s){if(tokTops[s]!==undefined)return tokTops[s];const im=sheets[s],n=tsz(s);if(!im.complete||!im.naturalWidth)return-(n-1);
+  const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.drawImage(im,0,0,n,n,0,0,n,n);let top=n-1;
+  try{const d=g.getImageData(0,0,n,n).data;for(let i=0;i<n*n;i++)if(d[i*4+3]>128){top=Math.floor(i/n);break}}catch(e){top=0}
+  return tokTops[s]=top-(n-1)}
 function tokAura(g,t){const ss=mp.sess;if(!ss||!ss.live||!ss.assign)return;const who=ss.assign[t.s];if(!who)return;
   const x=Math.round(t.x),y=Math.round(t.y);
   if(who!==mp.me||mp.role!=='player'){g.save();g.beginPath();g.ellipse(x,y,8,3.5,0,0,7);g.strokeStyle='rgba(255,244,220,.45)';g.lineWidth=1;g.stroke();g.restore();return}
@@ -1627,8 +1799,13 @@ function zoomTo(z,sx=viewW/2,sy=viewH/2){const wx=cam.x+sx/Z,wy=cam.y+sy/Z;Z=z;c
 function zoomStep(d,sx,sy){let i=ZLEV.indexOf(Z);if(i<0)i=ZLEV.findIndex(l=>l>=Z);zoomTo(ZLEV[Math.max(0,Math.min(ZLEV.length-1,i+d))],sx,sy)}
 function syncZoom(){$('zlabel').textContent=Math.round(Z*100)+'%'}
 function draw(ts){
+  // dragging a terrain shape or corner: repainting the terrain takes 50-200+ ms, so while the pointer keeps moving only a
+  // tinted preview follows it, and the terrain is repainted once the pointer rests for SETTLE ms or lets go
+  // ("rests": no move for SETTLE ms and for at least two frames, so a slow machine that only manages a few frames a second
+  // doesn't take its own frame gaps for a pause)
   const busy=drag&&(drag.kind==='vertex'||drag.kind==='op');
-  if(dirty)renderTerrain();else if(dRect&&lastR&&!(busy&&performance.now()-lastRenderT<40))renderRegion();if(objDirty)renderObjects();
+  if(busy){if(drag.mv!==drag.seen){drag.seen=drag.mv;drag.still=0}else drag.still=(drag.still||0)+1}
+  if(dirty)renderTerrain();else if(dRect&&lastR&&!(busy&&(drag.still<2||performance.now()-(drag.mv||0)<SETTLE)))renderRegion();if(objDirty)renderObjects();
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#120f14';ctx.fillRect(0,0,cv.width,cv.height);
   const[skx,sky]=blastShake();ctx.setTransform(dpr*Z,0,0,dpr*Z,(skx-cam.x*Z)*dpr,(sky-cam.y*Z)*dpr);drawWorld(ctx,Z,ts);if(mp.role!=='player'&&!fogPreview)drawFogVeil(ctx,st.fog);
   ctx.setTransform(dpr,0,0,dpr,-cam.x*Z*dpr,-cam.y*Z*dpr);   // overlays: map coords × Z, in CSS pixels
@@ -1643,20 +1820,23 @@ function draw(ts){
       const tx=d==='l'?x:d==='r'?x+32-tw-12:x+16-(tw+12)/2,ty=d==='t'?y-26:y+38;ctx.fillStyle='rgba(29,27,34,.95)';ctx.beginPath();ctx.roundRect(tx,ty,tw+12,22,5);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(t,tx+6,ty+15)}
     edgeTabs.push({d,x,y})});
   portalDraw();zoneDraw();wallDraw();spanMarks();
+  if(busy&&dRect){const op=st.ops[drag.i];if(op&&op.pts.length){
+    if(op.kind==='poly'){pathPoly(op.pts.map(sc));ctx.closePath();ctx.fillStyle=paintRGBA(op,.5);ctx.fill()}
+    else{ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=paintRGBA(op,.5);strokeOp(op)}}}
   // selection
   if((tool==='select'||hSel())&&sel){
     if(sel.type==='op'){const op=st.ops[sel.i];if(op){const p=op.pts.map(sc);
       if(op.kind==='poly'){pathPoly(p);ctx.closePath();ctx.fillStyle='rgba(255,255,255,.08)';ctx.fill();ctx.setLineDash([8,6]);ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);if(tool==='select')p.forEach(q=>handle(q))}
-      else{pathPoly(p);ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=op.r*2*Z;ctx.strokeStyle='rgba(255,255,255,.18)';ctx.stroke();ctx.setLineDash([8,6]);ctx.lineWidth=2;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.stroke();ctx.setLineDash([])}}}
-    else if(sel.type==='token'){const t=st.tokens[sel.i];if(t){ctx.setLineDash([6,4]);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect((t.x-12)*Z,(t.y-30)*Z,24*Z,32*Z);ctx.setLineDash([])}}
+      else{ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,.18)';strokeOp(op);ctx.setLineDash([8,6]);ctx.strokeStyle='rgba(255,255,255,.9)';strokeOp(op,2);ctx.setLineDash([])}}}
+    else if(sel.type==='token'){const t=st.tokens[sel.i];if(t){const k=tsz(t.s)/32;ctx.setLineDash([6,4]);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect((t.x-12*k)*Z,(t.y-30*k)*Z,24*k*Z,(30*k+2)*Z);ctx.setLineDash([])}}
     else{ctx.setLineDash([6,4]);ctx.strokeStyle='#fff';ctx.lineWidth=2;selList().forEach(i=>{const o=st.objects[i];if(!o)return;if(isSpan(o)){spanOutline(o);ctx.stroke();return}const[w,h]=osz(o);ctx.strokeRect((o.x-w/2-2)*Z,(o.y-h/2-2)*Z,(w+4)*Z,(h+4)*Z)});ctx.setLineDash([])}}
   if(boxSel){const[a,b]=[boxSel.a,boxSel.b];ctx.setLineDash([6,4]);ctx.strokeStyle='#f2c49f';ctx.lineWidth=2;ctx.fillStyle='rgba(242,196,159,.08)';ctx.fillRect(Math.min(a[0],b[0])*Z,Math.min(a[1],b[1])*Z,Math.abs(a[0]-b[0])*Z,Math.abs(a[1]-b[1])*Z);ctx.strokeRect(Math.min(a[0],b[0])*Z,Math.min(a[1],b[1])*Z,Math.abs(a[0]-b[0])*Z,Math.abs(a[1]-b[1])*Z);ctx.setLineDash([])}
   if(tool==='select'&&hover&&!drag&&mp.role!=='player'){const hh=hit(hover);if(hh&&(hh.type==='gen'||hh.type==='obj')){const o=hh.type==='gen'?hh.g.o:st.objects[hh.i],[w,h]=osz(o);ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;if(isSpan(o)){spanOutline(o);ctx.stroke()}else ctx.strokeRect((o.x-w/2-1.5)*Z,(o.y-h/2-1.5)*Z,(w+3)*Z,(h+3)*Z)}}
-  if(tool==='select'&&hover&&!drag&&mp.role!=='player'){const h=hit(hover);if(h&&h.type==='op'&&!(sel&&sel.type==='op'&&sel.i===h.i)){const op=st.ops[h.i];const p=op.pts.map(sc);
-    pathPoly(p);if(op.kind==='poly'){ctx.closePath();ctx.lineWidth=2}else{ctx.lineCap='round';ctx.lineWidth=op.r*2*Z}ctx.strokeStyle='rgba(255,255,255,.35)';ctx.stroke()}}
+  if(tool==='select'&&hover&&!drag&&mp.role!=='player'){const h=hit(hover);if(h&&h.type==='op'&&!(sel&&sel.type==='op'&&sel.i===h.i)){const op=st.ops[h.i];ctx.strokeStyle='rgba(255,255,255,.35)';
+    if(op.kind==='poly'){pathPoly(op.pts.map(sc));ctx.closePath();ctx.lineWidth=2;ctx.stroke()}else{ctx.lineCap='round';strokeOp(op)}}}
   {const on=tool==='draw'&&paint.layer==='height'&&!draft.length&&mp.role!=='player'&&(lift||hover);let hi=-1;
-   if(on){hi=lift?lift.i:hitHeight(hover);if(hi>=0&&!(sel&&sel.type==='op'&&sel.i===hi)){const op=st.ops[hi],p=op.pts.map(sc);
-     pathPoly(p);if(op.kind==='poly'){ctx.closePath();ctx.lineWidth=2}else{ctx.lineCap='round';ctx.lineWidth=op.r*2*Z}ctx.strokeStyle='rgba(255,255,255,.4)';ctx.stroke()}}
+   if(on){hi=lift?lift.i:hitHeight(hover);if(hi>=0&&!(sel&&sel.type==='op'&&sel.i===hi)){const op=st.ops[hi];ctx.strokeStyle='rgba(255,255,255,.4)';
+     if(op.kind==='poly'){pathPoly(op.pts.map(sc));ctx.closePath();ctx.lineWidth=2;ctx.stroke()}else{ctx.lineCap='round';strokeOp(op)}}}
    cv.classList.toggle('lift',hi>=0)}
   // token drag: show where it will land
   if(drag&&drag.kind==='token'){const t=st.tokens[drag.i];const ws=walkRule()?walkSnap(t):null,sx=ws?ws[0]:altDown?t.x:Math.round(t.x/8)*8,sy=ws?ws[1]:altDown?t.y:Math.round(t.y/8)*8;
@@ -1677,7 +1857,7 @@ function draw(ts){
     if(hover){ctx.beginPath();ctx.arc(hover[0]*Z,hover[1]*Z,bsize*Z,0,7);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.stroke()}}
   // object ghost
   if(tool==='object'&&hover&&tokKind()>=0){placementTokens(hover[0],hover[1]).forEach(t=>{
-    ctx.save();ctx.globalAlpha=.6;ctx.imageSmoothingEnabled=false;const im=sheets[t.s];if(im.complete)ctx.drawImage(im,0,0,32,32,(t.x-16)*Z,(t.y-31)*Z,32*Z,32*Z);ctx.restore();
+    ctx.save();ctx.globalAlpha=.6;ctx.imageSmoothingEnabled=false;const im=sheets[t.s],n=tsz(t.s);if(im.complete)ctx.drawImage(im,0,0,n,n,(t.x-n/2)*Z,(t.y-n+1)*Z,n*Z,n*Z);ctx.restore();
     const sx=t.x*Z,sy=t.y*Z;ctx.beginPath();ctx.moveTo(sx,sy-6);ctx.lineTo(sx+6,sy);ctx.lineTo(sx,sy+6);ctx.lineTo(sx-6,sy);ctx.closePath();ctx.fillStyle='#f2c49f';ctx.fill();ctx.strokeStyle='#1d1b22';ctx.lineWidth=2;ctx.stroke()})}
   if(tool==='object'&&hover){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.setLineDash([6,4]);ctx.lineWidth=2;placementItems(hover[0],hover[1]).forEach(it=>{if(isSpan(it)){spanOutline(it);ctx.stroke();return}const[w,h]=SIZE[it.k];ctx.strokeRect((it.x-w/2)*Z,(it.y-h/2)*Z,w*Z,h*Z)});ctx.setLineDash([])}
   // sculpt preview
@@ -1718,7 +1898,7 @@ function draw(ts){
   pings.forEach(p=>{const t=(now-p.t0)/1600,rgb=p.rgb||'242,196,159';for(let k=0;k<2;k++){const tt=(t+k*.25)%1;ctx.beginPath();ctx.arc(p.x*Z,p.y*Z,8+tt*46,0,7);ctx.strokeStyle=`rgba(${rgb},${(1-tt)*(1-t*.6)})`;ctx.lineWidth=4;ctx.stroke()}
     ctx.beginPath();ctx.arc(p.x*Z,p.y*Z,6,0,7);ctx.fillStyle=p.rgb?`rgba(${rgb},${1-t})`:`rgba(196,86,62,${1-t})`;ctx.fill()});
 }
-const TAIL=650;
+const TAIL=650,SETTLE=150;
 function drawMeasure(ma,mb,col,who){const a=sc(ma),b=sc(mb);ctx.lineCap='round';
   ctx.strokeStyle='rgba(30,24,30,.75)';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();
   ctx.strokeStyle=col;ctx.lineWidth=3;ctx.setLineDash([12,6]);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();ctx.setLineDash([]);
@@ -1749,12 +1929,12 @@ const clamp=p=>[Math.max(0,Math.min(W,p[0])),Math.max(0,Math.min(H,p[1]))];
 const pxTol=()=>8/Z;
 function hit(p){
   if(sel&&sel.type==='op'){const op=st.ops[sel.i];if(op&&op.kind==='poly'){for(let v=0;v<op.pts.length;v++)if(dist(p,op.pts[v])<Math.max(3,pxTol()))return{type:'vertex',i:sel.i,v}}}
-  for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(p[0]>t.x-11&&p[0]<t.x+11&&p[1]>t.y-28&&p[1]<t.y+1)return{type:'token',i}}
+  for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(tokUnder(t,p))return{type:'token',i}}
   for(let i=st.objects.length-1;i>=0;i--){const o=st.objects[i];if(o.k==='zone'||o.k==='iwall'||isSpan(o))continue;const[w,h]=SIZE[o.k];if(Math.abs(p[0]-o.x)<=w/2+1&&Math.abs(p[1]-o.y)<=h/2+1)return{type:'obj',i}}
   {const s=spanHit(p);if(s>=0)return{type:'obj',i:s}}
   {const z=zoneHit(p);if(z>=0)return{type:'obj',i:z}}
   const skip=new Set(st.skip||[]);for(let i=lastGen.length-1;i>=0;i--){const g=lastGen[i];if(skip.has(g.key))continue;const[w,h]=SIZE[g.o.k];if(Math.abs(p[0]-g.o.x)<=w/2+1&&Math.abs(p[1]-g.o.y)<=h/2+1)return{type:'gen',g}}
-  for(let i=st.ops.length-1;i>=0;i--){const op=st.ops[i];if(op.kind==='poly'?inPoly(p[0],p[1],op.pts):segDist(p[0],p[1],op.pts)<op.r)return{type:'op',i}}
+  for(let i=st.ops.length-1;i>=0;i--){const op=st.ops[i];if(opHas(op,p[0],p[1]))return{type:'op',i}}
   return null}
 let lastTap=0;
 let panning=null,spaceDown=false,altDown=false,wacc=0,edgeTabs=[],hoverScr=null;
@@ -1770,7 +1950,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientR
 const touches=new Map();let pinch=null;
 function pinchState(){const[a,b]=[...touches.values()];return{mx:(a.x+b.x)/2,my:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)||1}}
 cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;const r=cv.getBoundingClientRect();touches.set(e.pointerId,{x:e.clientX-r.left,y:e.clientY-r.top});
-  if(touches.size===2){if(stroke)stroke=null;if(sculpt)sculpt=null;if(lift){if(lift.moved){const op=st.ops[lift.i];if(op)setOpLevel(op,lift.h0,lift.pts0,lift.h0,lift.s0);hist.pop();updUndo()}lift=null}if(drag){drag=null}if(tool==='draw'&&draft.length&&performance.now()-lastTap<600){draft.pop();syncHint()}
+  if(touches.size===2){if(stroke)stroke=null;if(sculpt)sculpt=null;if(lift){if(lift.moved){const op=st.ops[lift.i];if(op)setOpLevel(op,lift.h0,lift.pts0,lift.h0,lift.s0);hist.pop();updUndo()}lift=null}if(drag){if(drag.kind==='objs')objDirty=true;drag=null}if(tool==='draw'&&draft.length&&performance.now()-lastTap<600){draft.pop();syncHint()}
     panning=null;const ps=pinchState();pinch={...ps,z:Z,cx:cam.x,cy:cam.y};e.stopImmediatePropagation()}},true);
 cv.addEventListener('pointermove',e=>{if(!touches.has(e.pointerId))return;const r=cv.getBoundingClientRect();touches.set(e.pointerId,{x:e.clientX-r.left,y:e.clientY-r.top});
   if(pinch&&touches.size===2){const ps=pinchState();const nz=Math.max(.5,Math.min(8,pinch.z*ps.d/pinch.d));const wx=pinch.cx+pinch.mx/pinch.z,wy=pinch.cy+pinch.my/pinch.z;
@@ -1851,6 +2031,7 @@ cv.addEventListener('pointermove',e=>{if(boxSel){boxSel.b=toMap(e);return}
     else{const d=Math.round((sculpt.y0-e.clientY)/34);const nd=Math.max(-sculpt.base,Math.min(SLAD.length-1-sculpt.base,d));if(nd!==sculpt.delta){sculpt.delta=nd;syncHint()}}
     return}
   if(!drag)return;
+  if(drag.kind==='vertex'||drag.kind==='op')drag.mv=performance.now();
   if(drag.kind==='vertex'){markOp(st.ops[drag.i]);st.ops[drag.i].pts[drag.v]=clamp(p);markOp(st.ops[drag.i])}
   else if(drag.kind==='token'){const t=st.tokens[drag.i],o=[t.x,t.y],nx=Math.max(8,Math.min(W-8,p[0]+drag.off[0])),ny=Math.max(30,Math.min(H-1,p[1]+drag.off[1]));
     if(walkRule()){const r=walkDrag(o,[nx,ny]);t.x=r.p[0];t.y=r.p[1];if(r.why&&!drag.bumped)walkSay(r.why,r.o);drag.bumped=!!r.why}else{t.x=nx;t.y=ny}if(drag.path)drag.path.push([t.x,t.y]);
@@ -1858,13 +2039,35 @@ cv.addEventListener('pointermove',e=>{if(boxSel){boxSel.b=toMap(e);return}
   else if(drag.kind==='objs'){const dx=p[0]-drag.start[0],dy=p[1]-drag.start[1];if(Math.abs(dx)+Math.abs(dy)>.5)drag.moved=true;drag.list.forEach((i,k)=>{st.objects[i].x=Math.round(drag.orig[k][0]+dx);st.objects[i].y=Math.round(drag.orig[k][1]+dy)});objDirty=true}
   else if(drag.kind==='op'){const dx=p[0]-drag.start[0],dy=p[1]-drag.start[1];if(Math.abs(dx)+Math.abs(dy)>.5)drag.moved=true;
     markOp(st.ops[drag.i]);st.ops[drag.i].pts=drag.orig.map(q=>[q[0]+dx,q[1]+dy]);markOp(st.ops[drag.i])}});
+// A finished brush stroke joins the earlier strokes of the same terrain it overlaps: one shape with one edge, the slivers
+// between them filled (fillHoles runs over the whole shape), selected and dragged as one. Area terrains only: roads, rails,
+// towns and citadels keep separate strokes. The merged shape takes the place of the lowest of them, so a stroke only joins
+// if no other ground shape painted after it overlaps the strokes that move down (the result looks the same, just tidier).
+const mergeable=t=>![5,6,9,13,14].includes(t);
+function mergeStroke(){const n=st.ops.length-1,N=st.ops[n];if(!N||N.kind!=='stroke'||N.layer!=='ground'||!mergeable(N.t)||!N.pts.length)return;
+  const mask=(o,i)=>{const P=opPrep(o,i,st.seed,st.rag);const M=P&&opMask(o,P);return M&&M.m?M:null};
+  const touch=(A,B)=>{const xa=Math.max(A.x0,B.x0),xb=Math.min(A.x0+A.bw,B.x0+B.bw),ya=Math.max(A.y0,B.y0),yb=Math.min(A.y0+A.bh,B.y0+B.bh);
+    for(let y=ya;y<yb;y++)for(let x=xa;x<xb;x++)if(A.m[(y-A.y0)*A.bw+x-A.x0]&&B.m[(y-B.y0)*B.bw+x-B.x0])return true;return false};
+  const MN=mask(N,n);if(!MN)return;
+  const members=[n],boxes=[opBox(N)];
+  for(let k=n-1;k>=0;k--){const o=st.ops[k];if(o.layer!=='ground')continue;
+    if(o.kind==='stroke'&&o.t===N.t&&o.pts.length){const M=mask(o,k);if(M&&touch(M,MN)){members.push(k);boxes.push(opBox(o))}continue}
+    if(o.t!==N.t&&o.pts&&o.pts.length&&boxes.some(b=>overlap(opBox(o),b)))break}
+  if(members.length<2)return;
+  members.sort((a,b)=>a-b);const j=members[0],parts=[];members.forEach(m=>parts.push(...strokeParts(st.ops[m])));
+  const pts=[],br=[];parts.forEach((q,k)=>{if(k)br.push(pts.length);pts.push(...q.pts.map(v=>[...v]))});
+  const rs=parts.map(q=>q.r),r=Math.max(...rs),M={...st.ops[j],pts,br,r};if(rs.some(v=>v!==r))M.rs=rs;else delete M.rs;
+  members.slice(1).reverse().forEach(m=>st.ops.splice(m,1));st.ops[j]=M;
+  // later shapes moved down an index (their edge noise is seeded by it): repaint them too
+  if(members[members.length-2]!==undefined&&members.length>2)st.ops.slice(members[1]).forEach(markOp);
+  markOp(M);if(sel&&sel.type==='op')sel=null}
 function up(){
   if(boxSel){const[a,b]=[boxSel.a,boxSel.b],x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);
     const inside=st.objects.map((o,i)=>o.x>=x0&&o.x<=x1&&o.y>=y0&&o.y<=y1?i:-1).filter(i=>i>=0);setObjSel([...new Set([...boxSel.add,...inside])]);boxSel=null;syncUI();return}
   if(panning){const r=panning.rot&&!panning.moved,q=!panning.moved&&panning.qm,cx=panning.x,cy=panning.y;panning=null;cv.style.cursor='';if(r)rotatePlacement();else if(q)openQuick(cx,cy,q);return}
   if(fogPaint){fogDone();return}
   if(tool==='brush'&&stroke){push();if(paint.t===9&&paint.layer==='ground'){const sp=[];stroke.pts.forEach((q,k)=>{if(!sp.length||k===stroke.pts.length-1||dist(sp[sp.length-1],q)>=10)sp.push(q)});stroke.pts=sp}
-    st.ops.push({kind:'stroke',...paint,r:paint.t===9&&paint.layer==='ground'?5:stroke.r,pts:stroke.pts.map(q=>[Math.round(q[0]*2)/2,Math.round(q[1]*2)/2]),sid:Math.floor(Math.random()*1000)});markOp(st.ops[st.ops.length-1]);stroke=null;save();return}
+    st.ops.push({kind:'stroke',...paint,r:paint.t===9&&paint.layer==='ground'?5:stroke.r,pts:stroke.pts.map(q=>[Math.round(q[0]*2)/2,Math.round(q[1]*2)/2]),sid:Math.floor(Math.random()*1000)});markOp(st.ops[st.ops.length-1]);mergeStroke();stroke=null;save();return}
   if(tool==='sculpt'&&sculpt){const sp=sculpt;sculpt=null;if(sp.phase==='raise'&&sp.delta!==0){push();const lv=SLAD[sp.base+sp.delta],hs=hStyleAt(lv.h,hillStyle);
       const up=sculptLift(lv.h,SLAD[sp.base].h,hs),pts=[];sp.pts.forEach(q=>{if(!pts.length||dist(pts[pts.length-1],q)>=Math.max(1.5,bsize/3))pts.push([Math.round(q[0]*2)/2,Math.round((q[1]-up)*2)/2])});
       st.ops.push({kind:'stroke',layer:'height',h:lv.h,s:hs,r:bsize,pts,sid:Math.floor(Math.random()*1000)});markOp(st.ops[st.ops.length-1]);sel={type:'op',i:st.ops.length-1};save()}syncUI();return}
@@ -1879,12 +2082,13 @@ function up(){
   if(drag.kind==='token'){const t=st.tokens[drag.i];mpMoved(t);if(drag.path)zoneStep(t,[...drag.path,[t.x,t.y]]);portalStep(t,false,drag.from)}
   if(drag.kind==='objs'&&drag.moved)zoneSnapAll(drag.list)
   if((drag.kind==='op'||drag.kind==='objs')&&!drag.moved&&!drag.adopted){hist.pop();updUndo()}
+  if(drag.kind==='objs')objDirty=true;
   drag=null;save()}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('pointerleave',()=>{hover=null;hoverScr=null});
 cv.addEventListener('dblclick',e=>{if(tool==='draw'&&draft.length>=draftMin()){e.preventDefault();finish()}});
 // roads and mine rails drawn as a shape follow the clicked segments as an open path; they only loop when you click the first point again
-const isPathPaint=p=>p.layer==='ground'&&(p.t===5||p.t===9);
+const isPathPaint=p=>p.layer==='ground'&&(p.t===5||p.t===9||p.t===13);
 const draftMin=()=>isPathPaint(paint)?2:3;
 function finish(close){const m=draftMin();if(draft.length>m&&dist(draft[draft.length-1],draft[draft.length-2])<2)draft.pop();
   if(draft.length<m)return;push();let op;
@@ -2245,7 +2449,7 @@ document.addEventListener('focusout',tipHide);
 
 // ================= selection bar =================
 // Duplicate / Save as stamp / Delete float just above whatever is selected (below it when there's no room).
-function selBox(){if(!sel)return null;if(sel.type==='token'){const t=st.tokens[sel.i];return t&&[t.x-12,t.y-30,t.x+12,t.y+2]}
+function selBox(){if(!sel)return null;if(sel.type==='token'){const t=st.tokens[sel.i],k=t&&tsz(t.s)/32;return t&&[t.x-12*k,t.y-30*k,t.x+12*k,t.y+2]}
   if(sel.type==='op'){const op=st.ops[sel.i];if(!op)return null;const r=op.kind==='stroke'?op.r:0,xs=op.pts.map(q=>q[0]),ys=op.pts.map(q=>q[1]);return[Math.min(...xs)-r,Math.min(...ys)-r,Math.max(...xs)+r,Math.max(...ys)+r]}
   const l=selList().map(i=>st.objects[i]).filter(Boolean);if(!l.length)return null;
   return[Math.min(...l.map(o=>o.x-osz(o)[0]/2)),Math.min(...l.map(o=>o.y-osz(o)[1]/2)),Math.max(...l.map(o=>o.x+osz(o)[0]/2)),Math.max(...l.map(o=>o.y+osz(o)[1]/2))]}
@@ -2257,6 +2461,7 @@ function buildSelbar(){const bar=$('selbar');bar.replaceChildren();const add=(ic
   dynSelbar(bar,add);
   killSelbar(bar,add);
   hidSelbar(bar,add);
+  tieSelbar(bar,add);
   if(sel.type==='obj'&&isPortal(sel.i)){const i=sel.i;add('go','Send the party through','','Everyone in the party goes to where it leads',()=>portalGo(i));add('portal','Edit door','Enter','Where it leads and where tokens arrive',()=>portalEdit(i));add('link','Link','','Click where it leads, here or on another map',()=>portalLinkStart(i))}
   zoneSelbar(bar,add);
   wallSelbar(bar,add);
@@ -2288,7 +2493,7 @@ function openQuick(cx,cy,p){const m=$('qmenu'),pl=mp.role==='player';m.replaceCh
       add('copy','Duplicate '+nm,()=>{pickIt();dupSel()});
       // objects with looks (a chest open or shut, a banner's colour...): one item per other look; new ones then take that look
       if(h.type==='obj'){const o=st.objects[h.i],L=LOOKS[o.k];if(L){const cur=lookOf(o);L.forEach((lk,j)=>{if(j!==cur)add('look',nm+': '+lk,()=>{push();o.v=(o.v||0)-cur+j;objLook[o.k]=j;objDirty=true;save()})})}}
-      if(h.type==='token')hidQuick(add,h.i,nm);
+      if(h.type==='token'){hidQuick(add,h.i,nm);tieQuick(add,h.i,nm)}
       add('trash','Delete '+nm,()=>{pickIt();delSel()},'danger')}
     const ts=tokKind()>=0?tokKind():+lastTokKind.slice(4);
     if(TOKINFO[ts]){const cvs=tokSwatch(ts);add(cvs,'Place '+tokLabel(ts),()=>{push();const sn=v=>altDown?Math.round(v):Math.round(v/8)*8;st.tokens.push({s:ts,x:Math.max(8,Math.min(W-8,sn(p[0]))),y:Math.max(30,Math.min(H-1,sn(p[1]))),o:Math.floor(Math.random()*8),...(placeHidden?{hd:1}:{})});save()})}
@@ -2325,6 +2530,9 @@ function libClean(s){s=migrate(s&&typeof s==='object'?s:null);if(!s||!Array.isAr
   s.base=BASES.includes(s.base)?s.base:0;s.seed=Math.round(num(s.seed,7));s.rag=Math.max(0,Math.min(9,Math.round(num(s.rag,5))));
   s.ops=s.ops.filter(o=>o&&(o.kind==='poly'||o.kind==='stroke')&&(o.layer==='ground'||o.layer==='height')&&Array.isArray(o.pts)&&o.pts.length&&o.pts.every(pt)
     &&(o.layer==='ground'?Number.isInteger(o.t)&&o.t>=0&&o.t<TERR.length:Number.isFinite(o.h)));
+  s.ops.forEach(o=>{   // merged brush strokes: part starts must be increasing indices inside pts, one radius per part
+    if(o.br!==undefined&&!(o.kind==='stroke'&&Array.isArray(o.br)&&o.br.length&&o.br.every((v,k)=>Number.isInteger(v)&&v>0&&v<o.pts.length&&(!k||v>o.br[k-1]))))delete o.br;
+    if(o.rs!==undefined&&!(o.br&&Array.isArray(o.rs)&&o.rs.length===o.br.length+1&&o.rs.every(v=>Number.isFinite(v)&&v>0)))delete o.rs});
   s.objects=(Array.isArray(s.objects)?s.objects:[]).filter(o=>o&&OBJ.some(q=>q.k===o.k)&&Number.isFinite(o.x)&&Number.isFinite(o.y));
   s.tokens=(Array.isArray(s.tokens)?s.tokens:[]).filter(t=>t&&Number.isInteger(t.s)&&t.s>=0&&t.s<SHEETS.length&&Number.isFinite(t.x)&&Number.isFinite(t.y));
   s.skip=(Array.isArray(s.skip)?s.skip:[]).filter(k=>typeof k==='string');
@@ -2344,7 +2552,7 @@ function libLabel(){const m=libCur();$('libname').textContent=m?m.name:'';docume
 // replace the open map with s (already cleaned); undo history belongs to the old map
 function libOpen(id,s){if(!s){libSay('That map could not be read.');return false}mp.rooms.delete(id);
   const old=libCur();if(old)libPut(old.id,JSON.stringify(st));
-  st=s;lib.cur=id;hist=[];updUndo();sel=null;draft=[];stroke=null;sculpt=null;drag=null;measure=null;pings=[];fuses=fuses.filter(f=>f.o&&f.rm&&mp.role==='dm');blasts=[];
+  st=s;lib.cur=id;hist=[];updUndo();sel=null;draft=[];stroke=null;sculpt=null;drag=null;objDirty=true;measure=null;pings=[];fuses=fuses.filter(f=>f.o&&f.rm&&mp.role==='dm');blasts=[];
   try{localStorage.setItem('dustmap-v2',JSON.stringify(st))}catch(e){}libStore();
   applySize();fit();syncUI();libLabel();mpChanged();return true}
 function libAdd(name,s,open){const id=libId(),m={id,name:libUniq(name),...libMeta(s)};lib.maps.push(m);
@@ -2690,7 +2898,7 @@ function mpRoleChanged(){const was=mp.role,now=mpRole();
     mp.role=now;
     if(now==='player'&&$('mpmodal').hidden&&!Object.values(mp.sess.assign).includes(mp.me))setTimeout(()=>{if(mp.role==='player'&&$('mpmodal').hidden&&!Object.values(mp.sess.assign).includes(mp.me)){mp.autoPick=true;$('mpbtn').click()}},300);
     if(was==='player'&&mp.autoPick){mp.autoPick=false;$('mpmodal').hidden=true}
-    if(now==='player'){mp.applied=null;mp.tokApplied=null;hist=[];updUndo();sel=null;draft=[];stroke=null;sculpt=null;boxSel=null;drag=null;
+    if(now==='player'){mp.applied=null;mp.tokApplied=null;hist=[];updUndo();sel=null;draft=[];stroke=null;sculpt=null;boxSel=null;drag=null;objDirty=true;
       if(!PLAYER_TOOLS.includes(tool))tool='select';mpTryMap();mpTryTokens()}
     if(now==='dm'){mp.pushed={map:null,tok:null,fog:null};mp.pushedR.clear();mpIds();mpChanged()}
     if(now!=='dm'){mp.rooms.clear();roomAhead.clear()}
@@ -2723,7 +2931,7 @@ async function mpPushRoom(id,s){let P=mp.pushedR.get(id);if(!P){P={};mp.pushedR.
   if(mj!==P.map){const rev=mpRev(),n=Math.max(1,Math.ceil(mj.length/CHUNK));
     for(let i=0;i<n;i++)await mp.db.doc(b+'parts/p'+i).set({rev,s:mj.slice(i*CHUNK,(i+1)*CHUNK)});
     await mp.db.doc(b+'map').set({rev,n,name:roomName(id)});P.map=mj}
-  const tj=JSON.stringify(shown.map(t=>[t.id,t.s,t.x,t.y,t.o||0,t.rv||0,t.re||'']));
+  const tj=JSON.stringify(shown.map(t=>[t.id,t.s,t.x,t.y,t.o||0,t.rv||0,t.re||'',t.tb?1:0]));
   const force=s.tokens.some(t=>mp.tokForce.has(t.id));
   if(tj!==P.tok||force){const rev=mpRev();
     // a move the token's player made isn't a change they missed: their next step (sent before this arrives) still counts
@@ -2731,7 +2939,7 @@ async function mpPushRoom(id,s){let P=mp.pushedR.get(id);if(!P){P={};mp.pushedR.
     s.tokens.forEach(t=>{const lp=mp.lastPos.get(t.id),pm=mp.plMv.get(t.id);if(mp.tokForce.delete(t.id)||(!lp||lp[0]!==t.x||lp[1]!==t.y)&&!(pm&&pm[0]===t.x&&pm[1]===t.y))mp.tokR[t.id]=rev;mp.plMv.delete(t.id)});
     // positions as sent, taken before the write: a move made while it's in flight must still count as a change next time
     const sent=s.tokens.map(t=>[t.id,[t.x,t.y]]);
-    await mp.db.doc(b+'tokens').set({rev,list:shown.map(t=>({id:t.id,s:t.s,x:t.x,y:t.y,o:t.o||0,r:mp.tokR[t.id]||0,...(t.rv?{rv:t.rv,re:t.re||'u'}:{})}))});
+    await mp.db.doc(b+'tokens').set({rev,list:shown.map(t=>({id:t.id,s:t.s,x:t.x,y:t.y,o:t.o||0,r:mp.tokR[t.id]||0,...(t.rv?{rv:t.rv,re:t.re||'u'}:{}),...(t.tb?{tb:1}:{})}))});
     P.tok=tj;sent.forEach(([k,v])=>mp.lastPos.set(k,v))}}
 
 // ---- players: take the shared map and tokens ----
@@ -2744,7 +2952,7 @@ function mpTryTokens(){if(mp.role!=='player'||!mp.tok)return;const d=mp.tok;
   if(drag&&drag.kind==='token'){mp.heldTok=true;return}   // taken when the drag ends
   if(d.rev===mp.tokApplied&&!mp.heldTok)return;mp.heldTok=false;
   const list=(Array.isArray(d.list)?d.list:[]).filter(t=>t&&typeof t.id==='string'&&Number.isInteger(t.s)&&t.s>=0&&t.s<SHEETS.length&&fin(t.x)&&fin(t.y))
-    .map(t=>({id:t.id,s:t.s,x:Math.max(0,Math.min(W,+t.x)),y:Math.max(0,Math.min(H,+t.y)),o:Number.isInteger(t.o)?t.o:0,r:fin(t.r)?+t.r:0,...(fin(t.rv)?{rv:+t.rv,re:ENT[t.re]?t.re:'u'}:{})}));
+    .map(t=>({id:t.id,s:t.s,x:Math.max(0,Math.min(W,+t.x)),y:Math.max(0,Math.min(H,+t.y)),o:Number.isInteger(t.o)?t.o:0,r:fin(t.r)?+t.r:0,...(fin(t.rv)?{rv:+t.rv,re:ENT[t.re]?t.re:'u'}:{}),...(t.tb===1?{tb:1}:{})}));
   // my own move stays on screen until the DM's page has taken it (or a newer DM move replaces it)
   const pe=mp.pend;if(pe){const t=list.find(t=>t.id===pe.id);if(t&&t.r<=pe.base){t.x=pe.x;t.y=pe.y}else mp.pend=null}
   entArrived(list,mp.tokApplied===null);st.tokens=list.map(({r,...t})=>t);mp.tokApplied=d.rev;syncHint()}
@@ -2918,8 +3126,8 @@ function mpPicker(box,s,dmHere){const mine=Object.keys(s.assign).find(k=>s.assig
     const b=document.createElement('button');b.className='tokbtn';b.title=tokLabel(i);b.setAttribute('aria-label',tokLabel(i));
     const owner=s.assign[i];b.setAttribute('aria-pressed',String(sel===i));
     if(owner&&owner!==mp.me){b.disabled=true;b.title=tokLabel(i)+' · taken by '+mpName(owner)}
-    const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');const im=sheets[i];
-    const paint=()=>g.drawImage(im,0,0,32,32,0,0,32,32);if(im.complete)paint();else im.addEventListener('load',paint,{once:true});b.append(c);
+    const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');const im=sheets[i],n=tsz(i);
+    const paint=()=>g.drawImage(im,0,0,n,n,0,0,32,32);if(im.complete)paint();else im.addEventListener('load',paint,{once:true});b.append(c);
     b.onclick=()=>{mp.pickSel=i;mpKey='';mpRender()};b.ondblclick=()=>mpPickSend(i);grid.append(b)});
   box.append(grid);
   const a=document.createElement('div');a.className='mpacts';box.append(a);
@@ -3030,7 +3238,7 @@ function drawChars(){const fv=fogView();let hv=null;
     const w=Math.max(22,18*Z),x=t.x*Z-w/2,y=(t.y+2)*Z+1,f=Math.min(1,c.hp.cur/c.hp.max);
     ctx.fillStyle='rgba(18,15,20,.85)';ctx.beginPath();ctx.roundRect(x-1,y-1,w+2,6,3);ctx.fill();
     ctx.fillStyle=hpCol(c);ctx.fillRect(x,y,w*f,4);if(c.hp.tmp){ctx.fillStyle='#7fb2e8';ctx.fillRect(x+w*f,y,Math.min(w*(1-f),w*c.hp.tmp/c.hp.max),4)}
-    if(hover&&!drag&&Math.abs(hover[0]-t.x)<11&&hover[1]>t.y-28&&hover[1]<t.y+4)hv={t,c}}
+    if(hover&&!drag&&tokUnder(t,hover,0)&&hover[1]<t.y+4)hv={t,c}}
   if(hv){const{t,c}=hv,lb=`${c.name} · ${c.hp.cur}${c.hp.tmp?'+'+c.hp.tmp:''}/${c.hp.max} HP · AC ${c.ac}`;
     ctx.font='600 12px "Work Sans", system-ui, sans-serif';const tw=ctx.measureText(lb).width,x=t.x*Z-tw/2-6,y=(t.y+2)*Z+9;
     ctx.fillStyle='rgba(29,27,34,.94)';ctx.beginPath();ctx.roundRect(x,y,tw+12,20,5);ctx.fill();ctx.fillStyle='#efe9e4';ctx.fillText(lb,x+6,y+14)}}
@@ -3339,7 +3547,7 @@ function rlStage(r){const box=$('rollstage');cancelAnimationFrame(rlStageRaf);cl
 
 // over the token: the total, rising and fading
 function drawRolls(){const now=performance.now(),fv=fogView();rlBubbles=rlBubbles.filter(b=>now-b.t0<3200);
-  for(const b of rlBubbles){const t=st.tokens.find(t=>t.s===b.s);if(!t||!tokSeen(fv,t))continue;const q=(now-b.t0)/3200,x=t.x*Z,y=(t.y-30)*Z-10-q*16;
+  for(const b of rlBubbles){const t=st.tokens.find(t=>t.s===b.s);if(!t||!tokSeen(fv,t))continue;const q=(now-b.t0)/3200,x=t.x*Z,y=(t.y-30*tsz(t.s)/32)*Z-10-q*16;
     ctx.globalAlpha=q<.75?1:(1-q)/.25;ctx.font='700 14px "Work Sans", system-ui, sans-serif';const w=Math.max(26,ctx.measureText(b.txt).width+14);
     ctx.fillStyle=b.nat===20?'#2f5a38':b.nat===1?'#6a2a24':'rgba(29,27,34,.94)';ctx.beginPath();ctx.roundRect(x-w/2,y-20,w,22,6);ctx.fill();
     ctx.strokeStyle=b.nat===20?'#7fd07a':b.nat===1?'#e0705a':'#f2c49f';ctx.lineWidth=1.5;ctx.stroke();
@@ -3613,7 +3821,7 @@ OBJ.push({k:'dynamite',name:'Dynamite',sub:'Light it to blast a crater into the 
 SIZE.dynamite=[10,12];
 ICON.boom='M12 2l1.8 5.6L19 5l-2.2 5.2L22 12l-5.2 1.8L19 19l-5.2-2.6L12 22l-1.8-5.6L5 19l2.2-5.2L2 12l5.2-1.8L5 5l5.2 2.6z';
 const BLAST_FUSE=1500,BLAST_LEN=2600,BR_OPTS=[1,2,3,4],BD_OPTS=[0,1,2,3];
-const isDyn=o=>!!o&&o.k==='dynamite',dynHid=o=>isDyn(o)&&!!o.hd;
+const isDyn=o=>!!o&&(o.k==='dynamite'||o.k==='keg'),dynHid=o=>isDyn(o)&&!!o.hd;
 const blastR=o=>BR_OPTS.includes(o.br)?o.br:2,blastD=o=>BD_OPTS.includes(o.bd)?o.bd:2;
 let fuses=[],blasts=[],bmLog=[],bmN=0,shake=null;
 const bmSeen=new Map();
@@ -3675,9 +3883,9 @@ function blastShake(){if(!shake)return[0,0];const t=(performance.now()-shake.t0)
 const DIRT=[[150,108,78],[120,84,62],[184,140,100],[96,68,54],[206,170,128]];
 const dynGhost=new Map();   // v -> canvas of the sprite, for drawing hidden bundles on the DM's screen
 function dynHidDraw(g){if(mp.role==='player'||fogPreview)return;const a=.65+.25*Math.sin(performance.now()/300);
-  st.objects.forEach(o=>{if(!dynHid(o))return;const v=(o.v||0)%12;let c=dynGhost.get(v);
-    if(!c){const s=sprite('dynamite',v);c=document.createElement('canvas');c.width=s.sw;c.height=s.sh;const im=c.getContext('2d').createImageData(s.sw,s.sh);im.data.set(s.px);c.getContext('2d').putImageData(im,0,0);c.gl=s.gl;dynGhost.set(v,c)}
-    const[w,h]=SIZE.dynamite,x=Math.round(o.x),y=Math.round(o.y);g.save();g.globalAlpha=.45;g.drawImage(c,Math.round(o.x-w/2)-1-c.gl,Math.round(o.y-h/2)-1-c.gl);g.restore();
+  st.objects.forEach(o=>{if(!dynHid(o))return;const v=(o.v||0)%12;let c=dynGhost.get(o.k+v);
+    if(!c){const s=sprite(o.k,v);c=document.createElement('canvas');c.width=s.sw;c.height=s.sh;const im=c.getContext('2d').createImageData(s.sw,s.sh);im.data.set(s.px);c.getContext('2d').putImageData(im,0,0);c.gl=s.gl;dynGhost.set(o.k+v,c)}
+    const[w,h]=SIZE[o.k],x=Math.round(o.x),y=Math.round(o.y);g.save();g.globalAlpha=.45;g.drawImage(c,Math.round(o.x-w/2)-1-c.gl,Math.round(o.y-h/2)-1-c.gl);g.restore();
     g.fillStyle=`rgba(176,140,255,${a})`;for(let k=0;k<16;k+=2){const q=k/16*Math.PI*2;g.fillRect(Math.round(x+Math.cos(q)*8)-.5,Math.round(y+h/2+Math.sin(q)*3)-.5,1,1)}})}
 function drawBlasts(g,fv){const now=performance.now(),still=!$('anim').checked||reduce.matches;dynHidDraw(g);
   // DM: show the reach of a selected bundle
@@ -3772,13 +3980,13 @@ function goreSprite(put,R,E,v){const Rn=mulberry(v*173+11),cx=14,cy=9;
 const killPool=k=>k.boom?[Math.round(k.x),Math.round(k.y-1)]:[Math.round(k.x+k.dir*8),Math.round(k.y-2)];
 const poolK=k=>k.boom?'gore':'blood';
 const killLen=k=>k.boom?BOOM_LEN:KILL_LEN,poolT=k=>k.boom?BOOM_POOL:KILL_POOL;
-function killStart(t,sd,blood,peer,boom){const now=performance.now(),cv=document.createElement('canvas');cv.width=cv.height=32;
-  const f=(frame+(t.o||0))%8,im=sheets[t.s];if(im&&im.complete)cv.getContext('2d').drawImage(im,f*32,0,32,32,0,0,32,32);
-  const k={x:t.x,y:t.y,s:t.s,sd,dir:sd&1?1:-1,bv:sd%12,t0:now,blood,peer,boom:!!boom,st,cv,tint:document.createElement('canvas'),placed:peer||!blood};
-  k.tint.width=k.tint.height=32;
-  if(k.boom){k.gibs=[];const R=mulberry(sd+17);let d=null;try{d=cv.getContext('2d').getImageData(0,0,32,32).data}catch(e){}
-    for(let y=0;y<32;y+=4)for(let x=0;x<32;x+=4){let n=0;if(d)for(let j=0;j<4;j++)for(let i=0;i<4;i++)if(d[((y+j)*32+x+i)*4+3]>100)n++;if(n<4)continue;
-      const a=Math.atan2(y+2-18,x+2-16)+(R()-.5)*1.2;k.gibs.push({sx:x,sy:y,a,sp:24+R()*70,vz:50+R()*150,z0:31-y,rot:(R()-.5)*14})}
+function killStart(t,sd,blood,peer,boom){const now=performance.now(),cv=document.createElement('canvas'),n=tsz(t.s);cv.width=cv.height=n;
+  const f=(frame+(t.o||0))%8,im=sheets[t.s];if(im&&im.complete)cv.getContext('2d').drawImage(im,f*n,0,n,n,0,0,n,n);
+  const k={x:t.x,y:t.y,s:t.s,n,sd,dir:sd&1?1:-1,bv:sd%12,t0:now,blood,peer,boom:!!boom,st,cv,tint:document.createElement('canvas'),placed:peer||!blood};
+  k.tint.width=k.tint.height=n;
+  if(k.boom){k.gibs=[];const R=mulberry(sd+17);let d=null;try{d=cv.getContext('2d').getImageData(0,0,n,n).data}catch(e){}
+    for(let y=0;y<n;y+=4)for(let x=0;x<n;x+=4){let c=0;if(d)for(let j=0;j<4;j++)for(let i=0;i<4;i++)if(d[((y+j)*n+x+i)*4+3]>100)c++;if(c<4)continue;
+      const a=Math.atan2(y+2-(n-14),x+2-n/2)+(R()-.5)*1.2;k.gibs.push({sx:x,sy:y,a,sp:24+R()*70,vz:50+R()*150,z0:n-1-y,rot:(R()-.5)*14})}
     if(!killStill()&&!roomCtx)shake={t0:now,a:3}}
   if(roomCtx){if(!peer&&blood)killPlace(k);return k}   // a room that isn't on screen: no show, the blood is just there
   kills.push(k);if(!peer&&blood&&killStill())killPlace(k);return k}
@@ -3800,7 +4008,7 @@ function killDrops(g,k,t,landed,n,end){const R=mulberry(k.sd),G=380,big=!!k.boom
 function killGibs(g,k,t,landed){const G=420,end=BOOM_LEN/1000;
   k.gibs.forEach(c=>{const T=(c.vz+Math.sqrt(c.vz*c.vz+2*G*c.z0))/G,on=t>=T;if(on!==landed)return;let ft=Math.min(t,T),z=Math.max(0,c.z0+c.vz*ft-.5*G*ft*ft),sl=0;
     if(on){const b=t-T,bv=c.vz*.18,bt=2*bv/G;if(b<bt)z=bv*b-.5*G*b*b;sl=Math.min(b,.3)*.25}
-    const px=k.x-16+c.sx+2+Math.cos(c.a)*c.sp*(ft+sl),py=k.y-31+c.sy+2+c.z0+Math.sin(c.a)*c.sp*(ft+sl)*.6,al=Math.max(0,Math.min(1,(end-t)/.8));if(al<=0)return;
+    const px=k.x-k.n/2+c.sx+2+Math.cos(c.a)*c.sp*(ft+sl),py=k.y-(k.n-1)+c.sy+2+c.z0+Math.sin(c.a)*c.sp*(ft+sl)*.6,al=Math.max(0,Math.min(1,(end-t)/.8));if(al<=0)return;
     g.save();g.globalAlpha=al;g.translate(Math.round(px),Math.round(py-z));if(!on)g.rotate(c.rot*t);g.drawImage(k.cv,c.sx,c.sy,4,4,-2,-2,4,4);
     g.globalCompositeOperation='source-atop';g.fillStyle='rgba(170,20,24,.35)';g.fillRect(-2,-2,4,4);g.restore()})}
 function killPoolDraw(g,k,t){const[t0,t1]=poolT(k);if(!k.blood||!(k.peer||!k.placed)||t<=t0)return;
@@ -3814,8 +4022,8 @@ function killUnder(g,fv){const now=performance.now(),still=killStill();
     if(!still){killDrops(g,k,t,true);if(k.boom)killGibs(g,k,t,true)}});
   if(!still)hits.forEach(h=>{if(!h.miss&&!h.kill&&atkBleeds(h)&&!fogAt(fv,h.x,h.y))killDrops(g,h,(now-h.t0)/1000,true,10,1.6)})}
 // the token's current frame tinted with a colour, drawn where it stands
-function tokTint(g,cvs,t,col){const f=(frame+(t.o||0))%8,im=sheets[t.s];if(!im||!im.complete)return;const tg=cvs.getContext('2d');tg.globalCompositeOperation='copy';
-  tg.drawImage(im,f*32,0,32,32,0,0,32,32);tg.globalCompositeOperation='source-atop';tg.fillStyle=col;tg.fillRect(0,0,32,32);g.drawImage(cvs,Math.round(t.x)-16,Math.round(t.y)-31)}
+function tokTint(g,cvs,t,col){const f=(frame+(t.o||0))%8,im=sheets[t.s],n=tsz(t.s);if(!im||!im.complete)return;if(cvs.width!==n)cvs.width=cvs.height=n;const tg=cvs.getContext('2d');tg.globalCompositeOperation='copy';
+  tg.drawImage(im,f*n,0,n,n,0,0,n,n);tg.globalCompositeOperation='source-atop';tg.fillStyle=col;tg.fillRect(0,0,n,n);g.drawImage(cvs,Math.round(t.x)-n/2,Math.round(t.y)-(n-1))}
 const tintCv=document.createElement('canvas');tintCv.width=tintCv.height=32;
 // over the tokens: the body (flash, topple, lie still, fade, or burst), the mist, the drops still in the air, throws in flight,
 // hit flashes, and (DM only) the crosshair over killable tokens
@@ -3830,9 +4038,9 @@ function killOver(g,fv){const now=performance.now(),still=killStill();
       red=t<KILL_HIT?.8:Math.max(.25,.8-(t-KILL_HIT)*1.6)}
     if(al<=0)return;
     const tg=k.tint.getContext('2d');tg.globalCompositeOperation='copy';tg.drawImage(k.cv,0,0);tg.globalCompositeOperation='source-atop';
-    tg.fillStyle=!still&&t<.05?'rgba(255,240,230,.9)':`rgba(190,20,24,${red})`;tg.fillRect(0,0,32,32);
+    tg.fillStyle=!still&&t<.05?'rgba(255,240,230,.9)':`rgba(190,20,24,${red})`;tg.fillRect(0,0,k.n,k.n);
     g.save();g.globalAlpha=al*(still?1:Math.max(0,1-ang*1.4));g.drawImage(shadowImg,Math.round(k.x)-7,Math.round(k.y)-2);g.globalAlpha=al;
-    g.translate(Math.round(k.x),Math.round(k.y+sink));g.rotate(ang*k.dir);g.drawImage(k.tint,-16,-31);g.restore();
+    g.translate(Math.round(k.x),Math.round(k.y+sink));g.rotate(ang*k.dir);g.drawImage(k.tint,-k.n/2,-(k.n-1));g.restore();
     if(still)return;
     if(t<.5){const R=mulberry(k.sd+5);for(let i=0;i<6;i++){const a=R()*Math.PI*2,d=2+R()*6,p=t/.5;
       g.fillStyle=`rgba(150,18,24,${.35*(1-p)})`;g.beginPath();g.arc(k.x+Math.cos(a)*d*(1+p)+k.dir*p*6,k.y-14+Math.sin(a)*d*.6-p*2,1.5+p*3.5,0,7);g.fill()}}
@@ -3856,7 +4064,7 @@ function killOver(g,fv){const now=performance.now(),still=killStill();
 function killBoom(g,k,t,still){const x=k.x,y=k.y-14;
   if(still){if(t<.7){const a=1-t/.7,gr=g.createRadialGradient(x,y,0,x,y,26);gr.addColorStop(0,`rgba(220,40,40,${a})`);gr.addColorStop(1,'rgba(160,20,20,0)');g.fillStyle=gr;g.fillRect(x-26,y-26,52,52)}return}
   if(t<.07){const tg=k.tint.getContext('2d');tg.globalCompositeOperation='copy';tg.drawImage(k.cv,0,0);tg.globalCompositeOperation='source-atop';
-    tg.fillStyle='rgba(255,245,235,.95)';tg.fillRect(0,0,32,32);g.drawImage(k.tint,Math.round(k.x)-16+Math.round(Math.sin(t*300)),Math.round(k.y)-31)}
+    tg.fillStyle='rgba(255,245,235,.95)';tg.fillRect(0,0,k.n,k.n);g.drawImage(k.tint,Math.round(k.x)-k.n/2+Math.round(Math.sin(t*300)),Math.round(k.y)-(k.n-1))}
   if(t>=.05&&t<.35){const p=(t-.05)/.3,rad=8+p*22,gr=g.createRadialGradient(x,y,0,x,y,rad);
     gr.addColorStop(0,`rgba(255,230,220,${.9*(1-p)})`);gr.addColorStop(.4,`rgba(220,40,40,${.85*(1-p)})`);gr.addColorStop(1,'rgba(120,10,10,0)');g.fillStyle=gr;g.fillRect(x-rad,y-rad,rad*2,rad*2)}
   if(t>=.05&&t<.5){const p=(t-.05)/.45;g.strokeStyle=`rgba(230,60,50,${.7*(1-p)})`;g.lineWidth=2*(1-p)+.5;g.beginPath();g.ellipse(k.x,k.y-2,6+p*34,(6+p*34)*.6,0,0,7);g.stroke()}
@@ -3864,11 +4072,15 @@ function killBoom(g,k,t,still){const x=k.x,y=k.y-14;
     g.fillStyle=`rgba(${140+R()*30|0},16,22,${.42*(1-p)*(1-p)})`;g.beginPath();g.arc(x+Math.cos(a)*d*(1+p*1.6),y+Math.sin(a)*d*.7-p*10,2+p*9,0,7);g.fill()}
     killGibs(g,k,tt,false);killDrops(g,k,tt,false)}}
 // ---- throwing ----
-const THROW_KINDS=['rock','bottle','knife'];
+const THROW_KINDS=['rock','bottle','knife'];   // what an old page (no th[].o) throws, by seed
+const THROW_OBJ=[{k:'rock',name:'Rock',spin:9},{k:'bottle',name:'Bottle',spin:16},{k:'knife',name:'Knife',spin:16},{k:'tomahawk',name:'Tomahawk',spin:14},
+  {k:'horseshoe',name:'Horseshoe',spin:12},{k:'pan',name:'Frying pan',spin:8},{k:'chair',name:'Chair',spin:5},{k:'spittoon',name:'Spittoon',spin:7}];
+const THROW_BY=Object.fromEntries(THROW_OBJ.map(o=>[o.k,o]));
+let thObj='random';try{const v=localStorage.getItem('dustmap-throwobj');if(THROW_BY[v])thObj=v}catch(e){}
 let throws=[],hits=[],thLog=[],thN=0,thLast=0;const thSeen=new Map();
 const throwDur=(fx,fy,tx,ty)=>.32+Math.hypot(tx-fx,ty-fy)/420;
-function throwStart(fx,fy,tx,ty,id,sd,judge,c,rm){const now=performance.now();c=ATK_BY[c]?c:'thrown';
-  throws.push({fx,fy,tx,ty,id,sd,c,kind:THROW_KINDS[sd%3],t0:now,dur:atkDur(c,Math.hypot(tx-fx,ty-fy))*1000,judge,rm:roomOk(rm)?rm:null})}
+function throwStart(fx,fy,tx,ty,id,sd,judge,c,rm,o){const now=performance.now();c=ATK_BY[c]?c:'thrown';
+  throws.push({fx,fy,tx,ty,id,sd,c,kind:THROW_BY[o]?o:THROW_KINDS[sd%3],t0:now,dur:atkDur(c,Math.hypot(tx-fx,ty-fy))*1000,judge,rm:roomOk(rm)?rm:null})}
 // a player clicks a townsfolk or enemy token: their own token throws at it
 function throwAt(i){if(mp.role!=='player'||!mp.sess||!mp.sess.live)return false;const t=st.tokens[i];if(!killable(t)||!t.id)return false;
   const me=st.tokens.find(q=>mp.sess.assign[q.s]===mp.me);if(!me)return false;const now=performance.now();if(now-thLast<350)return true;thLast=now;
@@ -3877,13 +4089,14 @@ function throwAt(i){if(mp.role!=='player'||!mp.sess||!mp.sess.live)return false;
 function throwPeer(key,th){if(!Array.isArray(th))th=[];const seen=thSeen.get(key),top=Math.max(0,...th.map(e=>e&&fin(e.n)?+e.n:0));thSeen.set(key,Math.max(seen||0,top));
   if(seen===undefined)return;th.forEach(e=>{if(!e||!fin(e.n)||+e.n<=seen||typeof e.id!=='string'||![e.fx,e.fy,e.tx,e.ty].every(fin))return;
     if(mp.role!=='dm'&&!roomSees(e.rm))return;   // players only see throws in their own room; the DM judges them all
-    throwStart(+e.fx,+e.fy,+e.tx,+e.ty,e.id,fin(e.sd)?Math.max(1,Math.floor(+e.sd)):1,mp.role==='dm',typeof e.c==='string'?e.c:'thrown',mp.role==='dm'&&roomOk(e.rm)&&e.rm!==lib.cur?e.rm:null)})}
+    throwStart(+e.fx,+e.fy,+e.tx,+e.ty,e.id,fin(e.sd)?Math.max(1,Math.floor(+e.sd)):1,mp.role==='dm',typeof e.c==='string'?e.c:'thrown',mp.role==='dm'&&roomOk(e.rm)&&e.rm!==lib.cur?e.rm:null,e.o)})}
 function throwTick(now){const done=throws.filter(p=>now-p.t0>=p.dur);if(!done.length)return;throws=throws.filter(p=>now-p.t0<p.dur);
   done.forEach(p=>{if(p.rm&&p.rm!==lib.cur){   // a throw in a room the DM isn't looking at: only whether it kills
-      if(p.judge)inRoom(p.rm,()=>{const i=p.id?st.tokens.findIndex(t=>t.id===p.id):-1,t=st.tokens[i];if(t&&t.kl&&killable(t))tokKill(i,klStyle(t))});return}
+      if(p.judge)inRoom(p.rm,()=>{const i=p.id?st.tokens.findIndex(t=>t.id===p.id):-1,t=st.tokens[i];if(p.c==='lasso')tokTie(t,true);else if(t&&t.kl&&killable(t))tokKill(i,klStyle(t))});return}
     const i=p.id?st.tokens.findIndex(t=>t.id===p.id):-1,t=st.tokens[i],x=t?t.x:p.tx,y=t?t.y:p.ty;
     const h={x,y,id:p.id,sd:p.sd,c:p.c,fx:p.fx,fy:p.fy,dir:p.tx>=p.fx?1:-1,t0:now,miss:!t};
-    if(p.judge&&t&&t.kl&&killable(t)){tokKill(i,klStyle(t));h.id='';h.kill=1}   // the death plays; the spell's burst still lands
+    if(p.judge&&t&&p.c==='lasso')tokTie(t,true);   // caught: tied up until the DM unties it
+    else if(p.judge&&t&&t.kl&&killable(t)){tokKill(i,klStyle(t));h.id='';h.kill=1}   // the death plays; the spell's burst still lands
     hits.push(h)});
   hits=hits.filter(h=>now-h.t0<1600)}
 // the thrown thing: an arc from the thrower's hand to the target's chest, spinning, with its shadow on the ground
@@ -3891,11 +4104,19 @@ function throwDraw(g,fv,now,still){throws.forEach(p=>{if(p.rm&&p.rm!==lib.cur)re
   if(p.c!=='thrown'){atkFlight(g,p,q,now,still);return}
   const hgt=Math.min(36,8+Math.hypot(p.tx-p.fx,p.ty-p.fy)*.22),z=14-2*q+(still?0:4*hgt*q*(1-q));
   g.fillStyle='rgba(60,30,30,.28)';g.fillRect(Math.round(gx)-1,Math.round(gy)-1,3,1);
-  g.save();g.translate(Math.round(gx),Math.round(gy-z));g.rotate((p.tx>=p.fx?1:-1)*q*p.dur/1000*(p.kind==='rock'?9:16));
-  if(p.kind==='rock'){g.fillStyle='#5a4a44';g.fillRect(-2,-1,4,3);g.fillRect(-1,-2,2,1);g.fillStyle='#8c7a70';g.fillRect(-1,-1,2,1)}
-  else if(p.kind==='bottle'){g.fillStyle='#2f5a38';g.fillRect(-1,-1,3,5);g.fillRect(0,-3,1,2);g.fillStyle='#6fae7a';g.fillRect(-1,0,1,2);g.fillStyle='#c9a46a';g.fillRect(0,-4,1,1)}
-  else{g.fillStyle='#d8dde2';g.fillRect(-1,-4,1,5);g.fillStyle='#ffffff';g.fillRect(-1,-4,1,1);g.fillStyle='#6a4a34';g.fillRect(-2,1,3,1);g.fillRect(-1,2,1,2)}
+  g.save();g.translate(Math.round(gx),Math.round(gy-z));g.rotate((p.tx>=p.fx?1:-1)*q*p.dur/1000*(THROW_BY[p.kind]||THROW_BY.rock).spin);thObjPaint(g,p.kind);
   g.restore()})}
+// a thrown thing, centred on 0,0 (the canvas is already turned)
+function thObjPaint(g,k){const F=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+  switch(k){
+  case'bottle':F('#2f5a38',-1,-1,3,5);F('#2f5a38',0,-3,1,2);F('#6fae7a',-1,0,1,2);F('#c9a46a',0,-4,1,1);break;
+  case'knife':F('#d8dde2',-1,-4,1,5);F('#ffffff',-1,-4,1,1);F('#6a4a34',-2,1,3,1);F('#6a4a34',-1,2,1,2);break;
+  case'tomahawk':F('#6a4a34',0,-3,1,7);F('#8a6444',0,-2,1,1);F('#7c8288',1,-4,2,3);F('#c9ccd2',3,-4,1,3);F('#ffffff',3,-4,1,1);F('#b83a2a',-1,3,1,1);F('#e0b050',-1,4,1,1);break;
+  case'horseshoe':F('#5c6168',-3,-3,2,5);F('#5c6168',2,-3,2,5);F('#5c6168',-2,1,5,2);F('#a8adb4',-3,-3,1,4);F('#a8adb4',2,-3,1,4);F('#a8adb4',-2,2,4,1);F('#2a2a2e',-2,-2,1,1);F('#2a2a2e',3,-2,1,1);break;
+  case'pan':F('#3a3b40',-3,-2,6,4);F('#22232a',-2,-1,4,2);F('#5c5e66',-3,-2,6,1);F('#5a3a24',3,-1,4,1);F('#22232a',6,-1,1,1);break;
+  case'chair':F('#6a4428',-3,-5,1,9);F('#6a4428',2,1,1,3);F('#9a6a3e',-3,0,6,1);F('#9a6a3e',-3,-5,1,5);F('#b8854e',-2,-4,1,1);F('#b8854e',-2,-2,1,1);F('#6a4428',-2,-4,1,3);F('#c89a62',-2,0,4,1);break;
+  case'spittoon':F('#8a6220',-2,-1,5,4);F('#e0b85a',-3,-2,7,1);F('#b8892e',-2,-1,4,3);F('#f2d48a',-1,0,1,1);F('#2a1a10',-1,-2,3,1);break;
+  default:F('#5a4a44',-2,-1,4,3);F('#5a4a44',-1,-2,2,1);F('#8c7a70',-1,-1,2,1)}}
 cv.addEventListener('pointerdown',e=>{if(e.button!==0||mp.role!=='player'||spaceDown||tool!=='select')return;const h=hit(toMap(e));
   if(h&&h.type==='token'&&throwAt(h.i)){e.stopImmediatePropagation();e.preventDefault()}},true);
 window.addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='k'||e.ctrlKey||e.metaKey||e.altKey||e.target!==document.body&&e.target.tagName!=='CANVAS')return;const i=killSel();if(i>=0){e.preventDefault();tokKill(i)}});
@@ -3928,7 +4149,8 @@ function aimPath(me,a,b){let dx=b[0]-a[0],dy=b[1]-a[1];const L=Math.hypot(dx,dy)
     if(Math.hypot(sx+vx*s-cx,sy+vy*s-cy)<=10&&s<bs){bs=s;best=t}});
   return{ex,ey,t:best}}
 function throwEmit(me,tx,ty,id){const sd=1+Math.floor(Math.random()*99999),c=atkTake(me),ev={n:++thN,id,fx:Math.round(me.x),fy:Math.round(me.y),tx:Math.round(tx),ty:Math.round(ty),sd,c};if(mp.myRoom)ev.rm=mp.myRoom;
-  thLog.push(ev);if(thLog.length>6)thLog.shift();mp.pres.th=thLog.slice();throwStart(ev.fx,ev.fy,ev.tx,ev.ty,id,sd,false,c)}
+  if(c==='thrown')ev.o=THROW_BY[thObj]?thObj:THROW_OBJ[Math.floor(Math.random()*THROW_OBJ.length)].k;   // what's thrown (Random picks each time)
+  thLog.push(ev);if(thLog.length>6)thLog.shift();mp.pres.th=thLog.slice();throwStart(ev.fx,ev.fy,ev.tx,ev.ty,id,sd,false,c,null,ev.o)}
 cv.addEventListener('pointerdown',e=>{if(tool!=='attack'||mp.role!=='player'||e.button!==0||spaceDown)return;e.stopImmediatePropagation();e.preventDefault();
   const p=toMap(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}aim={a:p,b:p,id:e.pointerId,sx:e.clientX,sy:e.clientY,far:false};syncUI()},true);
 cv.addEventListener('pointermove',e=>{if(!aim||e.pointerId!==aim.id)return;aim.b=toMap(e);if(Math.hypot(e.clientX-aim.sx,e.clientY-aim.sy)>6)aim.far=true;hover=aim.b},true);
@@ -3958,16 +4180,19 @@ function aimDraw(g){if(!aim||!aim.far)return;const me=myTok();if(!me)return;cons
 //   necrotic   a wavering dark orb trailing smoke; tendrils close in     (necrotic)
 //   acid       a green glob lobbed in an arc; a splash that hisses       (acid, poison)
 //   sonic      rings of sound and music notes; the target shudders      (thunder; bard)
+//   lasso      a loop twirled overhead, then thrown; on a hit it drops over the target and cinches, and the target stays
+//              tied up (t.tb = 1, on the map and in live/tokens) until the DM unties it; a miss lands flat and is reeled in
 // Which kind: the player picks one in the Attack tool's tray (remembered per browser in dustmap-attack), or Auto, which
 // goes by the class on their D&D Beyond card (first class listed), then by the token (the Wizard casts arcane), then thrown.
 // The kind rides on the throw (th[].c on presence); a page that doesn't know it plays a plain throw.
 // Hook for spell and dice panels: atkKindFor({spell, damage, weapon, ranged, cls}) names the kind for an attack, and
 // atkArm(kind) makes the player's next attack that kind (and picks the Attack tool). Both are on window.dustmapAttack too.
 const ATK=[
- {k:'thrown',name:'Throw',verb:'throw',sub:'A rock, a bottle or a knife',col:[214,184,150],phys:1},
+ {k:'thrown',name:'Throw',verb:'throw',sub:'A rock, a knife, a tomahawk, a chair…',col:[214,184,150],phys:1},
  {k:'melee',name:'Strike',verb:'strike',sub:'Sword, axe, club or fist',col:[236,236,242],phys:1},
  {k:'arrow',name:'Arrow',verb:'shoot',sub:'Bow or crossbow',col:[200,160,110],phys:1},
  {k:'shot',name:'Gunshot',verb:'shoot',sub:'Pistol, rifle or musket',col:[255,214,120],phys:1},
+ {k:'lasso',name:'Lasso',verb:'rope',sub:'Ties up whoever it catches',col:[222,180,112],phys:1,tint:[222,180,112]},
  {k:'fire',name:'Fire',verb:'cast',sub:'Fire Bolt, Fireball, Scorching Ray',col:[255,140,40],tint:[255,110,20]},
  {k:'frost',name:'Frost',verb:'cast',sub:'Ray of Frost, Ice Knife, Cone of Cold',col:[150,210,255],tint:[120,190,255]},
  {k:'lightning',name:'Lightning',verb:'cast',sub:'Witch Bolt, Shocking Grasp, Lightning Bolt',col:[200,220,255],tint:[255,250,190]},
@@ -3977,7 +4202,7 @@ const ATK=[
  {k:'acid',name:'Acid & poison',verb:'cast',sub:'Acid Splash, Poison Spray, Melf’s Acid Arrow',col:[150,230,70],tint:[120,210,40]},
  {k:'sonic',name:'Sonic',verb:'cast',sub:'Vicious Mockery, Thunderwave: bardic and thunder',col:[255,150,210],tint:[255,140,200]}];
 const ATK_BY=Object.fromEntries(ATK.map(a=>[a.k,a]));
-const atkBleeds=h=>!!ATK_BY[h.c].phys;
+const atkBleeds=h=>!!ATK_BY[h.c].phys&&h.c!=='lasso';   // a lasso catches, it doesn't wound
 // a class's usual attack (D&D Beyond's class names; the card's first class wins on a multiclass)
 const ATK_CLASS={barbarian:'melee',fighter:'melee',monk:'melee',paladin:'radiant',rogue:'thrown',ranger:'arrow',bard:'sonic',cleric:'radiant',
   druid:'lightning',sorcerer:'fire',wizard:'arcane',warlock:'necrotic',artificer:'shot','blood hunter':'necrotic'};
@@ -4010,7 +4235,7 @@ window.dustmapAttack={kinds:ATK.map(a=>({k:a.k,name:a.name})),kindFor:atkKindFor
 // how long a kind takes to get there (seconds), d = distance in map px
 function atkDur(c,d){switch(c){case'melee':return .26+d/1400;case'arrow':return .12+d/650;case'shot':return .07+d/2400;case'fire':return .28+d/300;
   case'frost':return .32+d/900;case'lightning':return .2;case'arcane':return .42+d/380;case'radiant':return .46;case'necrotic':return .38+d/250;
-  case'acid':return .3+d/380;case'sonic':return .3+d/320;default:return throwDur(0,0,d,0)}}
+  case'acid':return .3+d/380;case'sonic':return .3+d/320;case'lasso':return .62+d/300;default:return throwDur(0,0,d,0)}}
 // ---- drawing ----
 const atkRgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${Math.max(0,Math.min(1,a))})`;
 function atkGlow(g,x,y,r,c,a){if(a<=0||r<=0)return;const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,atkRgba(c,a));gr.addColorStop(1,atkRgba(c,0));
@@ -4072,12 +4297,14 @@ function atkFlight(g,p,q,now,still){const A=ATK_BY[p.c],col=A.col,ax=p.fx,ay=p.f
     g.fillStyle='rgba(60,30,30,.25)';g.fillRect(gx-1,Math.round(p.fy+(p.ty-p.fy)*q)-1,3,1);
     if(!still)for(let i=0;i<3;i++){const b=(t*3+i/3)%1;atkPx(g,gx+(i-1),gy+2+b*6,[150,230,70],1-b,1)}
     atkGlow(g,gx,gy,6,[150,240,60],.5);g.fillStyle='#4c8a1c';g.fillRect(gx-2,gy-1,4,3);g.fillRect(gx-1,gy-2,2,5);g.fillStyle='#b8f060';g.fillRect(gx-1,gy-1,1,1);break}
+  case'lasso':lassoFlight(g,p,q,t,still);break;
   case'sonic':{for(let i=0;i<3;i++){const qi=q-i*.16;if(qi<0||qi>1)continue;const cx=ax+dx*qi,cy=ay+dy*qi,r=3+qi*5,an=Math.atan2(dy,dx);
       g.strokeStyle=atkRgba(col,.9*(1-qi*.4));g.lineWidth=1.2;g.beginPath();g.arc(cx-ux*r,cy-uy*r,r,an-.9,an+.9);g.stroke()}
     if(!still)for(let i=0;i<3;i++){const b=(t*1.4+i/3)%1;atkNote(g,ax+nx*(i-1)*6+ux*3+Math.sin(b*6+i)*2,ay-4-b*10,[255,190,230],1-b)}break}}}
 // the landing: under the hit flash, for every kind that has one (weapons keep the old flash, starburst and blood)
 function atkHit(g,h,t,tk,still){const A=ATK_BY[h.c],c=A.col,x=h.x,y=h.y-(h.miss?2:12),R=mulberry(h.sd+11),s=h.miss?.6:1;
   switch(h.c){
+  case'lasso':lassoLand(g,h,t,tk,still);break;
   case'melee':if(t<.3&&!h.miss){const a=1-t/.3,an=(h.dir>0?1:-1)*.7;g.save();g.lineCap='round';g.strokeStyle=`rgba(255,255,255,${a})`;g.lineWidth=1.3;
     for(const o of[-3,2]){g.beginPath();g.moveTo(x-7+o,y-6*an);g.lineTo(x+7+o,y+6*an);g.stroke()}g.restore()}break;
   case'shot':if(!still&&t<1){for(let i=0;i<4;i++){const b=t-i*.06;if(b<0)continue;const a=.32*(1-t);g.fillStyle=`rgba(200,196,190,${a})`;g.beginPath();   // gun smoke curls up from the muzzle
@@ -4117,6 +4344,69 @@ function atkHit(g,h,t,tk,still){const A=ATK_BY[h.c],c=A.col,x=h.x,y=h.y-(h.miss?
         g.ellipse(x,y,(3+b*16)*s,(3+b*16)*.7*s,0,0,7);g.stroke()}
       if(tk&&!still&&t<.4)tokTint(g,tintCv,{...tk,x:tk.x+(Math.floor(t*40)%2?1:-1)},`rgba(255,160,215,${.4*(1-t/.4)})`);   // it shudders
       if(!still)for(let i=0;i<3;i++){const a=-Math.PI/2+(i-1)*.8,d=6+p*12;atkNote(g,x+Math.cos(a)*d,y+Math.sin(a)*d,[255,190,230],1-p)}}break}}
+// ---- the lasso ----
+// Flight (q 0..1): the loop is twirled over the thrower's head for the first part, then flies in a low arc, the rope
+// paying out behind it in a sag that pulls straighter as it goes. A hit: the loop drops over the target's head, slides
+// down and cinches into the coils of the tied-up look, while the rope back to the thrower goes slack and fades. A miss:
+// the loop lands flat on the ground, then is reeled back in. Screen only; the tie itself is t.tb on the map.
+const ROPE=[222,180,112],ROPE_D=[138,98,50],ROPE_L=[246,214,156],LASSO_SPIN=.3;
+// the loop: an ellipse, the back half darker
+function lassoLoop(g,x,y,rx,ry,a){g.save();g.lineWidth=1.2;g.strokeStyle=atkRgba(ROPE_D,a);g.beginPath();g.ellipse(x,y,rx,ry,0,Math.PI,Math.PI*2);g.stroke();
+  g.strokeStyle=atkRgba(ROPE,a);g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI);g.stroke();g.restore()}
+// rope from a to b, sagging by sag (map px, down)
+function lassoRope(g,ax,ay,bx,by,sag,a){g.save();g.lineCap='round';const mx=(ax+bx)/2,my=(ay+by)/2+sag;
+  g.lineWidth=1.8;g.strokeStyle=atkRgba([60,36,20],.35*a);g.beginPath();g.moveTo(ax,ay+.6);g.quadraticCurveTo(mx,my+.6,bx,by+.6);g.stroke();
+  g.lineWidth=1;g.strokeStyle=atkRgba(ROPE,a);g.beginPath();g.moveTo(ax,ay);g.quadraticCurveTo(mx,my,bx,by);g.stroke();g.restore()}
+const lassoTop=id=>{const t=id&&st.tokens.find(q=>q.id===id);return t?t.y+tokTop(t.s):null};
+function lassoFlight(g,p,q,t,still){const dir=p.tx>=p.fx?1:-1,hx=p.fx+dir*3,hy=p.fy-14,ox=p.fx+dir*2,oy=p.fy-27;
+  if(q<LASSO_SPIN&&!still){const w=t*20,px=ox+Math.cos(w)*6,py=oy+Math.sin(w)*2.4;   // twirling overhead
+    lassoRope(g,hx,hy,px,py,0,1);lassoLoop(g,ox,oy,6.5,2.6,1);return}
+  const f=still?1:Math.min(1,(q-LASSO_SPIN)/(1-LASSO_SPIN)),e=1-(1-f)*(1-f),top=lassoTop(p.id),ex=p.tx,ey=top!==null?top-3:p.ty-2,
+    L=Math.hypot(ex-ox,ey-oy),z=Math.min(16,L*.18)*4*f*(1-f),lx=ox+(ex-ox)*e,ly=oy+(ey-oy)*e-z;
+  g.fillStyle='rgba(60,30,30,.22)';g.fillRect(Math.round(p.fx+(p.tx-p.fx)*e)-3,Math.round(p.fy+(p.ty-p.fy)*e)-1,7,1);   // its shadow on the ground
+  lassoRope(g,hx,hy,lx-dir*5,ly,10*(1-f)+2,1);lassoLoop(g,lx,ly,6-f,2.6-f*.4,1)}
+function lassoLand(g,h,t,tk,still){const dir=h.dir,hx=h.fx+dir*3,hy=h.fy-14;
+  if(h.miss){const back=still?1:clamp01((t-.45)/.75),a=1-clamp01((t-1)/.4),lx=h.x+(h.fx-h.x)*back*back,ly=h.y-1+(h.fy-h.y)*back*back;if(a<=0)return;
+    lassoRope(g,hx,hy,lx-dir*5,ly,3,a);g.save();g.globalAlpha=a;lassoLoop(g,lx,ly,6,2.2,1);g.restore();
+    if(!still&&t<.5){const R=mulberry(h.sd+3);for(let i=0;i<5;i++){const an=R()*Math.PI*2,pp=t/.5;g.fillStyle=`rgba(196,160,128,${.45*(1-pp)})`;g.beginPath();
+      g.arc(h.x+Math.cos(an)*(4+pp*6),h.y+Math.sin(an)*(1+pp*2)-pp*2,1+pp*2,0,7);g.fill()}}
+    return}
+  if(!tk)return;const x=Math.round(tk.x),y=Math.round(tk.y),top=y+tokTop(tk.s),bd=tieBand(tk.s),w=(bd.x1-bd.x0)/2+1.5,cy=y-bd.off-1,
+    d=still?1:clamp01(t/.35),ly=top-3+(cy-top+3)*d*d,rx=7.5+(w-7.5)*d;
+  // the rope back to the thrower: taut, then slack, then gone
+  const a=1-clamp01((t-.6)/.7),sag=t<.4?0:Math.min(10,(t-.4)*24);if(a>0)lassoRope(g,hx,hy,x+bd.x0-1,cy+1,sag,a);
+  if(d<1)lassoLoop(g,x,ly,rx,2.4,1);
+  else if(!tk.tb){tieDraw(g,tk.s,x,y,t)}   // until the tie reaches this page with the map
+  if(!still&&t>.3&&t<.55){const pp=(t-.3)/.25;g.strokeStyle=`rgba(255,240,200,${1-pp})`;g.lineWidth=1;for(const s of[-1,1]){g.beginPath();g.moveTo(x+s*(w+2),cy-2);g.lineTo(x+s*(w+4+pp*3),cy-4-pp*2);g.stroke()}}}
+// is a lasso still settling on this token (draw that, not the tie)
+const lassoFresh=id=>!!id&&hits.some(h=>h.c==='lasso'&&h.id===id&&!h.miss&&performance.now()-h.t0<350);
+// how wide the body is at the waist, from the sprite's first frame (cached per sheet): x0/x1 relative to the token's x,
+// off = height above the feet. It takes the solid run through the middle of the body (not arms or a held gun) on the
+// narrowest of a few rows around the waist, so the rope hugs the torso.
+const tieBands={};
+function tieBand(s){if(tieBands[s])return tieBands[s];const n=tsz(s),top=-tokTop(s),off=Math.max(3,Math.round(top*.42)),im=sheets[s];let x0=-4,x1=3;
+  if(im&&im.complete&&im.naturalWidth){const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.drawImage(im,0,0,n,n,0,0,n,n);
+    try{const d=g.getImageData(0,0,n,n).data,op=(xx,yy)=>d[(yy*n+xx)*4+3]>100;let best=null;
+      for(let r=-2;r<=4;r++){const yy=n-1-off-r;if(yy<0||yy>=n)continue;let m=-1;for(let k=0;k<6&&m<0;k++){if(op(n/2-k,yy))m=n/2-k;else if(op(n/2+k,yy))m=n/2+k}if(m<0)continue;
+        let a=m,b=m;while(a>0&&op(a-1,yy))a--;while(b<n-1&&op(b+1,yy))b++;if(b-a>=3&&(!best||b-a<best[1]-best[0]))best=[a,b]}
+      if(best){x0=best[0]-n/2;x1=best[1]-n/2}}catch(e){}
+    return tieBands[s]={x0,x1,off}}
+  return{x0,x1,off}}
+// tied up: two coils of twisted rope around the middle, a knot on one side and a loose end that sways
+function tieDraw(g,s,x,y,t){const b=tieBand(s),P=(c,px,py,w,h)=>{g.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`;g.fillRect(px,py,w||1,h||1)},OUT=[60,36,20];
+  for(const dy of[-3,1]){const yy=y-b.off+dy,a=x+b.x0,z=x+b.x1;   // two turns, a line of body showing between them
+    P(OUT,a-1,yy,1,2);P(OUT,z+1,yy,1,2);
+    for(let px=a;px<=z;px++){const k=(px-yy)&3;P(k<2?ROPE_L:ROPE,px,yy,1,1);P(k===1||k===2?ROPE:ROPE_D,px,yy+1,1,1)}}
+  // the knot on one side and the loose end
+  const kx=x+b.x1+1,ky=y-b.off;P(OUT,kx-1,ky-2,4,4);P(ROPE,kx,ky-1,2,2);P(ROPE_L,kx,ky-1,1,1);
+  const sw=Math.round(Math.sin(t*2.2+s)*1);P(OUT,kx+1+sw,ky+2,1,4);P(ROPE,kx+sw,ky+2,1,3);P(ROPE_D,kx+sw,ky+5,1,1)}
+// the DM's page ties (or unties) a token: one undo takes it back
+function tokTie(t,on){if(!t||!!t.tb===on)return;if(on&&!killable(t))return;push();if(on)t.tb=1;else delete t.tb;save();if(!roomCtx){selKey='';syncUI()}}
+// selection bar and right-click menu: untie
+ICON.lasso='M12 4c4.4 0 8 1.8 8 4s-3.6 4-8 4-8-1.8-8-4 3.6-4 8-4z M8 11.5c-1 2.5-3 4-3 6.5 M5 18c0 1.5 1 2.5 2 3';
+function tieSelbar(bar,add){if(tool!=='select'||mp.role==='player'||!sel||sel.type!=='token')return;const t=st.tokens[sel.i];if(!t||!t.tb)return;
+  add('lasso','Untie','','It was caught by a lasso. Untie it so it can move freely.',()=>{const q=st.tokens[sel&&sel.i];if(q)tokTie(q,false)})}
+function tieQuick(add,i,nm){const t=st.tokens[i];if(t&&t.tb)add('lasso','Untie '+nm,()=>tokTie(st.tokens[i],false))}
 // the Attack tool's tray: which kind the next attack is (Auto names what it picked)
 ICON.atkkind='M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z';
 function atkSync(){if(typeof syncUI==='function'&&$('pane-atk'))syncUI()}
@@ -4124,7 +4414,7 @@ function atkSwatch(k){const c=ATK_BY[k].col;return `<span class="atkdot" style="
 function buildAtk(){const box=$('pane-atk'),me=myTok(),cur=atkCur(me),auto=atkPick==='auto'&&!atkNext;box.replaceChildren();
   const sep=document.createElement('span');sep.className='tsep';box.append(sep);
   const b=document.createElement('button');b.className='btn atkbtn';b.id='atkbtn';b.setAttribute('aria-expanded',String(!$('atkpop').hidden));b.setAttribute('aria-haspopup','true');
-  b.innerHTML=atkSwatch(cur)+'<span></span>';b.lastChild.textContent=ATK_BY[cur].name+(atkNext?' · next attack':auto?' · auto':'');
+  b.innerHTML=atkSwatch(cur)+'<span></span>';b.lastChild.textContent=(cur==='thrown'&&THROW_BY[thObj]?'Throw: '+THROW_BY[thObj].name:ATK_BY[cur].name)+(atkNext?' · next attack':auto?' · auto':'');
   b.dataset.tip='What your attack looks like';b.dataset.sub=auto?'Auto goes by your character’s class. Click to pick one.':'Click to change';
   b.setAttribute('aria-label','Attack looks like: '+ATK_BY[cur].name);b.onclick=()=>atkPop($('atkpop').hidden);box.append(b);
   const pop=$('atkpop');pop.replaceChildren();
@@ -4133,7 +4423,20 @@ function buildAtk(){const box=$('pane-atk'),me=myTok(),cur=atkCur(me),auto=atkPi
     o.onclick=()=>{atkSet(k);atkPop(false)};pop.append(o)};
   const ac=myChar&&atkClass(myChar.cls),why=ac?(myChar.cls.split(/[\s(/]/)[0]||'your class'):me&&me.s===3?'the Wizard token':'no class yet';
   opt('auto','Auto: '+ATK_BY[atkAuto(me)].name,'From '+why,atkPick==='auto'&&!atkNext);
-  ATK.forEach(a=>opt(a.k,a.name,a.sub,!atkNext&&atkPick===a.k||atkNext===a.k))}
+  ATK.forEach(a=>opt(a.k,a.name,a.sub,!atkNext&&atkPick===a.k||atkNext===a.k));
+  // what a throw throws: Random, or one thing every time (remembered per browser); picking one also picks Throw
+  const row=document.createElement('div');row.className='thobjs';row.setAttribute('role','group');row.setAttribute('aria-label','What you throw');
+  const lab=document.createElement('span');lab.textContent='Throw';row.append(lab);
+  [{k:'random',name:'Random'},...THROW_OBJ].forEach(o=>{const c=document.createElement('button');c.className='thobj';c.id='thobj-'+o.k;c.setAttribute('aria-pressed',String(thObj===o.k));
+    c.setAttribute('aria-label',o.name);c.dataset.tip=o.name;if(o.k==='random')c.textContent='?';else c.append(thObjIcon(o.k));
+    c.onclick=()=>{thObj=o.k;try{localStorage.setItem('dustmap-throwobj',o.k)}catch(e){}atkSet('thrown');atkPop(false)};row.append(c)});
+  pop.append(row)}
+// a thrown thing as a little picture for the picker (drawn with the same pixels as in flight, at 3×)
+function thObjIcon(k){const sc=document.createElement('canvas');sc.width=sc.height=24;const sg=sc.getContext('2d');sg.translate(12,12);thObjPaint(sg,k);
+  const c=document.createElement('canvas');c.width=c.height=30;let x0=24,y0=24,x1=-1,y1=-1;
+  try{const d=sg.getImageData(0,0,24,24).data;for(let i=0;i<576;i++)if(d[i*4+3]>0){const x=i%24,y=i/24|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}}catch(e){}
+  if(x1<0)return c;const w=x1-x0+1,h=y1-y0+1,k2=Math.max(1,Math.floor(Math.min(30/w,30/h))),g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  g.drawImage(sc,x0,y0,w,h,Math.floor((30-w*k2)/2),Math.floor((30-h*k2)/2),w*k2,h*k2);return c}
 function atkPop(on){const pop=$('atkpop');if(on){pop.hidden=false;const r=$('atkbtn').getBoundingClientRect();pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.left+r.width/2-pop.offsetWidth/2))+'px';
     pop.style.bottom=(innerHeight-r.top+10)+'px'}else pop.hidden=true;const b=$('atkbtn');if(b)b.setAttribute('aria-expanded',String(on))}
 document.addEventListener('pointerdown',e=>{const pop=$('atkpop');if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('#atkbtn'))atkPop(false)},true);
@@ -4176,7 +4479,8 @@ function tokDraw(g,t,scr){const f=(frame+(t.o||0))%8,im=sheets[t.s],x=Math.round
   const en=scr&&entFind(t);if(en){entDraw(g,t,en,im,f,x,y);return}
   const gh=scr&&mp.role!=='player'&&tokHid(t.ref||t);
   if(gh){g.save();g.globalAlpha=.42}
-  g.drawImage(shadowImg,x-7,y-2);if(im.complete)g.drawImage(im,f*32,0,32,32,x-16,y-31,32,32);
+  const n=tsz(t.s);if(n>32)g.drawImage(shadowImg,x-14,y-3,28,6);else g.drawImage(shadowImg,x-7,y-2);if(im.complete)g.drawImage(im,f*n,0,n,n,x-n/2,y-(n-1),n,n);
+  if(t.tb&&!lassoFresh(t.id))tieDraw(g,t.s,x,y,performance.now()/1000);
   if(gh){g.restore();hidMark(g,t,x,y)}}
 // DM only: a dotted ring at its feet and a closed eye over its head
 function hidMark(g,t,x,y){const a=.65+.25*Math.sin(performance.now()/300);g.fillStyle=`rgba(176,140,255,${a})`;
@@ -4186,29 +4490,29 @@ function hidMark(g,t,x,y){const a=.65+.25*Math.sin(performance.now()/300);g.fill
   g.fillStyle=`rgba(220,206,255,${Math.min(1,a+.2)})`;eye.forEach(([dx,dy])=>g.fillRect(x+dx-.5,ey+dy-.5,1,1))}
 const clamp01=v=>Math.max(0,Math.min(1,v));
 const backOut=p=>{const c=2.2;return 1+(c+1)*Math.pow(p-1,3)+c*Math.pow(p-1,2)};
-function entDraw(g,t,en,im,f,x,y){const tt=(entClock!==null?entClock:performance.now()-en.t0)/1000;if(tt<0)return;const R=mulberry(en.sd),ok=im.complete;
-  const sprite=(dx,dy,w,h)=>{if(ok)g.drawImage(im,f*32,0,32,32,dx,dy,w,h)};
+function entDraw(g,t,en,im,f,x,y){const tt=(entClock!==null?entClock:performance.now()-en.t0)/1000;if(tt<0)return;const R=mulberry(en.sd),ok=im.complete,n=tsz(t.s);
+  const sprite=(dx,dy,w,h)=>{if(ok)g.drawImage(im,f*n,0,n,n,dx,dy,w,h)};
   if(en.e==='u'){   // the ground cracks, it bursts up through it with a little hop, dirt flies
     const crack=tt<.12?tt/.12:tt<.5?1:Math.max(0,1-(tt-.5)/.35),cw=Math.round(4+8*Math.min(1,tt/.12));
     if(crack>0){g.fillStyle=`rgba(64,44,38,${.85*crack})`;g.fillRect(x-cw/2,y-1,cw,1);g.fillRect(x-cw/2-2,y,cw+4,2);g.fillRect(x-cw/2,y+2,cw,1);
       g.fillStyle=`rgba(36,24,22,${.9*crack})`;g.fillRect(x-cw/2+1,y,cw-2,2)}
     const p=clamp01((tt-.08)/.42),off=Math.round((1-backOut(p))*30);
     if(p>0){g.save();g.globalAlpha=p;g.drawImage(shadowImg,x-7,y-2);g.restore();
-      g.save();g.beginPath();g.rect(x-20,y-70,40,72);g.clip();sprite(x-16,y-31+off,32,32);g.restore()}
+      g.save();g.beginPath();g.rect(x-n/2-4,y-n-38,n+8,n+40);g.clip();sprite(x-n/2,y-(n-1)+off,n,n);g.restore()}
     const tau=tt-.08;if(tau>0)for(let k=0;k<18;k++){const vx=(R()-.5)*70,vz=50+R()*90,c=DIRT[Math.floor(R()*DIRT.length)],sz=R()<.3?2:1,z=vz*tau-160*tau*tau;
       if(z<0)continue;g.fillStyle=`rgba(${c[0]},${c[1]},${c[2]},${clamp01(1.2-tau/.7)})`;g.fillRect(Math.round(x+vx*tau),Math.round(y-z),sz,sz)}
     return}
   if(en.e==='d'){   // falls from above while its shadow grows, lands with a squash, a puff of dust and a small shake
     const T=.36,p=clamp01(tt/T),h=Math.round(150*(1-p*p)),s=.3+.7*p;
     g.save();g.globalAlpha=.35+.65*p;g.drawImage(shadowImg,Math.round(x-7*s),y-2,Math.max(2,Math.round(14*s)),Math.max(1,Math.round(4*s)));g.restore();
-    if(tt<T){g.save();g.globalAlpha=.22;sprite(x-16,y-31-h-14,32,32);g.globalAlpha=.4;sprite(x-16,y-31-h-7,32,32);g.restore();sprite(x-16,y-31-h,32,32);return}
+    if(tt<T){g.save();g.globalAlpha=.22;sprite(x-n/2,y-(n-1)-h-14,n,n);g.globalAlpha=.4;sprite(x-n/2,y-(n-1)-h-7,n,n);g.restore();sprite(x-n/2,y-(n-1)-h,n,n);return}
     if(!en.shook){en.shook=true;if(!reduce.matches)shake={t0:performance.now(),a:2}}
-    const l=tt-T;if(l<.12){const q=Math.sin(l/.12*Math.PI),w=Math.round(32*(1+.14*q)),hh=Math.round(32*(1-.18*q));sprite(x-w/2,y+1-hh,w,hh)}else sprite(x-16,y-31,32,32);
+    const l=tt-T;if(l<.12){const q=Math.sin(l/.12*Math.PI),w=Math.round(n*(1+.14*q)),hh=Math.round(n*(1-.18*q));sprite(x-w/2,y+1-hh,w,hh)}else sprite(x-n/2,y-(n-1),n,n);
     for(let k=0;k<16;k++){const dir=k%2?1:-1,vx=dir*(25+R()*70),vz=8+R()*30,z=Math.max(0,vz*l-120*l*l),a=clamp01(1-l/.45);if(a<=0)break;
       g.fillStyle=`rgba(232,214,196,${a})`;const sz=R()<.4?2:1;g.fillRect(Math.round(x+vx*l),Math.round(y+(R()-.5)*3-z),sz,sz)}
     return}
   // 's': a cloud of smoke bursts out, it's standing there as it thins
-  if(tt>=.2){g.drawImage(shadowImg,x-7,y-2);sprite(x-16,y-31,32,32)}
+  if(tt>=.2){g.drawImage(shadowImg,x-7,y-2);sprite(x-n/2,y-(n-1),n,n)}
   const A=tt<.12?tt/.12:clamp01(1-(tt-.12)/1),G=[[230,226,222],[204,198,198],[176,168,172]];
   for(let k=0;k<14;k++){const q=R()*Math.PI*2,sp=.6+R()*.8,r=Math.round(3+R()*3+tt*5),c=G[Math.floor(R()*3)];
     const cx=Math.round(x+Math.cos(q)*(3+tt*22*sp)),cy=Math.round(y-11+Math.sin(q)*(3+tt*12*sp)-tt*10);
@@ -4241,10 +4545,18 @@ function hidAllQuick(add){const n=st.tokens.filter(t=>t.hd).length;if(n)add('sho
 // everyone at once. The usual session push sends the new map and tokens to everyone.
 const PORTALS=[{k:'door',name:'Door',sub:'Leads to another map, or another spot on this one'},{k:'stairsdown',name:'Stairs down',sub:'Leads to another map, or another spot on this one'},
   {k:'stairsup',name:'Stairs up',sub:'Leads to another map, or another spot on this one'},{k:'entrance',name:'Cave entrance',sub:'Leads to another map, or another spot on this one'},
-  {k:'trapdoor',name:'Trapdoor',sub:'A hatch in the floor. Leads to another map, or another spot on this one'},{k:'hole',name:'Hole',sub:'A hole in the ground. Leads to another map, or another spot on this one'}];
-const PORTAL_VERB={door:'went through the door',stairsdown:'went down the stairs',stairsup:'went up the stairs',entrance:'went into the cave',trapdoor:'dropped through the trapdoor',hole:'dropped down the hole'};
+  {k:'trapdoor',name:'Trapdoor',sub:'A hatch in the floor. Leads to another map, or another spot on this one'},{k:'hole',name:'Hole',sub:'A hole in the ground. Leads to another map, or another spot on this one'},
+  {k:'hellgate',name:'Hellgate',sub:'A burning obsidian arch. Leads to another map, or another spot on this one'}];
+const PORTAL_VERB={door:'went through the door',stairsdown:'went down the stairs',stairsup:'went up the stairs',entrance:'went into the cave',trapdoor:'dropped through the trapdoor',hole:'dropped down the hole',hellgate:'stepped through the hellgate'};
 PORTALS.forEach(p=>{OBJ.push({...p,sub:p.sub+'. Double-click it to choose where.',g:'Doors & stairs'});SIZE[p.k]=[16,16]});
+SIZE.entrance=[32,24];   // a cave mouth reads better two squares wide; only its middle square (the dark opening) is the way in
+const portalHit=o=>o.k==='entrance'?[20,24]:SIZE[o.k];
 OBJ.push({k:'landing',name:'Landing spot',sub:'Where the party arrives through a door. Only you see it.',g:'Doors & stairs'});SIZE.landing=[16,16];
+SIZE.hellgate=[HPAT.hellgate[0][0].length,HPAT.hellgate[0].length];
+// hell traps: the fire geyser and the summoning circle are pressure plates (same fields), the brimstone keg is dynamite
+OBJ.push({k:'geyser',name:'Fire geyser',sub:'An iron grate that goes off when the party steps on it, like a pressure plate',g:'Hell'},
+  {k:'scircle',name:'Summoning circle',sub:'Goes off when the party steps in, like a pressure plate: link hidden demons to reveal them',g:'Hell'},
+  {k:'keg',name:'Brimstone keg',sub:'Light it to blast a crater, like dynamite',g:'Hell'});
 ICON.portal='M6 21V4h12v17 M3 21h18 M14 12h.5';
 ICON.go='M5 12h12 M12 6l6 6-6 6';
 ICON.link='M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1 M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1';
@@ -4256,7 +4568,7 @@ const objId=()=>'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6
 // who goes through: every Party character, plus any token someone plays in a live session
 const portalParty=t=>!!t&&((TOKINFO[t.s]||{}).group==='Party'||!!(mp.sess&&mp.sess.live&&mp.sess.assign[t.s]));
 const cellOf=(x,y)=>[Math.floor(x/GRID),Math.floor(y/GRID)];
-// drawn front-on, one square, like the buildings
+// drawn front-on like the buildings: one square, the cave entrance two
 function portalSprite(k,put,R,E,LN,w,h){const st1=C.stone,st2=C.stoned,dk=C.dark,wd=C.wood,wdd=C.woodd;
   if(k==='door'){R(0,0,16,16,st2);for(let y=0;y<16;y+=3)for(let x=(y/3&1)*2;x<16;x+=4)R(x,y,3,2,st1);
     R(3,3,10,13,C.door);R(3,3,10,1,mix(C.door,LIGHT,.25));for(const x of [5,8,11])R(x,4,1,12,mix(C.door,DARK,.3));
@@ -4265,8 +4577,15 @@ function portalSprite(k,put,R,E,LN,w,h){const st1=C.stone,st2=C.stoned,dk=C.dark
     for(let j=0;j<6;j++){const y=1+j*2,c=mix(st1,DARK,j*.14);R(2,y,12,2,c);R(2,y,12,1,mix(c,LIGHT,.18))}R(2,13,12,3,dk);R(1,1,1,15,mix(st2,DARK,.2));R(14,1,1,15,mix(st2,DARK,.2))}
   else if(k==='stairsup'){R(1,0,2,16,wdd);R(13,0,2,16,wdd);
     for(let j=0;j<7;j++){const y=1+j*2,c=mix(wd,LIGHT,j*.05);R(3,y,10,2,c);R(3,y+1,10,1,mix(c,DARK,.22))}R(3,15,10,1,wdd);R(1,0,2,1,mix(wdd,LIGHT,.2));R(13,0,2,1,mix(wdd,LIGHT,.2))}
-  else if(k==='entrance'){E(8,9,8,7.5,(x,y)=>x+y<12?C.rockl:x+y>20?C.rockd:C.rock);E(8,11,5,5.5,dk);R(3,11,10,5,dk);
-    R(2,5,2,11,wd);R(12,5,2,11,wd);R(2,4,12,2,wdd);R(2,4,12,1,mix(wdd,LIGHT,.25));R(4,14,8,2,[38,30,30])}
+  else if(k==='entrance'){   // two squares wide: a craggy rock outcrop with a dark arched mouth in the middle square
+    const rk=(x,y)=>{const n=hash(x>>1,y>>1,71),l=(16-x)*.5+(12-y);return l>9||n>.86?C.rockl:l<-4||n<.12?C.rockd:C.rock};
+    for(const[cx,cy,rx,ry]of[[16,16,16,8],[8,13,8,8],[24,12,9,9],[16,9,8,7],[4,18,4,5],[29,18,3,5]])E(cx,cy,rx,ry,rk);
+    for(const[x0,y0,x1,y1]of[[5,9,8,14],[26,7,24,12],[28,13,30,17],[3,16,5,19]])LN(x0,y0,x1,y1,C.rockd);   // cracks
+    E(16,15,8.5,9,mix(C.rockd,DARK,.2));R(7,15,18,9,mix(C.rockd,DARK,.2));   // shadowed lip round the opening
+    E(16,15,7,8,dk);R(9,15,14,9,dk);E(16,17,5,6.5,[30,22,24]);R(11,17,10,7,[30,22,24]);E(16,19,3,4.5,[14,10,12]);R(13,19,6,5,[14,10,12]);
+    for(const[x,y,n]of[[11,10,3],[14,8,2],[18,8,3],[21,10,2]])for(let j=0;j<n;j++)R(x,y+j,j<n-1?2:1,1,C.rockd);   // stalactite teeth
+    R(7,7,4,1,C.rockl);R(20,5,5,1,C.rockl);   // sunlit ledges
+    for(const[cx,cy,rx,ry]of[[5,22,2.5,1.8],[27,22,3,2],[9,23,1.6,1.2],[24,23,1.4,1]])E(cx,cy,rx,ry,(x,y)=>x+y<cx+cy?C.rockl:C.rockd)}   // stones at its foot
   else if(k==='trapdoor'){R(1,1,14,14,wdd);for(let j=0;j<4;j++){const y=2+j*3;R(2,y,12,3,j%2?wd:mix(wd,LIGHT,.08));R(2,y+2,12,1,mix(wd,DARK,.25))}
     R(2,3,3,2,C.metal);R(2,10,3,2,C.metal);R(1,1,14,1,mix(wdd,LIGHT,.2));
     E(11.5,8,2.2,2.2,C.metal);E(11.5,8,1.2,1.2,mix(wd,DARK,.15))}   // iron hinges and a ring pull
@@ -4286,7 +4605,8 @@ function portalAnchor(o,s,here,fromId,fromName){const objs=s.objects||[];
 // n free squares around the anchor, closest first (beside a door rather than on it, on the side facing into the map),
 // avoiding the tokens that stay and every door
 function portalSpots(s,a,n,keep){const cols=s.cols,rows=s.rows,taken=new Set();
-  (s.objects||[]).forEach(q=>{if(isPortalK(q.k))taken.add(cellOf(q.x,q.y).join())});keep.forEach(t=>taken.add(cellOf(t.x,t.y-1).join()));
+  (s.objects||[]).forEach(q=>{if(!isPortalK(q.k))return;const[w,h]=SIZE[q.k]||[16,16],[a,b]=cellOf(q.x-w/2+2,q.y-h/2+2),[c,d]=cellOf(q.x+w/2-2,q.y+h/2-2);   // every square it covers
+    for(let i=a;i<=c;i++)for(let j=b;j<=d;j++)taken.add(i+','+j)});keep.forEach(t=>taken.add(cellOf(t.x,t.y-1).join()));
   let[c0,r0]=cellOf(a.x,a.y);
   if(a.door){const dx=cols/2-(c0+.5),dy=rows/2-(r0+.5);if(Math.abs(dx)>Math.abs(dy))c0+=Math.sign(dx)||1;else r0+=Math.sign(dy)||1}
   const ok=(c,r)=>c>=0&&c<cols&&r>=2&&r<rows&&!taken.has(c+','+r),out=[];
@@ -4359,7 +4679,7 @@ function portalSay(t,back,follow,sticky){if(roomCtx&&t)t=`In “${roomName(lib.c
   if(sticky)return m.hidden=false,btn('Cancel',sticky);
   m.hidden=false;portalSay.t=setTimeout(()=>{m.hidden=true;if(portalLast&&Date.now()-portalLast.t>5000)portalLast=null},back||follow?9000:3500)}
 // the door a token is standing on
-const portalUnder=t=>st.objects.findIndex(o=>isPortalK(o.k)&&Math.abs(t.x-o.x)<=SIZE[o.k][0]/2&&Math.abs(t.y-o.y)<=SIZE[o.k][1]/2);
+const portalUnder=t=>st.objects.findIndex(o=>{if(!isPortalK(o.k))return false;const[w,h]=portalHit(o);return Math.abs(t.x-o.x)<=w/2&&Math.abs(t.y-o.y)<=h/2});
 // a token just finished a move: if it stopped on a door that opens by walking, that token goes through (DM / solo pages only)
 function portalStep(t,byPlayer,from){if(!t)return;
   if(mp.role==='player'){const i=portalUnder(t),o=st.objects[i];if(o&&o.lock&&o.to&&o.walk!==0)portalSay(`The ${portalName(o).toLowerCase()} won’t open.`);return}const i=portalUnder(t);if(i<0)return;const o=st.objects[i];
@@ -4499,7 +4819,7 @@ OBJ.push({k:'zone',name:'Trigger zone',sub:'An invisible area that does somethin
 ICON.zone='M13 2L4 14h7l-1 8 9-12h-7z';
 ICON.flame='M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-3 3-5 5-5 8 0 4 3 7 7 7z';
 const ZMSG_MAX=160,ZMAX=20;
-const isZone=o=>!!o&&o.k==='zone',isPlate=o=>!!o&&o.k==='plate',isLever=o=>!!o&&o.k==='lever',isTrig=o=>isZone(o)||isPlate(o)||isLever(o);
+const isZone=o=>!!o&&o.k==='zone',isPlate=o=>!!o&&(o.k==='plate'||o.k==='geyser'||o.k==='scircle'),isLever=o=>!!o&&o.k==='lever',isTrig=o=>isZone(o)||isPlate(o)||isLever(o);
 const isSq=o=>isPlate(o)||isLever(o);   // plates and levers are triggers one square big
 const zw=o=>isSq(o)?1:Math.max(1,Math.min(ZMAX,Math.round(+o.w)||2)),zh=o=>isSq(o)?1:Math.max(1,Math.min(ZMAX,Math.round(+o.h)||2));
 function osz(o){return isZone(o)||isWall(o)?[zw(o)*GRID,zh(o)*GRID]:isSpan(o)?spanSize(o):SIZE[o.k]}
@@ -4516,7 +4836,7 @@ function zoneSnapAll(list){let n=0;list.forEach(i=>{const o=st.objects[i];if(isT
 function zoneInit(o){if(!isTrig(o))return o;if(!o.id)o.id=objId();const pl=isSq(o);if(!pl){o.v=0;o.w=zw(o);o.h=zh(o)}
   if(isLever(o)&&!o.nm){o.nm='Lever '+st.objects.filter(isLever).length;o.rep=1;o.v=0}
   if(!o.nm)o.nm=pl?'Plate '+st.objects.filter(isPlate).length:'Trigger '+(st.objects.filter(isZone).length);if(o.rv===undefined)o.rv=0;if(!Array.isArray(o.tg))o.tg=[];zoneSnap(o);return o}
-const trigName=o=>o.nm||(isPlate(o)?'Pressure plate':isLever(o)?'Lever':'Trigger zone');
+const trigName=o=>o.nm||(o.k==='geyser'?'Fire geyser':o.k==='scircle'?'Summoning circle':isPlate(o)?'Pressure plate':isLever(o)?'Lever':'Trigger zone');
 // a plate only counts as a trigger once it has something to do
 const trigLive=o=>isZone(o)||isLever(o)||isPlate(o)&&!!o.id&&!!(String(o.msg||'').trim()||(o.tg||[]).length||(o.tk||[]).length||trigDie(o)||o.rv===1||o.rv===2&&zoneAreas(o).length);
 // the DM's page: zones are clickable, and are checked after everything else so a big one never hides what's in it
@@ -4664,10 +4984,10 @@ function zoneDraw(){if(mp.role==='player'||fogPreview)return;const now=performan
   zoneTargets(z).forEach(q=>{const qx=q.x*Z,qy=q.y*Z;ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(29,27,34,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(qx,qy);ctx.stroke();
     ctx.strokeStyle='#c8b4ff';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);const[w,h]=osz(q);ctx.strokeStyle='#c8b4ff';ctx.lineWidth=2;ctx.strokeRect((q.x-w/2-2)*Z,(q.y-h/2-2)*Z,(w+4)*Z,(h+4)*Z)});
   if(trigDie(z))zoneWatched(z).map(id=>st.tokens.find(t=>t.id===id)).filter(Boolean).forEach(t=>{const tx=t.x*Z,ty=(t.y-12)*Z;ctx.setLineDash([2,4]);ctx.strokeStyle='rgba(29,27,34,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(tx,ty);ctx.stroke();
-    ctx.strokeStyle='#ff7a6a';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ff7a6a';ctx.lineWidth=2;ctx.strokeRect((t.x-13)*Z,(t.y-31)*Z,26*Z,34*Z);
-    ctx.font='600 11px "Work Sans", system-ui, sans-serif';ctx.fillStyle='rgba(29,27,34,.85)';ctx.beginPath();ctx.roundRect((t.x-13)*Z,(t.y-31)*Z-18,16,16,4);ctx.fill();ctx.fillStyle='#ffb0a6';ctx.fillText('☠',(t.x-13)*Z+3,(t.y-31)*Z-6)});
+    ctx.strokeStyle='#ff7a6a';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ff7a6a';ctx.lineWidth=2;{const k=tsz(t.s)/32;ctx.strokeRect((t.x-13*k)*Z,(t.y-31*k)*Z,26*k*Z,(31*k+3)*Z)}
+    ctx.font='600 11px "Work Sans", system-ui, sans-serif';ctx.fillStyle='rgba(29,27,34,.85)';ctx.beginPath();const kk=tsz(t.s)/32;ctx.roundRect((t.x-13*kk)*Z,(t.y-31*kk)*Z-18,16,16,4);ctx.fill();ctx.fillStyle='#ffb0a6';ctx.fillText('☠',(t.x-13*kk)*Z+3,(t.y-31*kk)*Z-6)});
   zoneTokens(z).forEach(t=>{const tx=t.x*Z,ty=(t.y-12)*Z;ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(29,27,34,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(tx,ty);ctx.stroke();
-    ctx.strokeStyle='#ffb4d8';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ffb4d8';ctx.lineWidth=2;ctx.strokeRect((t.x-13)*Z,(t.y-31)*Z,26*Z,34*Z)})}
+    ctx.strokeStyle='#ffb4d8';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ffb4d8';ctx.lineWidth=2;const k=tsz(t.s)/32;ctx.strokeRect((t.x-13*k)*Z,(t.y-31*k)*Z,26*k*Z,(31*k+3)*Z)})}
 {$('zname').oninput=e=>zoneApply(o=>{o.nm=e.target.value.slice(0,40)});
  $('zmsg').oninput=e=>zoneApply(o=>{o.msg=e.target.value.slice(0,ZMSG_MAX)});
  $('zrv').onchange=e=>{zoneApply(o=>{o.rv=+e.target.value});const o=zoneEd&&st.objects[zoneEd.i];if(o&&o.rv===2&&!zoneAreas(o).length){zoneMarking=true;zoneLinking=false;zoneSync()}};
@@ -4691,13 +5011,13 @@ function zoneDraw(){if(mp.role==='player'||fogPreview)return;const now=performan
  cv.addEventListener('pointerdown',e=>{if(!zoneEd)return;
    if(zoneMarking&&e.button===0){e.stopImmediatePropagation();e.preventDefault();const p=toMap(e),c=zoneCell(p);zoneMarkDrag={a:c,b:c};return}
    if(zoneWatching&&e.button===0){e.stopImmediatePropagation();e.preventDefault();const p=toMap(e);
-     for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(!(p[0]>t.x-11&&p[0]<t.x+11&&p[1]>t.y-28&&p[1]<t.y+1))continue;if(!killable(t))return;
+     for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(!tokUnder(t,p))continue;if(!killable(t))return;
        if(!t.id)t.id=tokId();zoneApply(o=>{const l=zoneWatched(o).filter(id=>st.tokens.some(x=>x.id===id));o.dk=l.includes(t.id)?l.filter(id=>id!==t.id):[...l,t.id]});return}
      return}
    if(!zoneLinking||e.button!==0){if(e.button===0)zoneClose();return}
    e.stopImmediatePropagation();e.preventDefault();const p=toMap(e);let j=-1;
    // a token: link it (it goes hidden until the trigger reveals it) or unlink it
-   for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(!(p[0]>t.x-11&&p[0]<t.x+11&&p[1]>t.y-28&&p[1]<t.y+1))continue;if(tokPlayed(t))return;
+   for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(!tokUnder(t,p))continue;if(tokPlayed(t))return;
      if(!t.id)t.id=tokId();zoneApply(o=>{const l=(Array.isArray(o.tk)?o.tk:[]).filter(id=>st.tokens.some(x=>x.id===id));
        if(l.includes(t.id))o.tk=l.filter(id=>id!==t.id);else{o.tk=[...l,t.id];if(!o.en)o.en=entStyle;if(!t.hd){t.hd=1;delete t.rv;delete t.re}}});return}
    for(const zz of[false,true]){for(let i=st.objects.length-1;i>=0;i--){const q=st.objects[i];if(!zoneLinkable(q)||(isZone(q)||isWall(q))!==zz||q===st.objects[zoneEd.i])continue;const[w,h]=osz(q),m=zz?0:3;if(Math.abs(p[0]-q.x)<=w/2+m&&Math.abs(p[1]-q.y)<=h/2+m){j=i;break}}if(j>=0)break}

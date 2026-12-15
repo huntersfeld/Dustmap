@@ -10,7 +10,7 @@ const fail=m=>{throw new Error(m)};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,what,ms=6000){const t0=Date.now();for(;;){const v=await fn();if(v)return v;if(Date.now()-t0>ms)fail('timed out: '+what);await wait(100)}}
 const NAMES={u_dm:'Hunter',u_p1:'Alex'};
-const KINDS=['thrown','melee','arrow','shot','fire','frost','lightning','arcane','radiant','necrotic','acid','sonic'];
+const KINDS=['thrown','melee','arrow','shot','lasso','fire','frost','lightning','arcane','radiant','necrotic','acid','sonic'];
 
 (async()=>{const b=await chromium.launch();let code=0;
 try{

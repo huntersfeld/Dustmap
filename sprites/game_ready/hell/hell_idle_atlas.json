@@ -1,0 +1,219 @@
+{
+  "frame_duration_ms": 150,
+  "frames_per_animation": 8,
+  "pivot": {
+    "note": "bottom-centre standing point: (16, 31) in a 32x32 frame, (32, 63) in a 64x64 one"
+  },
+  "animations": {
+    "hell_imp_idle": {
+      "name": "Imp",
+      "variant": "A",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_imp_b_idle": {
+      "name": "Imp",
+      "variant": "B",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_imp_c_idle": {
+      "name": "Imp",
+      "variant": "C",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_lemure_idle": {
+      "name": "Lemure",
+      "variant": "A",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_lemure_b_idle": {
+      "name": "Lemure",
+      "variant": "B",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_lemure_c_idle": {
+      "name": "Lemure",
+      "variant": "C",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_hellhound_idle": {
+      "name": "Hell hound",
+      "variant": "A",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_hellhound_b_idle": {
+      "name": "Hell hound",
+      "variant": "B",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_hellhound_c_idle": {
+      "name": "Hell hound",
+      "variant": "C",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_brute_idle": {
+      "name": "Horned brute",
+      "variant": "A",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_brute_b_idle": {
+      "name": "Horned brute",
+      "variant": "B",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_brute_c_idle": {
+      "name": "Horned brute",
+      "variant": "C",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_bonedevil_idle": {
+      "name": "Bone devil",
+      "variant": "A",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_bonedevil_b_idle": {
+      "name": "Bone devil",
+      "variant": "B",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_bonedevil_c_idle": {
+      "name": "Bone devil",
+      "variant": "C",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_carrion_idle": {
+      "name": "Carrion fiend",
+      "variant": "A",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_carrion_b_idle": {
+      "name": "Carrion fiend",
+      "variant": "B",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_carrion_c_idle": {
+      "name": "Carrion fiend",
+      "variant": "C",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_cultist_idle": {
+      "name": "Cultist",
+      "variant": "A",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_cultist_b_idle": {
+      "name": "Cultist",
+      "variant": "B",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_cultist_c_idle": {
+      "name": "Cultist",
+      "variant": "C",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_gunslinger_idle": {
+      "name": "Damned gunslinger",
+      "variant": "A",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_gunslinger_b_idle": {
+      "name": "Damned gunslinger",
+      "variant": "B",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_gunslinger_c_idle": {
+      "name": "Damned gunslinger",
+      "variant": "C",
+      "size": 32,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_horned_idle": {
+      "name": "Horned devil",
+      "variant": "A",
+      "size": 64,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_horned_b_idle": {
+      "name": "Horned devil",
+      "variant": "B",
+      "size": 64,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_horned_c_idle": {
+      "name": "Horned devil",
+      "variant": "C",
+      "size": 64,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_pitfiend_idle": {
+      "name": "Pit fiend",
+      "variant": "A",
+      "size": 64,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_pitfiend_b_idle": {
+      "name": "Pit fiend",
+      "variant": "B",
+      "size": 64,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_pitfiend_c_idle": {
+      "name": "Pit fiend",
+      "variant": "C",
+      "size": 64,
+      "frames": 8,
+      "loop": true
+    }
+  }
+}
