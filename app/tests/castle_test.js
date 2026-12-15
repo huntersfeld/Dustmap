@@ -1,0 +1,61 @@
+// Castles (megastructures): the Castle and Infernal castle grounds. The outline you draw becomes one closed castle seen
+// from the front at an angle: front wall with a gate, battlements and roof, towers on the corners and spires inside.
+// Checks a sample devil castle draws without errors, the castle is solid to walk (+3) while the picture has no cliff
+// face, towers reach up over the ground behind it, drawing one with the UI works, and partial redraws (including an
+// edit just behind a castle, where its spires are) match a full redraw pixel for pixel.
+// Run after `python3 app/build_dustmap.py`. Writes app/tests/output/castle_*.png.
+const {chromium}=require('playwright');const path=require('path');const fs=require('fs');const {pathToFileURL}=require('url');
+const PAGE=pathToFileURL(path.resolve(__dirname,'..','dustmap.html')).href;const OUT=path.join(__dirname,'output');fs.mkdirSync(OUT,{recursive:true});
+const G=16,P=(c,r)=>[c*G,r*G];
+// a 50 x 34 hell map: lava, a brimstone shelf, a big infernal castle with a skull road up to its gate, and a small stone castle
+function sampleMap(){const ops=[];let sid=700;
+  const poly=(t,pts)=>ops.push({kind:'poly',layer:'ground',t,pts:pts.map(q=>P(...q)),sid:sid++});
+  const stroke=(t,r,pts)=>ops.push({kind:'stroke',layer:'ground',t,r,pts:pts.map(q=>P(...q)),sid:sid++});
+  stroke(12,40,[[-1,2],[10,1],[22,0.5]]);stroke(12,30,[[46,32],[52,26]]);
+  poly(11,[[6,8],[40,7],[44,14],[42,29],[30,32],[10,31],[4,20]]);
+  stroke(13,20,[[25,34],[25.5,28],[25,24]]);
+  poly(16,[[10,12],[18,10],[33,10],[39,13],[38,25],[28,24],[22,24],[12,25],[9,18]]);
+  poly(15,[[42,24],[49,24],[49,31],[42,31]]);
+  return{v:3,cols:50,rows:34,base:10,seed:31,rag:5,ops,objects:[],tokens:[],skip:[]}}
+(async()=>{const b=await chromium.launch();let code=0;
+try{const p=await b.newPage({viewport:{width:1500,height:1000}});
+const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message));const fail=m=>{throw new Error(m)};
+await p.goto(PAGE);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(1500);
+await p.evaluate(()=>{const a=document.getElementById('anim');a.checked=false;a.dispatchEvent(new Event('change'))});
+const file=path.join(OUT,'castle_sample.dustmap.json');
+fs.writeFileSync(file,JSON.stringify({format:'dustmap',kind:'map',version:1,name:'Devil castle',exported:new Date().toISOString(),map:sampleMap()}));
+await p.setInputFiles('#libfile',file);await p.waitForTimeout(2500);await p.keyboard.press('Escape');await p.keyboard.press('0');await p.waitForTimeout(600);
+const S=()=>p.evaluate(()=>window.__dustmap());
+const st=(await S()).st;if(st.cols!==50||st.ops.length<6)fail('the castle sample should be open, got '+st.cols+' cols with '+st.ops.length+' ops');
+const at=(c,r)=>p.evaluate(([x,y])=>{const t=window.__terrain(),i=y*t.W+x,d=t.cv.getContext('2d').getImageData(x,y,1,1).data;return{L:t.L[i],h:t.Hm[i],c:[d[0],d[1],d[2]]}},[Math.round(c*G),Math.round(r*G)]);
+const inside=await at(24,18);if(inside.L!==16||inside.h<3)fail('the castle should be solid (+3) to walk: '+JSON.stringify(inside));
+const road=await at(25,30);if(road.L!==13||road.h!==0)fail('the road up to the gate should stay flat: '+JSON.stringify(road));
+// the gate glows; the keep and towers reach over the ground behind the castle (above its north edge)
+const px=await p.evaluate(()=>{const t=window.__terrain(),d=t.cv.getContext('2d').getImageData(0,0,t.W,t.H).data;let gate=0,above=0,stone=0;
+  for(let y=0;y<t.H;y++)for(let x=0;x<t.W;x++){const i=(y*t.W+x)*4,r=d[i],g=d[i+1],b=d[i+2];
+    if(r===255&&g===206&&b===100)gate++;if(y<10*16&&x>10*16&&x<39*16&&t.L[y*t.W+x]!==16&&r<90&&g<70&&b<100&&b>r)above++;
+    if(r===236&&g===196&&b===92)stone++}return{gate,above,stone}});
+if(px.gate<20)fail('the infernal gate should glow: '+JSON.stringify(px));
+if(px.above<200)fail('spires should rise over the ground behind the castle: '+JSON.stringify(px));
+if(px.stone<3)fail('the stone castle should have gold finials on its spires: '+JSON.stringify(px));
+const box=await (await p.$('#map')).boundingBox();
+await p.screenshot({path:path.join(OUT,'castle_map.png'),clip:box});
+// draw a stone castle with Shape
+await p.keyboard.press('d');await p.click('#p-g15');await p.waitForTimeout(150);
+const dd=await S(),sc=(c,r)=>[box.x+(c*G-dd.cam.x)*dd.Z,box.y+(r*G-dd.cam.y)*dd.Z];
+for(const q of [[1,25],[9,25],[9,32],[1,32]]){await p.mouse.click(...sc(...q));await p.waitForTimeout(250)}
+await p.keyboard.press('Enter');await p.waitForTimeout(900);
+const nw=(await S()).st.ops.at(-1);if(nw.t!==15||nw.kind!=='poly')fail('the new castle should be a Castle shape: '+JSON.stringify(nw));
+// an edit just behind the big castle, where its spires stand, keeps them
+await p.click('#p-g10');for(const q of [[20,4],[30,4],[30,9],[20,9]]){await p.mouse.click(...sc(...q));await p.waitForTimeout(250)}
+await p.keyboard.press('Enter');await p.waitForTimeout(900);
+const sig=()=>p.evaluate(()=>{const t=window.__terrain(),d=t.cv.getContext('2d').getImageData(0,0,t.W,t.H).data;let h=0;for(let i=0;i<d.length;i++)h=(Math.imul(h,31)+d[i])|0;return h});
+const part=await sig();
+await p.evaluate(()=>{const r=document.getElementById('rag');r.dispatchEvent(new Event('input'))});await p.waitForTimeout(1500);
+const full=await sig();
+if(part!==full)fail('a partial redraw around castles differs from a full redraw');
+await p.screenshot({path:path.join(OUT,'castle_drawn.png'),clip:box});
+if(errs.length)fail(errs.join(' | '));
+console.log('PASS: castle');
+}catch(e){console.error('FAIL',e.message);code=1}
+await b.close();process.exit(code)})();
