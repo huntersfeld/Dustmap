@@ -52,6 +52,31 @@ const moved=await p.evaluate(()=>{const t=window.__terrain();return t.cv.getCont
 const ps=await p.evaluate(()=>window.__cparts());const np=ps.find(c=>c.i===big.i).parts.find(q=>q.n===sp.n);if(Math.round(np.b[0]-sp.b[0])!==40)fail('the keep should be listed where it was dropped: '+JSON.stringify(np));
 await p.screenshot({path:path.join(OUT,'castle_spire_moved.png'),clip:box});
 await p.keyboard.press('Control+z');await p.waitForTimeout(900);cop=(await S()).st.ops[big.i];if(cop.mv&&cop.mv[sp.n])fail('undo should put the keep back: '+JSON.stringify(cop.mv));
+// click a spire: it's selected with handles; drag its top handle up to make it taller, Del removes it, Restore brings it back
+const parts2=(await p.evaluate(()=>window.__cparts())).find(c=>c.i===big.i).parts,sp2=parts2.filter(q=>!q.hall&&!q.tower).sort((a,b)=>b.y-a.y)[0];
+d0=await S();
+await p.mouse.click(...scr(sp2.x,sp2.y-sp2.h*.5));await p.waitForTimeout(400);
+let ss=(await S()).sel;if(!ss||ss.type!=='cpart')fail('clicking a spire should select it: '+JSON.stringify(ss));
+{const g=(await p.evaluate(()=>window.__cparts())).find(c=>c.i===big.i).parts.find(q=>q.n===ss.n);Object.assign(sp2,g);if(g.hall)fail('the click should pick a spire, got a hall')}
+await p.mouse.move(...scr(sp2.x,sp2.y-sp2.h));await p.mouse.down();for(let k=1;k<=6;k++){await p.mouse.move(...scr(sp2.x,sp2.y-sp2.h-k*5));await p.waitForTimeout(30)}await p.mouse.up();await p.waitForTimeout(900);
+cop=(await S()).st.ops[big.i];if(!cop.pz||!cop.pz[sp2.n]||cop.pz[sp2.n].h!==Math.round(sp2.h)+30)fail('dragging the top handle should make the spire 30 px taller: '+JSON.stringify(cop.pz)+' was '+sp2.h);
+await p.screenshot({path:path.join(OUT,'castle_spire_resized.png'),clip:box});
+await p.keyboard.press('Delete');await p.waitForTimeout(900);
+cop=(await S()).st.ops[big.i];if(!(cop.pdel||[]).includes(sp2.n))fail('Del should remove the selected spire: '+JSON.stringify(cop.pdel));
+if((await p.evaluate(()=>window.__cparts())).find(c=>c.i===big.i).parts.some(q=>q.n===sp2.n))fail('a removed spire should not be drawn');
+const restore=await p.$('#selbar button[aria-label="Bring back removed pieces"]');if(!restore)fail('the castle should offer Restore after a removal');
+await restore.click();await p.waitForTimeout(900);if((await S()).st.ops[big.i].pdel)fail('Restore should bring the spire back');
+// + Spire adds one in the middle, selected
+await (await p.$('#selbar button[aria-label="Add a spire"]')).click();await p.waitForTimeout(900);
+cop=(await S()).st.ops[big.i];ss=(await S()).sel;if(!cop.add||cop.add.length!==1||ss.type!=='cpart'||ss.n!==1000)fail('+ Spire should add a selected spire: '+JSON.stringify(cop.add)+' '+JSON.stringify(ss));
+if(!(await p.evaluate(()=>window.__cparts())).find(c=>c.i===big.i).parts.some(q=>q.n===1000))fail('the added spire should be drawn');
+await p.keyboard.press('Escape');
+// a castle brushed on becomes a shape with a few corners (no brush path to look at)
+await p.keyboard.press('b');await p.click('#p-g15');d0=await S();
+await p.mouse.move(...scr(80,420));await p.mouse.down();for(let k=0;k<=24;k++){const a=k/24*Math.PI*2;await p.mouse.move(...scr(80+Math.cos(a)*40,440+Math.sin(a)*24));await p.waitForTimeout(15)}
+await p.mouse.up();await p.waitForTimeout(900);
+const bc=(await S()).st.ops.find(o=>o.t===15&&o.pts.some(q=>q[0]<130&&q[1]>380));if(!bc||bc.kind!=='poly'||bc.pts.length>30)fail('a brushed castle should become a simple shape: '+JSON.stringify(bc&&{k:bc.kind,n:bc.pts.length}));
+await p.keyboard.press('v');
 // draw a stone castle with Shape
 await p.keyboard.press('d');await p.click('#p-g15');await p.waitForTimeout(150);
 const dd=await S(),sc=(c,r)=>[box.x+(c*G-dd.cam.x)*dd.Z,box.y+(r*G-dd.cam.y)*dd.Z];
