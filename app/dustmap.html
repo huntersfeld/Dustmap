@@ -1153,12 +1153,19 @@ function paintMap(img,R,seed,opts={}){
   const dW=distIn(mW),dWo=distIn(not(mW)),dSo=distIn(not(mS)),dB=distIn(mB),dRo=distIn(not(mR)),dTo=distIn(not(mT)),dR=distIn(mR),dStO=distIn(not(mSt));
   // ruts follow the merged road shape, so crossings and junctions join up cleanly
   const localMax=(x,y)=>{let m=0;for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){const xx=x+i,yy=y+j;if(xx>=0&&yy>=0&&xx<W&&yy<H){const v=dR[yy*W+xx];if(v>m)m=v}}return m};
-  // lava: banded by distance from its shore (capped at 12 px: an edit repaints at least 14 px around itself, so a partial redraw matches), wobbled by a flow field;
-  // cooled crust plates drift on it with hot rims, and a few bright streaks
-  const plate=i=>pl[i]>.74&&dLv[i]>4;
-  const lavaC=(i,x,y)=>{const d=dLv[i];if(d<=1)return C.crust;if(plate(i)){const e=(x>0&&!plate(i-1))||(x<W-1&&!plate(i+1))||(y>0&&!plate(i-W))||(y<H-1&&!plate(i+W));return e?C.lavah:sv[i]>.5?C.crust2:C.crust}
-    const dd=Math.min(d,12)+(fl[i]-.5)*5;if(dd>7&&Math.abs(sk[i]-.5)<.008)return C.lavay;
-    return dd<2.5?C.lava0:dd<4.5?C.lava1:dd<7.5?C.lava2:dd<10.5||fl[i]<.6?C.lava3:C.lava4};
+  // lava: one heat value per pixel, the cooler of a shore ramp (dark at the edge, hotter inward; distance capped at 12 px because an edit
+  // repaints at least 14 px around itself, so a partial redraw matches) and a lake pattern (three noise scales), so the shore bands fade
+  // into the lake with no seam. Cool patches grow a dark wrinkled skin, hot ones a few bubbles and bright streaks; small crust plates
+  // with hot rims drift only in the mid-heat lava.
+  const lbig=field(56,seed+87),lmid=field(18,seed+88),lakeH=i=>lbig[i]*.6+lmid[i]*.3+fl[i]*.1;
+  const plate=i=>pl[i]>.76&&dLv[i]>4&&lakeH(i)>.37&&lakeH(i)<.52;
+  const lavaC=(i,x,y)=>{const d=dLv[i];if(d<=1)return C.crust;const X=x+OX,Y=y+OY,h=lakeH(i);
+    if(plate(i)){const e=(x>0&&!plate(i-1))||(x<W-1&&!plate(i+1))||(y>0&&!plate(i-W))||(y<H-1&&!plate(i+W));return e?C.lavah:sv[i]>.5?C.crust2:C.crust}
+    const sh=.2+.04*(Math.min(d,12)+(fl[i]-.5)*4),v=Math.min(sh,h);
+    if(v===h&&h<.34)return Math.abs(sk[i]-.5)<.03?C.lava2:h<.28?C.crust2:C.lava0;
+    if(h>.55&&sh>h){const bx=Math.floor(X/11),by=Math.floor(Y/11);if(hash(bx,by,seed+89)>.86){const q=Math.hypot(X-bx*11-3-hash(bx,by,seed+3)*5,Y-by*11-3-hash(bx,by,seed+4)*5);if(q<1.3)return C.lavay;if(q<2.4)return C.lava4}}
+    if(v>.47&&Math.abs(sk[i]-.5)<.008)return C.lavay;
+    return v<.3?C.lava0:v<.4?C.lava1:v<.47?C.lava2:v<.6?C.lava3:C.lava4};
   // mesa terrain sits flat like any other ground (raise it with Cliffs), so it has no cliff, shadow or outline of its own
   const cliff=new Uint8Array(W*H),shad=new Uint8Array(W*H),ol=new Uint8Array(W*H);
   // raised stone is solid rock: dark cave-wall texture on top, with a lighter rim where it drops away
