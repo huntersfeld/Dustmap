@@ -1285,7 +1285,7 @@ function paintMap(img,R,seed,opts={}){
     // all rail shadows before any steel, so a track drawn upward looks the same as one drawn downward
     for(const[x,y,nx,ny]of smp)for(const side of [-3,3])P2(x+nx*side,y+ny*side+1,C.raild);
     for(const[x,y,nx,ny]of smp)for(const side of [-3,3])P2(x+nx*side,y+ny*side,C.rail)}
-  const cov=new Uint8Array(W*H);drawCastles(R,data,put,cov,seed);
+  const cov=new Uint8Array(W*H);drawCastles(R,data,put,cov,seed,opts.noScatter?null:CPARTS);
   if(opts.noScatter)return gen;
   const emit=(pre,o)=>{const key=`${pre}:${Math.round(o.x+OX)}:${Math.round(o.y+OY)}`;gen.push({key,o:{...o,x:o.x+OX,y:o.y+OY}});if(!skip.has(key))drawObject(data,W,H,o)};
   const blocked=i=>mW[i]||dWo[i]<=2||mM[i]||cliff[i]||ol[i]||face[i]||mR[i]||dRo[i]<=1||rockTop(i)||rail[i]||mLv[i]||dLvo[i]<=2||mSk[i]||mCi[i]||cov[i]||L[i]===15||L[i]===16;
@@ -1361,9 +1361,16 @@ const CPAL=[{wall:[[150,144,136],[140,134,128],[160,154,146]],mort:[100,94,92],t
   roof:[[84,32,50],[108,42,62],[134,56,78],[162,80,104]],win:[34,28,38],winl:[90,82,92],trim:[188,182,172],tip:[196,52,56],gold:[236,196,92]},
  {wall:[[52,44,60],[46,40,52],[62,52,70]],mort:[26,20,28],top:[226,216,192],base:[34,28,38],
   roof:[[22,18,28],[36,28,44],[54,42,64],[78,62,92]],win:[230,60,34],winl:[255,190,90],trim:[226,216,192],tip:[240,232,210],gold:[240,232,210]}];
-function drawCastles(R,data,put,cov,seed){const{L,own}=R,ids=new Set();for(let i=0;i<W*H;i++)if(L[i]===15||L[i]===16)ids.add(own[i]);
-  [...ids].sort((a,b)=>a-b).forEach(oi=>drawCastle(R,oi,data,put,cov,seed))}
-function drawCastle(R,oi,data,put,cov,seed){const{L,own}=R,op=R.ops[oi],t=op.t,P=CPAL[t===16?1:0],hell=t===16,N=W*H;
+// CPARTS: where each castle's towers, spires and halls were last drawn (map coordinates), by castle op index, so Select can
+// pick one up and drag it. A move is kept on the castle op as op.mv[n] = [dx, dy], n being the part's place in the order
+// the castle generates its parts, and is applied after they're laid out (so moving one never reshuffles the others).
+const CPARTS=new Map();
+function drawCastles(R,data,put,cov,seed,rec){const{L,own}=R,ids=new Set();for(let i=0;i<W*H;i++)if(L[i]===15||L[i]===16)ids.add(own[i]);
+  [...ids].sort((a,b)=>a-b).forEach(oi=>drawCastle(R,oi,data,put,cov,seed,rec))}
+// a part's box: [x0, y0, x1, y1] around everything it draws
+function cpartBox(o){if(o.hall)return[o.x-o.w/2,o.y-o.fh-o.d,o.x+o.w/2,o.y];const cone=!o.tower||o.hell?Math.round(o.r*(o.tower?2.2:3))+5:Math.round(o.r*.45)+10;
+  return[o.x-o.r-2,o.y-o.h-cone,o.x+o.r+2,o.y+Math.round(o.r*.45)+1]}
+function drawCastle(R,oi,data,put,cov,seed,rec){const{L,own}=R,op=R.ops[oi],t=op.t,P=CPAL[t===16?1:0],hell=t===16,N=W*H;
   const m=new Uint8Array(N);let bx0=W,by0=H,bx1=-1,by1=-1,area=0,sx=0,sy=0;
   for(let i=0;i<N;i++)if(L[i]===t&&own[i]===oi){m[i]=1;const x=i%W,y=(i/W)|0;area++;sx+=x;sy+=y;if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y}
   if(!area)return;
@@ -1433,6 +1440,8 @@ function drawCastle(R,oi,data,put,cov,seed){const{L,own}=R,op=R.ops[oi],t=op.t,P
   if(keep){const r=Math.max(6,Math.min(tr,dC[keep.y*W+keep.x]-2));if(room(keep.x,keep.y,r))items.push({x:keep.x,y:keep.y,r,h:Math.round(FH*2.4)+Math.round(minDim/6)})}
   for(let k=0,n=1;k<500&&n<nS;k++){const x=bx0+Math.floor(Rt()*(bx1-bx0+1)),y=by0+Math.floor(Rt()*(by1-by0+1)),i=y*W+x,r=Math.round(tr*(.45+Rt()*.3)),h=Math.round(FH*(1.4+Rt()*1.2));
     if(!m[i]||sd[i]<FH+6||dC[i]<r+2||!room(x,y,r))continue;items.push({x,y,r,h});n++}
+  items.forEach((o,n)=>{o.n=n;o.hell=hell;const d=op.mv&&op.mv[n];if(d){o.x+=d[0];o.y+=d[1]}});
+  if(rec)rec.set(oi,{sid:op.sid,parts:items.map(o=>{const b=cpartBox(o);return{n:o.n,y:o.y+OY,b:[b[0]+OX,b[1]+OY,b[2]+OX,b[3]+OY]}})});
   items.sort((a,b)=>a.y-b.y).forEach(o=>o.hall?castleHall(o,P,hell,P2,seed):castleTower(o,P,hell,P2,seed))}
 // an inner hall: a box standing on the castle roof, its front edge at (x, y), w wide and d deep, with a front wall fh tall and
 // a hipped roof over its footprint (lifted by fh)
@@ -1476,12 +1485,13 @@ function castleTower(o,P,hell,P2,seed){const{x:cx,y:cy,r}=o,top=Math.round(cy-o.
 const tcan=document.createElement('canvas');const tctx=tcan.getContext('2d');
 const ocan=document.createElement('canvas');const octx=ocan.getContext('2d');
 let lastRenderT=0;
-function renderTerrain(){dRect=null;if(tcan.width!==W||tcan.height!==H){tcan.width=W;tcan.height=H}const img=tctx.createImageData(W,H);lastR=rasterize(st.ops,st.seed,st.rag,st.base);lastGen=paintMap(img,lastR,st.seed,{skip:new Set(st.skip||[])});tctx.putImageData(img,0,0);dirty=false;lastRenderT=performance.now()}
+function renderTerrain(){dRect=null;CPARTS.clear();if(tcan.width!==W||tcan.height!==H){tcan.width=W;tcan.height=H}const img=tctx.createImageData(W,H);lastR=rasterize(st.ops,st.seed,st.rag,st.base);lastGen=paintMap(img,lastR,st.seed,{skip:new Set(st.skip||[])});tctx.putImageData(img,0,0);dirty=false;lastRenderT=performance.now()}
 // Redraw only a rectangle of the map (plus a margin for shadows, shorelines and cliff faces).
 let dRect=null;
 function markRect(x0,y0,x1,y1){dRect=dRect?[Math.min(dRect[0],x0),Math.min(dRect[1],y0),Math.max(dRect[2],x1),Math.max(dRect[3],y1)]:[x0,y0,x1,y1]}
 function opBox(op){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[x,y]of op.pts){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
-  const pad=(op.r||0)+st.rag+6+(op.layer==='height'?6:0);if(CASTLE(op.t))return[x0-pad-20,y0-pad-CASTLE_UP,x1+pad+20,y1+pad+12];
+  const pad=(op.r||0)+st.rag+6+(op.layer==='height'?6:0);if(CASTLE(op.t)){let mx=0,my=0;for(const d of Object.values(op.mv||{})){mx=Math.max(mx,Math.abs(d[0]));my=Math.max(my,Math.abs(d[1]))}
+    return[x0-pad-20-mx,y0-pad-CASTLE_UP-my,x1+pad+20+mx,y1+pad+12+my]}
   return[x0-pad,y0-pad,x1+pad,y1+pad+(op.layer==='height'?12:0)]}
 const markOp=op=>{if(op&&op.pts&&op.pts.length)markRect(...opBox(op))};
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
@@ -1969,7 +1979,7 @@ function draw(ts){
   // tinted preview follows it, and the terrain is repainted once the pointer rests for SETTLE ms or lets go
   // ("rests": no move for SETTLE ms and for at least two frames, so a slow machine that only manages a few frames a second
   // doesn't take its own frame gaps for a pause)
-  const busy=drag&&(drag.kind==='vertex'||drag.kind==='op');
+  const busy=drag&&(drag.kind==='vertex'||drag.kind==='op'||drag.kind==='cpart');
   if(busy){if(drag.mv!==drag.seen){drag.seen=drag.mv;drag.still=0}else drag.still=(drag.still||0)+1}
   if(dirty)renderTerrain();else if(dRect&&lastR&&!(busy&&(drag.still<2||performance.now()-(drag.mv||0)<SETTLE)))renderRegion();if(objDirty)renderObjects();
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#120f14';ctx.fillRect(0,0,cv.width,cv.height);
@@ -2008,6 +2018,9 @@ function draw(ts){
   if(drag&&drag.kind==='token'){const t=st.tokens[drag.i];const ws=walkRule()?walkSnap(t):null,sx=ws?ws[0]:altDown?t.x:Math.round(t.x/8)*8,sy=ws?ws[1]:altDown?t.y:Math.round(t.y/8)*8;
     const isC=(sx%16===8)&&(sy%16===8);if(isC){ctx.fillStyle='rgba(242,196,159,.18)';ctx.fillRect((sx-8)*Z,(sy-8)*Z,16*Z,16*Z)}
     ctx.beginPath();ctx.moveTo(sx*Z,sy*Z-7);ctx.lineTo(sx*Z+7,sy*Z);ctx.lineTo(sx*Z,sy*Z+7);ctx.lineTo(sx*Z-7,sy*Z);ctx.closePath();ctx.fillStyle='#f2c49f';ctx.fill();ctx.strokeStyle='#1d1b22';ctx.lineWidth=2;ctx.stroke()}
+  // a castle part being dragged: its outline where it will land
+  if(drag&&drag.kind==='cpart'){const op=st.ops[drag.i],d=op&&op.mv&&op.mv[drag.n]||drag.orig,b=drag.b,ox=d[0]-drag.orig[0],oy=d[1]-drag.orig[1];
+    ctx.save();ctx.setLineDash([6,4]);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.strokeRect((b[0]+ox)*Z,(b[1]+oy)*Z,(b[2]-b[0])*Z,(b[3]-b[1])*Z);ctx.restore()}
   // shape draft
   if(tool==='draw'&&draft.length){const p=draft.map(sc);const cur=hover?sc(hover):p[p.length-1];
     const nearFirst=draft.length>=3&&hover&&dist(hover,draft[0])<7;
@@ -2100,8 +2113,14 @@ function hit(p){
   {const s=spanHit(p);if(s>=0)return{type:'obj',i:s}}
   {const z=zoneHit(p);if(z>=0)return{type:'obj',i:z}}
   const skip=new Set(st.skip||[]);for(let i=lastGen.length-1;i>=0;i--){const g=lastGen[i];if(skip.has(g.key))continue;const[w,h]=SIZE[g.o.k];if(Math.abs(p[0]-g.o.x)<=w/2+1&&Math.abs(p[1]-g.o.y)<=h/2+1)return{type:'gen',g}}
+  {const c=cpartHit(p);if(c)return c}
   for(let i=st.ops.length-1;i>=0;i--){const op=st.ops[i];if(opHas(op,p[0],p[1]))return{type:'op',i}}
   return null}
+// a castle's tower, spire or hall under p (the nearest one in front first), from the last castles drawn
+function cpartHit(p){let best=null;
+  for(const[oi,c]of CPARTS){const op=st.ops[oi];if(!op||op.sid!==c.sid||!CASTLE(op.t))continue;
+    for(const q of c.parts){const b=q.b;if(p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]&&(!best||q.y>best.y||(q.y===best.y&&oi>best.i)))best={type:'cpart',i:oi,n:q.n,y:q.y,b}}}
+  return best}
 let lastTap=0;
 let panning=null,spaceDown=false,altDown=false,wacc=0,edgeTabs=[],hoverScr=null;
 const scrPt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left+cam.x*Z,e.clientY-r.top+cam.y*Z]};
@@ -2173,6 +2192,8 @@ cv.addEventListener('pointerdown',e=>{const p=toMap(e);cv.setPointerCapture(e.po
     if((o.k==='zone'||o.k==='iwall')&&!cur.includes(h.i)){setObjSel([h.i]);hist.pop();updUndo();panning={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y};syncUI();return}
     if(cur.includes(h.i))list=cur;else if(o.g&&!altDown)list=st.objects.map((q,i)=>q.g===o.g?i:-1).filter(i=>i>=0);else list=[h.i];
     setObjSel(list);drag={kind:'objs',list,start:p,orig:list.map(i=>[st.objects[i].x,st.objects[i].y]),moved:false}}
+  else if(h.type==='cpart'){   // drag one of a castle's towers, spires or halls; the castle gets selected
+    const op=st.ops[h.i];sel={type:'op',i:h.i};drag={kind:'cpart',i:h.i,n:h.n,start:p,orig:(op.mv&&op.mv[h.n]||[0,0]).slice(),b:h.b,moved:false}}
   else if(h.type==='gen'){ // pick up an auto-placed item: it becomes a normal object and the generator leaves its spot empty
     st.skip=st.skip||[];st.skip.push(h.g.key);st.objects.push({...h.g.o});const i=st.objects.length-1;
     if(addKey){objDirty=true;const[gw,gh]=SIZE[h.g.o.k];markRect(h.g.o.x-gw/2-6,h.g.o.y-gh/2-6,h.g.o.x+gw/2+8,h.g.o.y+gh/2+8);setObjSel([...selList(),i]);save();syncUI();return}
@@ -2203,6 +2224,8 @@ cv.addEventListener('pointermove',e=>{if(boxSel){boxSel.b=toMap(e);return}
     if(walkRule()){const r=walkDrag(o,[nx,ny]);t.x=r.p[0];t.y=r.p[1];if(r.why&&!drag.bumped)walkSay(r.why,r.o);drag.bumped=!!r.why}else{t.x=nx;t.y=ny}if(drag.path)drag.path.push([t.x,t.y]);
     if(fogWalk(t,o,[t.x,t.y]))mpChanged()}
   else if(drag.kind==='objs'){const dx=p[0]-drag.start[0],dy=p[1]-drag.start[1];if(Math.abs(dx)+Math.abs(dy)>.5)drag.moved=true;drag.list.forEach((i,k)=>{st.objects[i].x=Math.round(drag.orig[k][0]+dx);st.objects[i].y=Math.round(drag.orig[k][1]+dy)});objDirty=true}
+  else if(drag.kind==='cpart'){const op=st.ops[drag.i];if(!op)return;const dx=Math.round(p[0]-drag.start[0]),dy=Math.round(p[1]-drag.start[1]);if(dx||dy)drag.moved=true;
+    drag.mv=performance.now();markOp(op);op.mv={...(op.mv||{}),[drag.n]:[drag.orig[0]+dx,drag.orig[1]+dy]};markOp(op)}
   else if(drag.kind==='op'){const dx=p[0]-drag.start[0],dy=p[1]-drag.start[1];if(Math.abs(dx)+Math.abs(dy)>.5)drag.moved=true;
     markOp(st.ops[drag.i]);st.ops[drag.i].pts=drag.orig.map(q=>[q[0]+dx,q[1]+dy]);markOp(st.ops[drag.i])}});
 // A finished brush stroke joins the earlier strokes of the same terrain it overlaps: one shape with one edge, the slivers
@@ -2247,7 +2270,7 @@ function up(){
   else if(drag.kind==='token'&&!altDown){const t=st.tokens[drag.i],o=[t.x,t.y];t.x=Math.round(t.x/8)*8;t.y=Math.round(t.y/8)*8;fogWalk(t,o,[t.x,t.y])}
   if(drag.kind==='token'){const t=st.tokens[drag.i];mpMoved(t);if(drag.path)zoneStep(t,[...drag.path,[t.x,t.y]]);portalStep(t,false,drag.from)}
   if(drag.kind==='objs'&&drag.moved)zoneSnapAll(drag.list)
-  if((drag.kind==='op'||drag.kind==='objs')&&!drag.moved&&!drag.adopted){hist.pop();updUndo()}
+  if((drag.kind==='op'||drag.kind==='objs'||drag.kind==='cpart')&&!drag.moved&&!drag.adopted){hist.pop();updUndo()}
   if(drag.kind==='objs')objDirty=true;
   drag=null;save()}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
@@ -2599,7 +2622,7 @@ function syncHint(){if(roomCtx)return;const h=$('hint');h.replaceChildren();
     if(sel.type==='token'){const t=st.tokens[sel.i];pill(t?tokLabel(t.s)+' selected':'Token selected');add('Arrow keys or <kbd>WASD</kbd> step one square · <kbd>Enter</kbd> clears the path');if(killable(t)&&mp.role!=='player')add('<kbd>K</kbd> kills it');if(t&&tokHid(t)&&mp.role!=='player')add('Hidden from players')}
     else if(sel.type!=='op'){const l=selList();pill(l.length===1?OBJ.find(o=>o.k===st.objects[l[0]].k).name+' selected':`${l.length} objects selected`)}
     else{const op=st.ops[sel.i];pill((op.layer==='ground'?TERR[op.t].name:op.blast?'Crater':elevName(op.h,op.s))+' selected');
-      add(op.layer==='height'?'Drag corners to reshape · <kbd>↑</kbd> <kbd>↓</kbd> raise or lower':'Drag corners to reshape')}}}
+      add(op.layer==='height'?'Drag corners to reshape · <kbd>↑</kbd> <kbd>↓</kbd> raise or lower':CASTLE(op.t)?'Drag corners to reshape · drag a tower or spire to move it':'Drag corners to reshape')}}}
 // ================= tooltips =================
 // Every control carries data-tip (name), data-key (shortcut) and data-sub (a one-line note). One floating tip shows them on hover.
 const tipEl=$('tip');let tipT=0,tipOn=null,tipWarm=0;
@@ -5730,6 +5753,7 @@ function gorgeOpen(){const s=libClean(gorgeMap());if(!s)return;const m=libAdd('O
 $('libgorge').onclick=gorgeOpen;$('gorge').onclick=()=>{menuShow(false);gorgeOpen()};
 // read-only peek for the tests
 window.__terrain=()=>({cv:tcan,L:lastR.L,Hm:lastR.Hm,W,H});
+window.__cparts=()=>[...CPARTS].map(([i,c])=>({i,parts:c.parts}));
 window.__genKeys=()=>(lastGen||[]).map(g=>g.key);   // tests: keys of the auto-placed items
 window.__walk={rule:()=>walkRule(),level:(x,y)=>walkHeights(walkRaster())[walkIx(x,y)],reach:(a,b)=>walkReach(a,b),line:(a,b)=>walkLine(a,b),along:(a,b)=>walkAlong(a,b),save(){objDirty=true;save()},moved(){mpMoved(st.tokens.find(t=>t.s===0))}};   // tests
 window.__mpMe=()=>mp.me;window.__entClock=v=>{entClock=v==null?null:+v};window.__rooms={fogAll(){st.fog=fogAll('1');st.fogWalk=true;save()},clearTokens(){st.tokens=[];save()},addObj(o){st.objects.push(o);objDirty=true;save()},roll:r=>rollPost(r),rolls:()=>rolls.map(r=>r.l+'|'+(r.p||''))};   // tests
