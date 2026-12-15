@@ -40,6 +40,18 @@ if(px.above<200)fail('spires should rise over the ground behind the castle: '+JS
 if(px.stone<3)fail('the stone castle should have gold finials on its spires: '+JSON.stringify(px));
 const box=await (await p.$('#map')).boundingBox();
 await p.screenshot({path:path.join(OUT,'castle_map.png'),clip:box});
+// Select picks up a spire and drags it; the move is kept on the castle (op.mv) and undoes
+await p.keyboard.press('v');await p.waitForTimeout(100);
+const parts=await p.evaluate(()=>window.__cparts());const big=parts.find(c=>c.parts.length>4);if(!big)fail('the castle should list its towers and spires: '+JSON.stringify(parts));
+const sp=big.parts.reduce((a,q)=>(q.b[3]-q.b[1])>(a.b[3]-a.b[1])?q:a);   // the tallest: the keep
+let d0=await S();const scr=(x,y)=>[box.x+(x-d0.cam.x)*d0.Z,box.y+(y-d0.cam.y)*d0.Z];
+const gx=(sp.b[0]+sp.b[2])/2,gy=sp.b[1]+(sp.b[3]-sp.b[1])*.6,before=await p.evaluate(()=>{const t=window.__terrain();return t.cv.getContext('2d').getImageData(0,0,t.W,t.H).data.join()});
+await p.mouse.move(...scr(gx,gy));await p.mouse.down();for(let k=1;k<=8;k++){await p.mouse.move(...scr(gx+k*5,gy+k*2));await p.waitForTimeout(30)}await p.mouse.up();await p.waitForTimeout(900);
+let cop=(await S()).st.ops[big.i];const mv=cop.mv&&cop.mv[sp.n];if(!mv||mv[0]!==40||mv[1]!==16)fail('dragging the keep should move it 40, 16: '+JSON.stringify(cop.mv));
+const moved=await p.evaluate(()=>{const t=window.__terrain();return t.cv.getContext('2d').getImageData(0,0,t.W,t.H).data.join()});if(moved===before)fail('the castle should redraw with the keep moved');
+const ps=await p.evaluate(()=>window.__cparts());const np=ps.find(c=>c.i===big.i).parts.find(q=>q.n===sp.n);if(Math.round(np.b[0]-sp.b[0])!==40)fail('the keep should be listed where it was dropped: '+JSON.stringify(np));
+await p.screenshot({path:path.join(OUT,'castle_spire_moved.png'),clip:box});
+await p.keyboard.press('Control+z');await p.waitForTimeout(900);cop=(await S()).st.ops[big.i];if(cop.mv&&cop.mv[sp.n])fail('undo should put the keep back: '+JSON.stringify(cop.mv));
 // draw a stone castle with Shape
 await p.keyboard.press('d');await p.click('#p-g15');await p.waitForTimeout(150);
 const dd=await S(),sc=(c,r)=>[box.x+(c*G-dd.cam.x)*dd.Z,box.y+(r*G-dd.cam.y)*dd.Z];
