@@ -458,11 +458,6 @@ a.btn{text-decoration:none;color:var(--fg)}
       </div>
       <div class="pane" id="paints"></div>
       <div class="pane" id="pane-size"><span class="tsep"></span><div class="seg" id="sizes" role="group" aria-label="Size"></div></div>
-      <div class="pane" id="pane-castle"><span class="tsep"></span>
-        <div class="seg" id="wallw" role="group" aria-label="Wall thickness"></div>
-        <button class="sw" id="ctow" aria-label="Towers on the corners" aria-pressed="true" data-tip="Towers on the corners" data-sub="A wall drawn with Shape gets a tower on every corner you click"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21V9l2-3 2 3v12M15 21V9l2-3 2 3v12M9 21v-7h6v7M4 21h16"/></svg></button>
-        <div class="seg" id="towd" role="group" aria-label="Tower size"></div>
-      </div>
       <div class="pane" id="objs"></div>
       <div class="pane" id="toks"></div>
       <div class="pane" id="pane-place"><span class="tsep"></span>
@@ -663,18 +658,14 @@ const TERR=[
  {name:'Ash',key:'',sub:'Hell ground: cinders and embers. Lower it for a glowing abyss',sep:true},{name:'Brimstone',key:'',sub:'Dark basalt; raise it for cliffs with glowing cracks'},
  {name:'Lava',key:'',sub:'Black crust shore, scorched edges, hot core'},{name:'Skull road',key:'',sub:'Bone-paved road; climbs one level at a time'},
  {name:'Infernal citadel',key:'',sub:'Fills with obsidian spires, forges and cages'},
- // castle set: 15-18. Built structures for megastructures (castles, fortresses, hell keeps). Walls stand two levels above the
- // ground they're on and towers three, so players can't walk through them; paint any ground over a wall to cut a gate.
- {name:'Castle wall',key:'',sub:'Crenellated stone wall. Brush a run of wall, or use Shape: click its corners for straight walls with towers',sep:true},
- {name:'Castle tower',key:'',sub:'Stone tower with a slate spire. Click with the brush for a round tower; a Shape makes a keep of any outline'},
- {name:'Infernal wall',key:'',sub:'Obsidian battlements with bone merlons. Brush it, or click its corners with Shape'},
- {name:'Infernal spire',key:'',sub:'Black spire with glowing seams and a bone tip. Click with the brush, or draw any outline'}];
+ // castles: 15-16. The outline you draw becomes one closed castle seen from the front at an angle, like the buildings:
+ // a front wall with a gate, battlements and a roof over the rest, towers on the corners and spires rising from inside.
+ {name:'Castle',key:'',sub:'Draw its outline: a closed stone castle with a gate, towers on the corners and spires inside',sep:true},
+ {name:'Infernal castle',key:'',sub:'Draw its outline: an obsidian castle with bone trim, glowing windows and a fiery gate'}];
 const HELLG=t=>t===10||t===11||t===14;
-// castle walls and towers (see TERR 15-18)
-const WALLT=t=>t===15||t===17,TOWT=t=>t===16||t===18,CASTLE=t=>t>=15&&t<=18,towerOf=t=>t===17||t===18?18:16;
-// a wall drawn with Shape puts a round tower (radius op.tw) on each clicked corner; a closed loop has its first point twice
-function wallCorners(op){if(!op.tw||!WALLT(op.t)||op.kind!=='stroke')return[];const out=[];
-  op.pts.forEach(q=>{if(!out.some(o=>Math.abs(o[0]-q[0])<1&&Math.abs(o[1]-q[1])<1))out.push(q)});return out}   // hell grounds: their pits glow
+const CASTLE=t=>t===15||t===16;
+// how far a castle's towers and spires can rise above its outline (they're drawn over the ground behind it)
+const CASTLE_UP=150;   // hell grounds: their pits glow
 // ground a whole map can start from (st.base); roads, towns and rails only make sense painted
 const BASES=[0,1,2,3,4,7,10,11];
 // index 8 (old "Cave wall") is retired: migrate() turns it into Stone raised two levels.
@@ -914,8 +905,6 @@ const mp={db:null,room:null,user:null,me:null,owner:false,edit:false,avail:false
   pushed:{map:null,tok:null,fog:null},rooms:new Map(),pushedR:new Map(),myRoom:null,roomsDoc:null,roomSubs:[],roomMoved:false,rev:0,fog:null,walkLast:new Map(),lastPos:new Map(),tokR:{},tokForce:new Set(),plMv:new Map(),ksSeen:new Map(),busy:false,again:false,timer:0,
   peers:[],profiles:{},trails:new Map(),pingSeen:new Map(),mvSeen:new Map(),ghost:new Map(),
   pres:{},pickSeen:new Map(),chars:null,chSeen:new Map(),chPend:false,sent:'',myPing:0,myMv:0,pend:null,err:'',heldTok:null};
-// castle tools: wall thickness and tower width in squares; whether walls drawn with Shape get corner towers
-let wallW=1,towerD=3,castleTowers=true;
 let tool='select',paint={layer:'ground',t:3},tab='ground',paintMode='brush',groundPaint={layer:'ground',t:3},heightPaint={layer:'height',h:1,s:1},hillMode='brush',hillStyle=1,tokGroup='Party',objKind='saloon',bsize=6,objCells=new Set(['1,1']),objMix=false,mixKinds=new Set(),scatDens=70,scatSeed=1,objGap=2,boxSel=null,stampRot=0,objScat=false,scatCount=6,scatArea=4,tokMix=new Set(),tokScatter=false,tokSeed=1,tokGap=1;
 let stamps=(()=>{try{return JSON.parse(localStorage.getItem('dustmap-stamps'))||[]}catch(e){return[]}})();
 const saveStamps=()=>{try{localStorage.setItem('dustmap-stamps',JSON.stringify(stamps))}catch(e){}};
@@ -989,7 +978,7 @@ const mcache=new Map();
 // where a new part starts and rs the brush radius of each part when they differ (op.r is then the largest).
 function strokeParts(op){const b=op.br||[],out=[];let a=0;for(let k=0;k<=b.length;k++){const e=k<b.length?b[k]:op.pts.length;out.push({pts:op.pts.slice(a,e),r:op.rs?op.rs[k]:op.r});a=e}return out}
 const strokeIn=(x,y,op)=>!op.br?segDist(x,y,op.pts)<op.r:strokeParts(op).some(q=>segDist(x,y,q.pts)<q.r);
-function opHas(op,x,y){return op.kind==='poly'?inPoly(x,y,op.pts):strokeIn(x,y,op)||wallCorners(op).some(c=>Math.hypot(x-c[0],y-c[1])<op.tw)}
+function opHas(op,x,y){return op.kind==='poly'?inPoly(x,y,op.pts):strokeIn(x,y,op)}
 function opMask(op,P){const FW=REG?REG.W:W,FH=REG?REG.H:H,{rg,s}=P,pad=rg+2+(op.kind==='stroke'?op.r:0),p=op.pts.map(q=>[q[0]+OX,q[1]+OY]);
   const key=op.kind+'|'+(op.r||0)+'|'+rg+'|'+s+'|'+FW+'x'+FH+'|'+p.join(';')+(op.br?'|'+op.br.join()+'|'+(op.rs||[]).join():'');const hit=mcache.get(key);if(hit)return hit;
   let x0=FW,y0=FH,x1=0,y1=0;for(const[px,py]of p){x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}
@@ -1049,12 +1038,10 @@ function rasterize(ops,seed,rag,base){
       if(op.kind==='stroke'){const S=roadSamples(op,Hm);
         ok=(i,x,y)=>{let b=null,bd=1e9;for(const s of S){const d=(s.x-x)*(s.x-x)+(s.y-y)*(s.y-y);if(d<bd){bd=d;b=s}}return b.ok&&Math.abs(Hm[i]-b.lv)<=1}}
       else{const base=hAt(Hm,op.pts[0][0],op.pts[0][1]);ok=i=>Math.abs(Hm[i]-base)<=1}}
-    eachHit(op,P,(i,x,y)=>{if(ok&&!ok(i,x+.5,y+.5))return;L[i]=op.t;own[i]=oi});
-    if(op.tw)for(const[cx,cy]of wallCorners(op)){const r=op.tw,tt=towerOf(op.t);
-      for(let y=Math.max(0,Math.floor(cy-r));y<=Math.min(H-1,Math.ceil(cy+r));y++)for(let x=Math.max(0,Math.floor(cx-r));x<=Math.min(W-1,Math.ceil(cx+r));x++)
-        if((x+.5-cx)*(x+.5-cx)+(y+.5-cy)*(y+.5-cy)<r*r){const i=y*W+x;L[i]=tt;own[i]=oi}}});
-  // walls stand two levels above the ground they're built on, towers three (H0: the heights without them, which roads use)
-  const H0=Hm.slice();for(let i=0;i<W*H;i++){const t=L[i];if(t>=15&&t<=18){Hm[i]=Math.min(HMAX,H0[i]+(TOWT(t)?3:2));Sm[i]=1}}
+    eachHit(op,P,(i,x,y)=>{if(ok&&!ok(i,x+.5,y+.5))return;L[i]=op.t;own[i]=oi})});
+  // a castle is solid: walking counts it three levels up (Hm). The picture uses H0, the heights without castles, since a
+  // castle draws its own walls; roads and partial redraws use H0 too.
+  const H0=Hm.slice();for(let i=0;i<W*H;i++)if(L[i]===15||L[i]===16)Hm[i]=Math.min(HMAX,H0[i]+3);
   return{L,Hm,H0,Sm,own,ops,sid:ops.map(o=>o.sid||0)}}
 // ================= sprites =================
 // Objects are drawn once into a cached sprite (with an automatic outline and a soft shadow), then copied onto the map.
@@ -1164,7 +1151,7 @@ function drawObject(data,DW,DH,o){if(isSpan(o))return spanDraw(data,DW,DH,o);con
 // ================= terrain paint =================
 // Returns the auto-placed items (town buildings, props, scatter) so they can be picked up and moved.
 function paintMap(img,R,seed,opts={}){
-  const {L,Hm,Sm,own,sid}=R;const data=img.data,put=makePut(data,W,H),Rn=mulberry(seed*7919+1);
+  const {L,Sm,own,sid}=R,Hm=R.H0||R.Hm;const data=img.data,put=makePut(data,W,H),Rn=mulberry(seed*7919+1);
   const skip=opts.skip||new Set(),gen=[];
   const get=i=>[data[i*4],data[i*4+1],data[i*4+2]];const set=(i,c)=>{data[i*4]=c[0];data[i*4+1]=c[1];data[i*4+2]=c[2];data[i*4+3]=255};
   const n=field(6,seed+3),rw=field(16,seed+9),bn=field(5,seed+77),mb=field(20,seed+41),cr=field(3,seed+42);
@@ -1187,44 +1174,6 @@ function paintMap(img,R,seed,opts={}){
   // raised stone is solid rock: dark cave-wall texture on top, with a lighter rim where it drops away
   const rockTop=i=>L[i]===7&&Hm[i]>0;
   const cr2=field(7,seed+61);
-  // ---- castle walls and towers ----
-  // wall tops: a crenellated parapet (merlons in 4 px blocks) 3 px deep along every edge, flagstones (or obsidian brick) between
-  const mCw=new Uint8Array(W*H);let anyCw=false,anyTw=false;for(let i=0;i<W*H;i++)if(L[i]>=15&&L[i]<=18){mCw[i]=1;anyCw=true;if(TOWT(L[i]))anyTw=true}
-  const dCw=anyCw?distIn(mCw):null;
-  const wallTop=(i,x,y,hell)=>{const X=x+OX,Y=y+OY,d=dCw[i];
-    if(d<=3){const mer=(((X>>2)+(Y>>2))&1)===0;
-      if(hell)return mer?(d===1?[240,232,210]:d===3?[150,140,122]:[214,204,178]):d===1?[70,24,22]:[34,28,40];
-      return mer?(d===1?[192,188,180]:d===3?[124,120,116]:[172,168,160]):d===1?[104,100,98]:[78,74,74]}
-    const row=Math.floor(Y/6),sx=X+(row&1)*3,tx=Math.floor(sx/6),gx=sx-tx*6,gy=Y-row*6,tn=hash(tx,row,seed+140);let c;
-    if(hell){c=tn>.8?C.obs3:tn>.4?C.obs2:C.obs;if(gx===0||gy===0)c=hash(tx,row,seed+141)>.9?C.grouth:C.grout}
-    else{c=tn>.8?[150,146,140]:tn>.4?[140,136,130]:[130,126,120];if(gx===0||gy===0)c=[106,102,100]}
-    return d===4?mix(c,DARK,.22):c};
-  // tower roofs: a cone (or, for a keep drawn with Shape, a hipped roof) whose height is the distance in from its edge, lit from
-  // the north-west, with shingle courses and a finial at the peak. Worked out from the shape itself, so it's the same however
-  // much of the map is being painted.
-  const roofC=new Map();
-  const roofInfo=oi=>{if(roofC.has(oi))return roofC.get(oi);const op=R.ops[oi];let D,dmax,ctr=null;
-    if(WALLT(op.t)){const cs=wallCorners(op),r=op.tw;D=(x,y)=>{let m=-1e9;for(const c of cs)m=Math.max(m,r-Math.hypot(x-c[0],y-c[1]));return m};dmax=r;
-      ctr=(x,y)=>{let b=cs[0],bd=1e9;for(const c of cs){const e=Math.hypot(x-c[0],y-c[1]);if(e<bd){bd=e;b=c}}return b}}
-    else if(op.kind==='poly'){const cl=[...op.pts,op.pts[0]];D=(x,y)=>inPoly(x,y,op.pts)?segDist(x,y,cl):-segDist(x,y,cl);
-      const xs=op.pts.map(q=>q[0]),ys=op.pts.map(q=>q[1]),ax=Math.min(...xs),ay=Math.min(...ys);dmax=0;
-      for(let y=ay;y<=Math.max(...ys);y+=1)for(let x=ax;x<=Math.max(...xs);x+=1)dmax=Math.max(dmax,D(x,y))}
-    else{const parts=strokeParts(op);D=(x,y)=>{let m=-1e9;for(const q of parts)m=Math.max(m,q.r-segDist(x,y,q.pts));return m};dmax=Math.max(...parts.map(q=>q.r));
-      if(parts.every(q=>q.pts.every(p=>Math.hypot(p[0]-q.pts[0][0],p[1]-q.pts[0][1])<2)))ctr=(x,y)=>{let b=parts[0],bd=1e9;for(const q of parts){const e=Math.hypot(x-q.pts[0][0],y-q.pts[0][1])-q.r;if(e<bd){bd=e;b=q}}return b.pts[0]}}
-    const o={D,dmax,ctr};roofC.set(oi,o);return o};
-  const ROOFP=[[[52,56,76],[78,86,112],[106,116,144],[142,152,180]],[[20,16,26],[36,28,44],[54,42,64],[80,62,92]]];
-  const roofCol=(i,x,y,hell)=>{const ri=roofInfo(own[i]),px=x+.5,py=y+.5,d=ri.D(px,py);
-    if(d<1.3)return hell?[90,26,22]:[40,36,48];
-    if(d>=ri.dmax-.9)return hell?[248,240,220]:[255,232,150];
-    if(d>=ri.dmax-2)return hell?[206,196,170]:[216,170,70];
-    const gx=ri.D(px+1,py)-ri.D(px-1,py),gy=ri.D(px,py+1)-ri.D(px,py-1),gl=Math.hypot(gx,gy)||1,lit=(gx*.45+gy*.89)/gl;
-    const f=(lit+1)*2,v0=Math.floor(f),P=ROOFP[hell?1:0],v=Math.max(0,Math.min(3,v0+(f-v0>.8&&((x+y+OX+OY)&1)?1:0)));let c=P[v];
-    const course=Math.floor(d/3);let seam;
-    if(ri.ctr){const q=ri.ctr(px,py),rr=Math.hypot(px-q[0],py-q[1]),a=Math.atan2(py-q[1],px-q[0])*rr/4+(course&1)*.5;seam=a-Math.floor(a)<.24;
-      if(hell&&(d%3)<.9&&hash(course,Math.floor(Math.atan2(py-q[1],px-q[0])*3),seed+150)>.8)return[214,72,32]}
-    else{const a=((py+OY)*gx-(px+OX)*gy)/gl/4+(course&1)*.5;seam=a-Math.floor(a)<.24;if(hell&&(d%3)<.9&&hash(course,Math.floor(a),seed+150)>.88)return[214,72,32]}
-    if((d%3)<.9)c=mix(c,DARK,.32);else if(seam)c=mix(c,DARK,.16);
-    return c};
   // ---- ground colours ----
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,s=sv[i],t=L[i];let c=C.sand;
     if(n[i]>.66&&s>.35)c=C.sand2;else if(n[i]<.26&&s>.35)c=C.sand3;
@@ -1248,8 +1197,6 @@ function paintMap(img,R,seed,opts={}){
     else if(t===13){c=C.skr;if(n[i]>.6&&s>.4)c=C.skr2;if(dSk[i]<=1)c=C.skrd}
     else if(t===14){const X=x+OX,Y=y+OY,row=Math.floor(Y/8),sx=X+(row&1)*4,tx=Math.floor(sx/8),gx=sx-tx*8,gy=Y-row*8,tn=hash(tx,row,seed+40);
       c=tn>.85?C.obs3:tn>.45?C.obs2:C.obs;if(gx===0||gy===0)c=hash(tx,row,seed+41)>.95?C.grouth:C.grout;else if(gx===1||gy===1)c=mix(c,LIGHT,.1)}
-    else if(WALLT(t))c=wallTop(i,x,y,t===17);
-    else if(TOWT(t))c=roofCol(i,x,y,t===18);
     if(t!==12&&dLvo[i]<=4){c=dLvo[i]<=2?C.scorch:s>.4?C.scorch2:c}
     if(shad[i]&&t!==3)c=C.shadow;
     if(t===2){const band=(y+OY+Math.floor(mb[i]*8))%10;c=C.mesa;if(band===0)c=C.mesad;else if(band===5&&s>.3)c=C.mesal;
@@ -1257,13 +1204,6 @@ function paintMap(img,R,seed,opts={}){
     if(cliff[i])c=((y+OY)%3===0)?C.cliffd:C.cliff;
     if(ol[i])c=C.out;
     set(i,c)}
-  // castle wall and tower faces: courses of dressed blocks (3 px high, staggered joints); towers get arrow slits.
-  // Infernal masonry is obsidian with mortar that glows here and there.
-  const castleFace=(x,y,k,t)=>{const X=x+OX,course=Math.floor((k-1)/3),top=y+OY-k,bx=Math.floor((X+course*4)/8),hell=t>=17;
-    const mort=(k-1)%3===2||(X+course*4)%8===0;
-    if(TOWT(t)&&k>=3&&k<=6&&((X%14)+14)%14===7)return[18,14,22];
-    if(hell){if(mort)return hash(bx,top+course,seed+160)>.86?[200,64,30]:[28,22,32];if(k===1)return[86,72,96];return hash(bx,top+course,seed+161)>.5?[62,50,70]:[54,44,62]}
-    if(mort)return[92,86,84];if(k===1)return[178,172,162];return hash(bx,top+course,seed+161)>.5?[148,142,134]:[136,130,124]};
   // ---- elevation ----
   // An edge takes the style of whichever side is "built": a raised area uses its own style, a pit uses the pit's.
   const sty=(hi,lo)=>Hm[hi]>0?Sm[hi]:Sm[lo];
@@ -1273,19 +1213,18 @@ function paintMap(img,R,seed,opts={}){
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const j=y*W+x;
       for(let k=1;k<=9&&y-k>=0;k++){const up=j-k*W;if(Hm[up]===Hm[j])continue;if(Hm[up]<Hm[j])break;
         const diff=Hm[up]-Hm[j],s2=sty(up,j),len=s2?Math.min(9,4*diff):Math.min(9,3+2*diff);if(k<=len){face[j]=k;fS[j]=s2;fT[j]=L[up];fL[j]=len}break}}
-    const faceCol=t=>t===2?[C.cliff,C.cliffd]:t===4?[[88,70,112],[66,52,88]]:t===7?[C.wface,C.wfaced]:t===11?[[74,46,46],[48,30,32]]:t===10?[[84,72,74],[62,52,56]]:t===14?[[54,46,60],[36,30,42]]:t===12?[[60,34,30],[40,24,24]]:t===15||t===16?[[146,140,132],[112,106,100]]:t===17||t===18?[[62,50,70],[40,32,48]]:[[194,138,108],[164,110,84]];
+    const faceCol=t=>t===2?[C.cliff,C.cliffd]:t===4?[[88,70,112],[66,52,88]]:t===7?[C.wface,C.wfaced]:t===11?[[74,46,46],[48,30,32]]:t===10?[[84,72,74],[62,52,56]]:t===14?[[54,46,60],[36,30,42]]:t===12?[[60,34,30],[40,24,24]]:[[194,138,108],[164,110,84]];
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,lv=Hm[i],t=L[i],road=t===5||t===13;let c=get(i);
       if(t===3){if(lv===-1&&dW[i]>1)c=C.deeper;if(lv<=-2&&dW[i]>1)c=C.abyss;if(lv>0)c=mix(c,LIGHT,.06*lv);
         if(lv<0&&dW[i]>1&&((x+y+OX+OY)&1)){const nb=[i-1,i+1,i-W,i+W].some(q=>q>=0&&q<W*H&&L[q]===3&&Hm[q]>lv);if(nb)c=lv===-1?C.deep:C.deeper}}
-      else{if(lv>0)c=mix(c,LIGHT,(t>=15&&t<=18?0:t===7||t===12?.02:Sm[i]?.05:.1)*lv);if(lv<0)c=HELLG(t)?(lv<=-2&&sv[i]>.985?C.ember:mix(mix(c,C.abyss2,Math.min(.8,.3*-lv)),C.abyss3,Math.min(1,dPit[i]/12)*(.25+.15*n[i])*Math.min(2,-lv))):mix(c,DARK,.11*-lv);if(y>0&&Hm[i-W]<lv)c=mix(c,LIGHT,.18);
+      else{if(lv>0)c=mix(c,LIGHT,(t===7||t===12?.02:Sm[i]?.05:.1)*lv);if(lv<0)c=HELLG(t)?(lv<=-2&&sv[i]>.985?C.ember:mix(mix(c,C.abyss2,Math.min(.8,.3*-lv)),C.abyss3,Math.min(1,dPit[i]/12)*(.25+.15*n[i])*Math.min(2,-lv))):mix(c,DARK,.11*-lv);if(y>0&&Hm[i-W]<lv)c=mix(c,LIGHT,.18);
         if(lv>0&&!Sm[i]){   // hills: lit north and west slopes, shaded east slope, so the rise reads from every side
           const lo=q=>Hm[q]<lv;if(y>1&&!lo(i-W)&&lo(i-2*W))c=mix(c,LIGHT,.1);
           if(x>0&&lo(i-1))c=mix(c,LIGHT,.16);else if(x>1&&lo(i-2))c=mix(c,LIGHT,.08);
           if(x<W-1&&lo(i+1))c=mix(c,DARK,.2);else if(x<W-2&&lo(i+2))c=mix(c,DARK,(x+y+OX+OY)&1?.12:.06)}}
       const k=face[i];
       if(k&&fT[i]!==3){
-        if(fS[i]&&!road){const fc=faceCol(fT[i]);c=k===fL[i]?C.out:((y+OY)%3===0?fc[1]:fc[0]);if(k===1)c=mix(fc[0],LIGHT,.1);
-          if(CASTLE(fT[i])&&k<fL[i])c=castleFace(x,y,k,fT[i]);if(lv<0)c=HELLG(fT[i])?mix(c,C.abyss2,.12*k):mix(c,DARK,.2);
+        if(fS[i]&&!road){const fc=faceCol(fT[i]);c=k===fL[i]?C.out:((y+OY)%3===0?fc[1]:fc[0]);if(k===1)c=mix(fc[0],LIGHT,.1);if(lv<0)c=HELLG(fT[i])?mix(c,C.abyss2,.12*k):mix(c,DARK,.2);
           if(fT[i]===11&&k>1&&k<fL[i]&&Math.abs(fcr[i]-.5)<.014)c=C.ember}
         else{const f=1-(k-1)/fL[i],a=.05+.27*f+((x+y+OX+OY)&1?.05:0);c=mix(c,DARK,road?a*.7:a)}}   // hills: a soft graded slope; roads become ramps
       else if(i+W<W*H&&face[i+W]===1&&fT[i+W]!==3&&t!==3){c=(fS[i+W]&&L[i+W]!==5&&!road)?C.out:mix(c,LIGHT,.16)}
@@ -1299,10 +1238,7 @@ function paintMap(img,R,seed,opts={}){
         else if(hl||hr||hd)c=mix(c,DARK,.24);
         else if(x>1&&Hm[i-2]>lv)c=mix(c,DARK,.14);
         else{for(let d=1;d<=4;d++){const xx=x-d,yy=y-(d>>1);if(xx<0||yy<0)break;const q=yy*W+xx;if((face[q]&&fS[q])||(Hm[q]>lv&&sty(q,i))){c=mix(c,DARK,lv<0?.22:.14);break}
-          if(d<=3&&(face[q]||Hm[q]>lv)){c=mix(c,DARK,(x+y+OX+OY)&1?.1:.06);break}
-          // towers and spires are tall: they cast a long shadow down and to the right
-          if(d===4&&anyTw)for(let e=4;e<=14;e++){const x2=x-e,y2=y-(e>>1);if(x2<0||y2<0)break;const q2=y2*W+x2;
-            if((TOWT(L[q2])&&Hm[q2]>lv)||(face[q2]&&TOWT(fT[q2]))){c=mix(c,DARK,.13);break}}}}}
+          if(d<=3&&(face[q]||Hm[q]>lv)){c=mix(c,DARK,(x+y+OX+OY)&1?.1:.06);break}}}}
       set(i,c)}}
   // water ripples
   {const cw=14,ch=7;for(let v=Math.floor(OY/ch);v<=Math.floor((OY+H)/ch);v++)for(let u=Math.floor(OX/cw);u<=Math.floor((OX+W)/cw);u++){
@@ -1336,9 +1272,10 @@ function paintMap(img,R,seed,opts={}){
     // all rail shadows before any steel, so a track drawn upward looks the same as one drawn downward
     for(const[x,y,nx,ny]of smp)for(const side of [-3,3])P2(x+nx*side,y+ny*side+1,C.raild);
     for(const[x,y,nx,ny]of smp)for(const side of [-3,3])P2(x+nx*side,y+ny*side,C.rail)}
+  const cov=new Uint8Array(W*H);drawCastles(R,data,put,cov,seed);
   if(opts.noScatter)return gen;
   const emit=(pre,o)=>{const key=`${pre}:${Math.round(o.x+OX)}:${Math.round(o.y+OY)}`;gen.push({key,o:{...o,x:o.x+OX,y:o.y+OY}});if(!skip.has(key))drawObject(data,W,H,o)};
-  const blocked=i=>mW[i]||dWo[i]<=2||mM[i]||cliff[i]||ol[i]||face[i]||mR[i]||dRo[i]<=1||rockTop(i)||rail[i]||mLv[i]||dLvo[i]<=2||mSk[i]||mCi[i]||mCw[i];
+  const blocked=i=>mW[i]||dWo[i]<=2||mM[i]||cliff[i]||ol[i]||face[i]||mR[i]||dRo[i]<=1||rockTop(i)||rail[i]||mLv[i]||dLvo[i]<=2||mSk[i]||mCi[i]||cov[i]||L[i]===15||L[i]===16;
   // ---- towns: each town shape fills with S/M/L buildings and props ----
   const towns=new Set();for(let i=0;i<W*H;i++)if(mT[i])towns.add(own[i]);
   towns.forEach(oi=>{
@@ -1399,6 +1336,128 @@ function paintMap(img,R,seed,opts={}){
     else if(r<.07)emit('s:r',{k:'rock',x:x+2.5,y:y+2});
     else if(r<.078)emit('s:k',{k:'skull',x:x+1.5,y:y+1.5})}
   return gen}
+// ================= castles =================
+// Each Castle shape (TERR 15/16) is drawn as one closed building seen from the front at an angle, the way the town
+// buildings are: the bottom CFH px of every column of the outline is the front wall (windows, and the gate in the middle);
+// behind it battlements and a hipped roof cover the rest. Round towers stand on the outline's corners and slender spires
+// rise from inside, drawn back to front so nearer ones overlap, and reach up over the ground behind the castle. All of it
+// comes from the shape and absolute map coordinates, and a partial redraw always takes in the whole castle, so it matches.
+const CPAL=[{wall:[[150,144,136],[140,134,128],[160,154,146]],mort:[100,94,92],top:[184,178,168],base:[112,106,102],
+  roof:[[84,32,50],[108,42,62],[134,56,78],[162,80,104]],win:[34,28,38],winl:[90,82,92],trim:[188,182,172],tip:[196,52,56],gold:[236,196,92]},
+ {wall:[[52,44,60],[46,40,52],[62,52,70]],mort:[26,20,28],top:[226,216,192],base:[34,28,38],
+  roof:[[22,18,28],[36,28,44],[54,42,64],[78,62,92]],win:[230,60,34],winl:[255,190,90],trim:[226,216,192],tip:[240,232,210],gold:[240,232,210]}];
+function drawCastles(R,data,put,cov,seed){const{L,own}=R,ids=new Set();for(let i=0;i<W*H;i++)if(L[i]===15||L[i]===16)ids.add(own[i]);
+  [...ids].sort((a,b)=>a-b).forEach(oi=>drawCastle(R,oi,data,put,cov,seed))}
+function drawCastle(R,oi,data,put,cov,seed){const{L,own}=R,op=R.ops[oi],t=op.t,P=CPAL[t===16?1:0],hell=t===16,N=W*H;
+  const m=new Uint8Array(N);let bx0=W,by0=H,bx1=-1,by1=-1,area=0,sx=0,sy=0;
+  for(let i=0;i<N;i++)if(L[i]===t&&own[i]===oi){m[i]=1;const x=i%W,y=(i/W)|0;area++;sx+=x;sy+=y;if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y}
+  if(!area)return;
+  // the front wall is taller on a bigger castle, and so is everything else
+  const minDim=Math.min(bx1-bx0,by1-by0),FH=Math.max(24,Math.min(60,Math.round(minDim*.24))),GW=Math.max(8,Math.min(14,Math.round(FH*.3))),GH=Math.round(GW*2.1);
+  const P2=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=W||y>=H)return;put(x,y,c);cov[y*W+x]=1};
+  const get3=q=>[data[q*4],data[q*4+1],data[q*4+2]];
+  // sd: castle pixels from here down to the outline's south edge (1 on the bottom row)
+  const sd=new Uint16Array(N);for(let y=by1;y>=by0;y--)for(let x=bx0;x<=bx1;x++){const i=y*W+x;if(m[i])sd[i]=y+1<H&&m[i+W]?sd[i+W]+1:1}
+  const dC=distIn(m);
+  // the roof covers everything behind the front wall and its battlements, 3 px in from the outline
+  const rm=new Uint8Array(N);for(let i=0;i<N;i++)if(m[i]&&sd[i]>FH+4&&dC[i]>3)rm[i]=1;const dR=distIn(rm);
+  // the gate: a stretch of full-height front wall, 17 px wide on level ground, as low on the map and near the middle as it gets
+  const cx0=sx/area;let gx=-1,gy=-1,gs=-1e9;
+  for(let x=bx0+GW+1;x<=bx1-GW-1;x++){let y=by1;while(y>=by0&&!m[y*W+x])y--;if(y<by0)continue;let ok=true;
+    for(let dx=-GW-1;dx<=GW+1&&ok;dx++){const q=y*W+x+dx;if(!m[q]||(y+1<H&&m[q+W])||y-FH<0||!m[q-FH*W]||sd[q-(FH-1)*W]!==FH)ok=false}
+    if(!ok)continue;const sc=y*.6-Math.abs(x-cx0);if(sc>gs){gs=sc;gx=x;gy=y}}
+  // ---- front wall, battlements and roof ----
+  for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++){const i=y*W+x;if(!m[i])continue;const X=x+OX,Y=y+OY,s=sd[i];let c;
+    const side=(x===0||!m[i-1])||(x===W-1||!m[i+1]);
+    if(s<=FH){const fr=FH-s,full=y-fr-1>=0&&m[i-(fr+1)*W],course=fr>>2,bk=Math.floor((X+course*5)/10);
+      if(fr<2&&full)c=fr?P.trim:mix(P.trim,DARK,.3);
+      else if(s<=2)c=P.base;
+      else if(fr%4===3||(X+course*5)%10===0)c=hell&&hash(bk,Y-fr+course,seed+171)>.97?C.grouth:P.mort;
+      else c=P.wall[Math.floor(hash(bk,Y-fr+course,seed+170)*3)];
+      if(!hell&&s>2)c=mix(c,DARK,fr/FH*.14);
+      // a row of arched windows along the upper wall
+      const wx=((X%22)+22)%22,wr=(fr-7)%18;if(full&&fr>=7&&wr<=7&&fr<=FH-8&&wx>=9&&wx<=11&&!(wr===0&&wx!==10))c=hell?(wx===10&&fr>9?P.winl:P.win):(wx===9?P.winl:P.win);
+      // the gate: an arched opening with a portcullis (stone) or fire (infernal)
+      if(gx>=0&&Math.abs(x-gx)<=GW&&y<=gy&&gy-y<=GH){const dx=Math.abs(x-gx),top=gy-GH+Math.round(GW-Math.sqrt(Math.max(0,GW*GW-dx*dx)));
+        if(y>=top){if(dx===GW||y===top)c=P.trim;
+          else if(hell){const f=(y-top)/(gy-top+1);c=f>.6?[255,206,100]:f>.3?[255,138,44]:[218,64,30]}
+          else c=(x-gx+8)%3===0||(gy-y)%3===0?[92,70,54]:[26,20,24]}}
+      if(side)c=C.out}
+    else if(dC[i]===1)c=C.out;
+    else if(s<=FH+2||dC[i]<=3){const front=s<=FH+2,mer=(((X>>2)+(front?0:(Y>>2)))&1)===0;c=mer?P.top:mix(P.top,DARK,hell?.72:.5);if(s===FH+1)c=mix(c,DARK,.2)}
+    else if(!rm[i])c=hell?P.wall[0]:[124,118,112];
+    else{const d=dR[i],gx2=(x+1<W?dR[i+1]:0)-(x>0?dR[i-1]:0),gy2=(y+1<H?dR[i+W]:0)-(y>0?dR[i-W]:0),gl=Math.hypot(gx2,gy2);
+      const lit=gl?(gx2*.5+gy2*.85)/gl:.6,f=(lit+1)*2,v0=Math.floor(f),v=Math.max(0,Math.min(3,v0+(f-v0>.8&&((X+Y)&1)?1:0)));c=P.roof[v];
+      if(Y%3===0)c=mix(c,DARK,.3);else if((X+Math.floor(Y/3)*2)%5===0)c=mix(c,DARK,.12);
+      if(d===1)c=mix(P.roof[0],DARK,.3);
+      if(hell&&Y%3===0&&hash(Math.floor(X/6),Math.floor(Y/3),seed+172)>.965)c=[214,72,32]}
+    P2(x,y,c)}
+  // red light spills from an infernal gate onto the ground in front of it
+  if(hell&&gx>=0)for(let j=1;j<=GW;j++)for(let dx=-GW-3;dx<=GW+3;dx++){const x=gx+dx,y=gy+j;if(x<0||y>=H||x>=W)continue;const q=y*W+x;if(m[q])continue;
+    const a=(1-j/(GW+1))*(1-Math.abs(dx)/(GW+4))*.75;if(a>0)P2(x,y,mix(get3(q),[236,80,32],a))}
+  // ---- towers on the corners, spires inside ----
+  const Rt=mulberry(seed*29+13+(R.sid[oi]||0)*17+oi),items=[],tr=Math.max(8,Math.min(20,Math.round(minDim/8))),TH=Math.round(FH*1.5);
+  const room=(x,y,r)=>items.every(o=>o.hall?x+r<o.x-o.w/2-3||x-r>o.x+o.w/2+3||y+r<o.y-o.d-3||y-r>o.y+3:Math.hypot(o.x-x,o.y-y)>o.r+r+3);
+  const pts=op.pts;
+  if(op.kind==='poly'){let sa=0;for(let k=0;k<pts.length;k++){const a=pts[k],b=pts[(k+1)%pts.length];sa+=a[0]*b[1]-b[0]*a[1]}
+    for(let k=0;k<pts.length;k++){const a=pts[(k+pts.length-1)%pts.length],b=pts[k],c=pts[(k+1)%pts.length];
+      const l1=Math.hypot(b[0]-a[0],b[1]-a[1]),l2=Math.hypot(c[0]-b[0],c[1]-b[1]);if(!l1||!l2)continue;
+      const turn=((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]))/(l1*l2)*Math.sign(sa);
+      if(turn>.3&&room(b[0],b[1],tr))items.push({x:b[0],y:b[1],r:tr,h:TH,tower:true})}}
+  else strokeParts(op).forEach(q=>{for(const e of [q.pts[0],q.pts[q.pts.length-1]])if(room(e[0],e[1],tr))items.push({x:e[0],y:e[1]+q.r*.4,r:tr,h:TH,tower:true})});
+  // halls: a big castle has a few inner buildings, each with its own front wall and roof
+  const nH=area<9000?0:Math.min(4,Math.round(area/14000));
+  for(let k=0,n=0;k<400&&n<nH;k++){const w=Math.round(minDim*(.3+Rt()*.25)),d=Math.round(w*(.45+Rt()*.3)),x=bx0+Math.floor(Rt()*(bx1-bx0+1)),y=by0+Math.floor(Rt()*(by1-by0+1));
+    let ok=items.every(o=>!o.hall||x+w/2+6<o.x-o.w/2||x-w/2-6>o.x+o.w/2||y+6<o.y-o.d||y-d-6>o.y);
+    for(let yy=y-d;yy<=y&&ok;yy+=2)for(let xx=Math.round(x-w/2);xx<=x+w/2&&ok;xx+=2){if(xx<0||yy<0||xx>=W||yy>=H||!rm[yy*W+xx]||dR[yy*W+xx]<4)ok=false}
+    if(ok){items.push({hall:true,x,y,w,d,fh:Math.round(FH*.7)});n++}}
+  // spires: the keep (the tallest, the roomiest spot near the middle) first, then a few more
+  const nS=Math.max(1,Math.min(10,Math.round(area/2000)));let keep=null,kb=-1e9;
+  for(let k=0;k<300;k++){const x=bx0+Math.floor(Rt()*(bx1-bx0+1)),y=by0+Math.floor(Rt()*(by1-by0+1)),i=y*W+x;if(!m[i]||sd[i]<FH+8)continue;
+    const sc=Math.min(dC[i],tr+6)*3-Math.hypot(x-cx0,y-sy/area)*.15;if(sc>kb){kb=sc;keep={x,y}}}
+  if(keep){const r=Math.max(6,Math.min(tr,dC[keep.y*W+keep.x]-2));if(room(keep.x,keep.y,r))items.push({x:keep.x,y:keep.y,r,h:Math.round(FH*2.4)+Math.round(minDim/6)})}
+  for(let k=0,n=1;k<500&&n<nS;k++){const x=bx0+Math.floor(Rt()*(bx1-bx0+1)),y=by0+Math.floor(Rt()*(by1-by0+1)),i=y*W+x,r=Math.round(tr*(.45+Rt()*.3)),h=Math.round(FH*(1.4+Rt()*1.2));
+    if(!m[i]||sd[i]<FH+6||dC[i]<r+2||!room(x,y,r))continue;items.push({x,y,r,h});n++}
+  items.sort((a,b)=>a.y-b.y).forEach(o=>o.hall?castleHall(o,P,hell,P2,seed):castleTower(o,P,hell,P2,seed))}
+// an inner hall: a box standing on the castle roof, its front edge at (x, y), w wide and d deep, with a front wall fh tall and
+// a hipped roof over its footprint (lifted by fh)
+function castleHall(o,P,hell,P2,seed){const x0=Math.round(o.x-o.w/2),x1=Math.round(o.x+o.w/2),yb=Math.round(o.y),fh=o.fh,yt=yb-fh,y0=yt-o.d;
+  for(let y=y0;y<=yb;y++)for(let x=x0;x<=x1;x++){const X=x+OX,Y=y+OY;let c;
+    if(y>yt){const fr=y-yt-1,course=fr>>2,bk=Math.floor((X+course*5)/10);
+      c=fr<2?(fr?P.trim:mix(P.trim,DARK,.3)):fr%4===3||(X+course*5)%10===0?(hell&&hash(bk,Y-fr+course,seed+176)>.97?C.grouth:P.mort):P.wall[Math.floor(hash(bk,Y-fr+course,seed+177)*3)];
+      const wx=((X%16)+16)%16;if(fr>=5&&fr<=10&&wx>=7&&wx<=8)c=hell?(fr>6?P.winl:P.win):(wx===7?P.winl:P.win);
+      if(x===x0||x===x1||y===yb)c=C.out}
+    else{const a=x-x0,b=x1-x,u=y-y0,v=yt-y,d=Math.min(a,b,u,v);let v4;
+      if(d===u)v4=3;else if(d===a)v4=2;else if(d===b)v4=1;else v4=1;c=P.roof[v4];
+      if(Y%3===0)c=mix(c,DARK,.3);else if((X+Math.floor(Y/3)*2)%5===0)c=mix(c,DARK,.12);
+      if(hell&&Y%3===0&&hash(Math.floor(X/6),Math.floor(Y/3),seed+178)>.95)c=[214,72,32];
+      if(d===0)c=C.out;else if(d>=Math.min(o.w,o.d)/2-1)c=hell?P.tip:P.trim}
+    P2(x,y,c)}}
+// one round tower (flat crenellated top) or spire (pointed roof), standing at (x, y), r wide, h tall
+function castleTower(o,P,hell,P2,seed){const{x:cx,y:cy,r}=o,top=Math.round(cy-o.h),ry=Math.max(2,Math.round(r*.45)),cone=!o.tower||hell,hk=Math.round(cx+OX)*7+Math.round(cy+OY);
+  const x0=Math.ceil(cx-r),x1=Math.floor(cx+r),ang=[];for(let x=x0;x<=x1+1;x++)ang.push(Math.asin(Math.max(-1,Math.min(1,(x+.5-cx)/r)))*r);
+  const slit=Math.round(o.h*.4);
+  for(let x=x0;x<=x1;x++){const tt=(x+.5-cx)/r;if(Math.abs(tt)>1)continue;const ey=Math.round(cy+Math.sqrt(1-tt*tt)*ry),a=ang[x-x0],an=ang[x-x0+1];
+    for(let y=top;y<=ey;y++){const fr=y-top,course=fr>>2,b=Math.floor((a+course*4)/7);let c;
+      if(fr%4===3||b!==Math.floor((an+course*4)/7))c=hell&&hash(b,course+hk,seed+174)>.97?C.grouth:P.mort;
+      else c=P.wall[Math.floor(hash(b,course+hk,seed+173)*3)];
+      c=tt<-.45?mix(c,LIGHT,.12):tt>.7?mix(c,DARK,.34):tt>.3?mix(c,DARK,.18):c;
+      if(Math.abs(x+.5-cx)<1.3&&fr>=slit&&fr<=slit+5)c=hell?(fr>slit+1?P.winl:P.win):P.win;
+      if(Math.abs(tt)>.88||y===ey)c=C.out;
+      P2(x,y,c)}}
+  if(!cone){   // a flat top ringed with merlons, and a pennant
+    for(let y=top-ry-1;y<=top+ry+1;y++)for(let x=x0-1;x<=x1+1;x++){const dx=(x+.5-cx)/(r+1),dy=(y+.5-top)/(ry+1),e=dx*dx+dy*dy;if(e>1)continue;
+      let c;if(e>.86)c=C.out;else if(e>.45){const ag=Math.floor((Math.atan2(dy,dx)+Math.PI)*(r+1)/3.5);c=ag%2?P.top:mix(P.top,DARK,.45);if(dy>.2)c=mix(c,DARK,.15)}else c=mix(P.top,DARK,.4);P2(x,y,c)}
+    const px=Math.round(cx);for(let y=top-ry-9;y<top;y++)P2(px,y,[70,56,48]);for(let j=0;j<4;j++)for(let i=1;i<=4-j;i++)P2(px+i,top-ry-9+j,j===0?mix(P.tip,LIGHT,.2):P.tip);return}
+  // a pointed roof: a cone from the rim up to its tip, lit from the left, in courses of tiles
+  const ch=Math.round(r*(o.tower?2.2:3)),apex=top-ch,rr=r+1.5;
+  for(let y=apex;y<=top+ry+1;y++){const hw=y<=top?(y-apex)/ch*rr:rr*Math.sqrt(Math.max(0,1-((y-top)/(ry+1.2))**2));
+    for(let x=Math.floor(cx-hw);x<=Math.ceil(cx+hw);x++){const dx=x+.5-cx;if(Math.abs(dx)>hw+.01)continue;const tt=hw>.5?dx/hw:0;
+      let c=P.roof[tt<-.45?3:tt<0?2:tt<.5?1:0];if((y-apex)%3===2)c=mix(c,DARK,.28);
+      if(hell&&(y-apex)%3===2&&hash(Math.floor((tt+1)*3),y-apex+hk,seed+175)>.9)c=[214,72,32];
+      if(Math.abs(tt)>.86&&hw>1||y===Math.round(top+ry+1))c=C.out;P2(x,y,c)}}
+  const px=Math.round(cx-.5);if(hell){for(let y=apex-5;y<apex;y++)P2(px,y,P.tip)}
+  else{for(let y=apex-5;y<apex;y++)P2(px,y,P.gold);for(let j=0;j<3;j++)for(let i=1;i<=3-j;i++)P2(px+i,apex-5+j,P.tip)}}
 const tcan=document.createElement('canvas');const tctx=tcan.getContext('2d');
 const ocan=document.createElement('canvas');const octx=ocan.getContext('2d');
 let lastRenderT=0;
@@ -1407,11 +1466,16 @@ function renderTerrain(){dRect=null;if(tcan.width!==W||tcan.height!==H){tcan.wid
 let dRect=null;
 function markRect(x0,y0,x1,y1){dRect=dRect?[Math.min(dRect[0],x0),Math.min(dRect[1],y0),Math.max(dRect[2],x1),Math.max(dRect[3],y1)]:[x0,y0,x1,y1]}
 function opBox(op){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[x,y]of op.pts){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
-  const tall=op.layer==='height'||CASTLE(op.t),pad=Math.max(op.r||0,op.tw||0)+st.rag+6+(tall?6:0);return[x0-pad,y0-pad,x1+pad,y1+pad+(tall?(TOWT(op.t)||op.tw?22:12):0)]}
+  const pad=(op.r||0)+st.rag+6+(op.layer==='height'?6:0);if(CASTLE(op.t))return[x0-pad-20,y0-pad-CASTLE_UP,x1+pad+20,y1+pad+12];
+  return[x0-pad,y0-pad,x1+pad,y1+pad+(op.layer==='height'?12:0)]}
 const markOp=op=>{if(op&&op.pts&&op.pts.length)markRect(...opBox(op))};
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
 function renderRegion(){let r=dRect;dRect=null;
   r=[Math.floor(r[0])-8,Math.floor(r[1])-8,Math.ceil(r[2])+8,Math.ceil(r[3])+8];
+  // a castle is drawn whole (its towers reach over the ground behind it): redraw it whenever an edit touches its box.
+  // Repeat until nothing grows, since a castle pulled in can reach another one.
+  for(let grow=true;grow;){grow=false;st.ops.forEach(op=>{if(op.layer!=='ground'||!CASTLE(op.t)||!op.pts.length)return;const b=opBox(op);
+    if(overlap(b,r)&&(b[0]<r[0]||b[1]<r[1]||b[2]>r[2]||b[3]>r[3])){r=[Math.min(r[0],b[0]),Math.min(r[1],b[1]),Math.max(r[2],b[2]),Math.max(r[3],b[3])];grow=true}})}
   st.ops.forEach((op,oi)=>{if(!(op.layer==='ground'&&(op.t===6||op.t===14)&&op.pts.length>=3))return;const b=opBox(op);if(!overlap(b,r))return;
     // does the edit reach pixels this town currently owns, or is the town itself what changed?
     let hits=overlap(r,[b[0]+st.rag+12,b[1]+st.rag+12,b[2]-st.rag-12,b[3]-st.rag-12])&&false;
@@ -1461,8 +1525,7 @@ function groundSwatch(t){
   if(t===12)return sampleMap([{kind:'poly',layer:'ground',t:10,pts:full},{kind:'poly',layer:'ground',t:12,pts:[[0,8],[48,8],[48,48],[0,48]]}],true);
   if(t===7)return sampleMap([{kind:'poly',layer:'ground',t:7,pts:full},{kind:'poly',layer:'height',h:2,s:1,pts:[[0,0],[48,0],[48,20],[0,20]]}],true);
   if(t===9)return sampleMap([{kind:'poly',layer:'ground',t:7,pts:full},{kind:'stroke',layer:'ground',t:9,r:5,pts:[[0,28],[48,22]]}],true);
-  if(WALLT(t))return sampleMap([{kind:'poly',layer:'ground',t:t===17?10:0,pts:full},{kind:'stroke',layer:'ground',t,r:8,pts:[[0,20],[48,20]]}],true);
-  if(TOWT(t))return sampleMap([{kind:'poly',layer:'ground',t:t===18?10:0,pts:full},{kind:'stroke',layer:'ground',t,r:11,pts:[[24,23]]}],true);
+  if(CASTLE(t))return sampleMap([{kind:'poly',layer:'ground',t:t===16?10:0,pts:full},{kind:'poly',layer:'ground',t,pts:[[-8,22],[56,22],[56,40],[-8,40]]}],true);
   return sampleMap([{kind:'poly',layer:'ground',t,pts:full}],t!==1)}
 function elevSwatch(e){const g=e.h<0?[{kind:'poly',layer:'ground',t:3,pts:full}]:[];
   if(e.h===0)return sampleMap(g,true);
@@ -1803,7 +1866,7 @@ function fogResize(oc,or,cols,rows,dx,dy){if(!st.fog)return;const old=st.fog;let
 const cv=$('map'),ctx=cv.getContext('2d');
 const sc=p=>[p[0]*Z,p[1]*Z];
 function paintRGBA(p,a){if(p.layer==='height'){if(p.h>0)return p.s?`rgba(120,60,40,${a})`:`rgba(255,236,190,${a})`;if(p.h<0)return `rgba(24,34,80,${a})`;return `rgba(200,200,200,${a})`}
-  const c=[C.sand,C.scrubg,C.mesa,C.water,C.bad,C.road,C.town,C.stone1,C.wall,C.tie,C.ash,C.brim,C.lava2,C.skr,C.obs2,[150,146,140],[96,104,130],[58,46,66],[40,32,48]][p.t];return `rgba(${c[0]},${c[1]},${c[2]},${a})`}
+  const c=[C.sand,C.scrubg,C.mesa,C.water,C.bad,C.road,C.town,C.stone1,C.wall,C.tie,C.ash,C.brim,C.lava2,C.skr,C.obs2,[150,144,136],[58,46,66]][p.t];return `rgba(${c[0]},${c[1]},${c[2]},${a})`}
 // trace each part of a stroke op (screen coords) and stroke it at its own brush width, or at width w; style set by the caller
 function strokeOp(op,w){strokeParts(op).forEach(q=>{pathPoly(q.pts.map(sc));ctx.lineWidth=w||q.r*2*Z;ctx.stroke()})}
 function pathPoly(p){ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));if(p.length===1)ctx.lineTo(p[0][0]+.1,p[0][1])}
@@ -1920,8 +1983,7 @@ function draw(ts){
   // shape draft
   if(tool==='draw'&&draft.length){const p=draft.map(sc);const cur=hover?sc(hover):p[p.length-1];
     const nearFirst=draft.length>=3&&hover&&dist(hover,draft[0])<7;
-    if(isPathPaint(paint)){pathPoly(p);ctx.lineTo(...(nearFirst?p[0]:cur));ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=(paint.t===9?5:brushR())*2*Z;ctx.strokeStyle=paintRGBA(paint,.6);ctx.stroke();
-      if(isWallP()&&castleTowers){[...p,...(nearFirst?[]:[cur])].forEach(q=>{ctx.beginPath();ctx.arc(q[0],q[1],cornerR()*Z,0,7);ctx.fillStyle=paintRGBA({layer:'ground',t:towerOf(paint.t)},.6);ctx.fill()})}}
+    if(isPathPaint(paint)){pathPoly(p);ctx.lineTo(...(nearFirst?p[0]:cur));ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=(paint.t===9?5:bsize)*2*Z;ctx.strokeStyle=paintRGBA(paint,.6);ctx.stroke()}
     else{pathPoly(p);ctx.lineTo(...(nearFirst?p[0]:cur));ctx.closePath();ctx.fillStyle=paintRGBA(paint,.6);ctx.fill()}
     pathPoly(p);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
     ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(...p[p.length-1]);ctx.lineTo(...(nearFirst?p[0]:cur));ctx.stroke();ctx.setLineDash([]);
@@ -1930,7 +1992,7 @@ function draw(ts){
   // brush preview
   if(tool==='brush'){
     if(stroke){const p=stroke.pts.map(sc);pathPoly(p);if(p.length===1)ctx.lineTo(p[0][0]+.1,p[0][1]);ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=stroke.r*2*Z;ctx.strokeStyle=paintRGBA(paint,.6);ctx.stroke()}
-    if(hover){ctx.beginPath();ctx.arc(hover[0]*Z,hover[1]*Z,brushR()*Z,0,7);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.stroke()}}
+    if(hover){ctx.beginPath();ctx.arc(hover[0]*Z,hover[1]*Z,bsize*Z,0,7);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.stroke()}}
   // object ghost
   if(tool==='object'&&hover&&tokKind()>=0){placementTokens(hover[0],hover[1]).forEach(t=>{
     ctx.save();ctx.globalAlpha=.6;ctx.imageSmoothingEnabled=false;const im=sheets[t.s],n=tsz(t.s);if(im.complete)ctx.drawImage(im,0,0,n,n,(t.x-n/2)*Z,(t.y-n+1)*Z,n*Z,n*Z);ctx.restore();
@@ -2051,7 +2113,7 @@ cv.addEventListener('pointerdown',e=>{const p=toMap(e);cv.setPointerCapture(e.po
     if(draft.length>=3&&dist(p,draft[0])<7){finish(true);return}
     const now=performance.now();if(now-lastTap<300&&draft.length>=draftMin()&&dist(p,draft[draft.length-1])<3){finish();return}lastTap=now;
     draft.push(clamp(p).map(v=>Math.round(v*2)/2));syncHint();return}
-  if(tool==='brush'){stroke={pts:[clamp(p)],r:brushR()};return}
+  if(tool==='brush'){stroke={pts:[clamp(p)],r:bsize};return}
   if(tool==='sculpt'){sculpt={phase:'paint',pts:[clamp(p)],cy:e.clientY,t:performance.now(),y0:0,base:0,delta:0};syncHint();return}
   if(tool==='object'&&tokKind()>=0){const ts=placementTokens(p[0],p[1]);if(!ts.length)return;push();ts.forEach(t=>st.tokens.push({...t,o:Math.floor(Math.random()*8),...(placeHidden?{hd:1}:{})}));save();if(tokScatter)tokSeed++;return}
   if(tool==='object'){const items=placementItems(p[0],p[1]);if(!items.length)return;push();const g=items.length>1?'g'+Date.now().toString(36):undefined;items.forEach(it=>st.objects.push(g?{...it,g}:it));objDirty=true;save();if((objMix||objScat)&&!objKind.startsWith('stamp:'))scatSeed++;return}
@@ -2119,7 +2181,7 @@ cv.addEventListener('pointermove',e=>{if(boxSel){boxSel.b=toMap(e);return}
 // between them filled (fillHoles runs over the whole shape), selected and dragged as one. Area terrains only: roads, rails,
 // towns and citadels keep separate strokes. The merged shape takes the place of the lowest of them, so a stroke only joins
 // if no other ground shape painted after it overlaps the strokes that move down (the result looks the same, just tidier).
-const mergeable=t=>![5,6,9,13,14].includes(t)&&!CASTLE(t);
+const mergeable=t=>![5,6,9,13,14].includes(t);
 function mergeStroke(){const n=st.ops.length-1,N=st.ops[n];if(!N||N.kind!=='stroke'||N.layer!=='ground'||!mergeable(N.t)||!N.pts.length)return;
   const mask=(o,i)=>{const P=opPrep(o,i,st.seed,st.rag);const M=P&&opMask(o,P);return M&&M.m?M:null};
   const touch=(A,B)=>{const xa=Math.max(A.x0,B.x0),xb=Math.min(A.x0+A.bw,B.x0+B.bw),ya=Math.max(A.y0,B.y0),yb=Math.min(A.y0+A.bh,B.y0+B.bh);
@@ -2164,12 +2226,12 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('pointerleave',()=>{hover=null;hoverScr=null});
 cv.addEventListener('dblclick',e=>{if(tool==='draw'&&draft.length>=draftMin()){e.preventDefault();finish()}});
 // roads and mine rails drawn as a shape follow the clicked segments as an open path; they only loop when you click the first point again
-const isPathPaint=p=>p.layer==='ground'&&(p.t===5||p.t===9||p.t===13||WALLT(p.t));
+const isPathPaint=p=>p.layer==='ground'&&(p.t===5||p.t===9||p.t===13);
 const draftMin=()=>isPathPaint(paint)?2:3;
 function finish(close){const m=draftMin();if(draft.length>m&&dist(draft[draft.length-1],draft[draft.length-2])<2)draft.pop();
   if(draft.length<m)return;push();let op;
   if(isPathPaint(paint)){const pts=draft.slice();if(close===true&&pts.length>=3)pts.push(pts[0].slice());
-    op={kind:'stroke',...paint,r:paint.t===9?5:brushR(),pts,sid:Math.floor(Math.random()*1000)};if(isWallP()&&castleTowers)op.tw=cornerR()}
+    op={kind:'stroke',...paint,r:paint.t===9?5:bsize,pts,sid:Math.floor(Math.random()*1000)}}
   else{op={kind:'poly',...paint,pts:draft,sid:Math.floor(Math.random()*1000)};
     if(paint.layer==='height'){
       // a new hill or cliff starts one level above what's under it and stays selected, ready to drag up or down
@@ -2260,15 +2322,7 @@ const BSIZES=[[3,'Small brush'],[6,'Medium brush'],[12,'Large brush'],[22,'Extra
 function sizeSeg(box,list,set){list.forEach(([v,nm],i)=>{const b=document.createElement('button');b.dataset.v=v;b.setAttribute('aria-label',nm);b.dataset.tip=nm;b.dataset.sub='[ and ] fine-tune the size';
   const d=document.createElement('span');d.className='dot';d.style.width=d.style.height=[6,10,15,20][i]+'px';b.append(d);b.onclick=()=>{set(v);syncUI()};box.append(b)})}
 function sizePressed(box,cur){const bs=[...box.children];let best=null,bd=1e9;bs.forEach(b=>{const d=Math.abs(+b.dataset.v-cur);if(d<bd){bd=d;best=b}});bs.forEach(b=>b.setAttribute('aria-pressed',String(b===best)))}
-sizeSeg($('sizes'),BSIZES,v=>bsize=v);
-// castle walls and towers are sized in squares, not brush dots
-const isWallP=()=>paint.layer==='ground'&&WALLT(paint.t),isTowerP=()=>paint.layer==='ground'&&TOWT(paint.t);
-const brushR=()=>isWallP()?wallW*8:isTowerP()?towerD*8:bsize;
-const cornerR=()=>Math.max(towerD*8,wallW*8+8);
-function sqSeg(box,list,nm,get,set){list.forEach(v=>{const b=document.createElement('button');b.dataset.v=v;b.textContent=v;const t=nm(v);b.setAttribute('aria-label',t);b.dataset.tip=t;b.onclick=()=>{set(v);syncUI()};box.append(b)});box.sync=()=>[...box.children].forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===get())))}
-sqSeg($('wallw'),[1,2,3],v=>`Wall ${v} square${v>1?'s':''} thick`,()=>wallW,v=>wallW=v);
-sqSeg($('towd'),[2,3,4,6],v=>`Towers ${v} squares across`,()=>towerD,v=>towerD=v);
-$('ctow').onclick=()=>{castleTowers=!castleTowers;syncUI()};sizeSeg($('fogsizes'),FSIZES,v=>fogR=v);
+sizeSeg($('sizes'),BSIZES,v=>bsize=v);sizeSeg($('fogsizes'),FSIZES,v=>fogR=v);
 // grid / mix popover, opened from the tray
 function gridPop(on){const pop=$('gridpop'),b=$('gridbtn');if(on===undefined)on=pop.hidden;pop.hidden=!on;b.setAttribute('aria-expanded',String(on));b.setAttribute('aria-pressed',String(on));
   if(!on)return;const r=b.getBoundingClientRect(),tr=$('tray').getBoundingClientRect(),w=pop.offsetWidth;
@@ -2449,8 +2503,6 @@ function syncUI(){if(roomCtx)return;
   {const hr=r==='height';$('pm-brush').dataset.sub=hr?'Drag over an area, hold still, then drag up or down':'Drag to paint';$('pm-brush').dataset.key=hr?'':'B';
    $('pm-draw').dataset.sub=hr?'Click the corners, Enter to finish. Drag any hill or cliff up or down.':'Click the corners, Enter to finish'}
   sizePressed($('sizes'),bsize);sizePressed($('fogsizes'),fogR);
-  $('wallw').sync();$('towd').sync();$('ctow').setAttribute('aria-pressed',String(castleTowers));
-  $('wallw').hidden=!isWallP();$('ctow').hidden=!(isWallP()&&tool==='draw');$('towd').hidden=!(isTowerP()||isWallP()&&tool==='draw'&&castleTowers);
   $('ogap').value=objGap;$('gridlbl').textContent=objKind.startsWith('stamp:')?'Stamp'+(stampRot?` · ${stampRot*90}°`:''):cellLabel();paintPick(objCells);
   $('omix').checked=objMix;$('mixopts').hidden=!objMix;$('odens').value=scatDens;$('odenslbl').textContent=`Fill ${scatDens}%`;$('mixlbl').textContent=mixKinds.size?`${mixKinds.size} in the mix`:'Nothing picked yet';
   {const tk=tokKind()>=0,ts=tk&&tokScatter;$('ogaplbl').hidden=$('ogap').hidden=tk;$('thide').hidden=!tk||mp.role==='player';$('thide').setAttribute('aria-pressed',String(placeHidden));$('tgaplbl').hidden=$('tgap').hidden=!tk;$('tgap').value=tokGap;$('tgaplbl').textContent=tokGap?`${tokGap} square${tokGap>1?'s':''} between`:'Side by side';$('omixlbl').textContent=tk?'Scatter randomly':'Random mix';
@@ -2463,8 +2515,7 @@ function syncUI(){if(roomCtx)return;
    $('gridnote').textContent=ts?'Pick how many squares for how many tokens. They land on random spots around the cursor, kept the gap apart. Ctrl-click tokens to mix them.':tk?'Drag for a block, click squares for a pattern. The slider sets the gap between tokens. Ctrl-click tokens to mix them.':scat?'Each click drops them in new random spots. R or Re-roll shuffles the preview.':'Drag for a block, click squares for a pattern. Right-click the map or R turns it.';
    $('gridbadge').textContent=stp?(stampRot?stampRot*90+'°':''):scat?'×'+scatCount:objMix&&!tk||ts?'mix':objCells.size>1?cellLabel().replace(/ × /,'×').replace(' squares',''):''}
   // the tray shows only what the active tool needs
-  const show={'pane-mode':!pl&&(r==='paint'||r==='height')&&!opSel,paints:!pl&&(r==='paint'||r==='height'||opSel),'pane-size':!pl&&(tool==='sculpt'||(tool==='brush'||tool==='draw'&&isPathPaint(paint)&&paint.t!==9)&&!(paint.layer==='ground'&&CASTLE(paint.t))),
-    'pane-castle':!pl&&(tool==='brush'||tool==='draw')&&paint.layer==='ground'&&CASTLE(paint.t),
+  const show={'pane-mode':!pl&&(r==='paint'||r==='height')&&!opSel,paints:!pl&&(r==='paint'||r==='height'||opSel),'pane-size':!pl&&(tool==='brush'||tool==='sculpt'||(tool==='draw'&&isPathPaint(paint)&&paint.t!==9)),
     objs:!pl&&r==='object',toks:!pl&&r==='token','pane-place':!pl&&(r==='object'||r==='token'),'sec-fog':!pl&&r==='fog','pane-mine':pl,'pane-atk':pl&&tool==='attack'};
   Object.entries(show).forEach(([id,on])=>$(id).hidden=!on);
   const any=Object.values(show).some(Boolean);$('tray').hidden=!any;document.body.classList.toggle('notray',!any);
