@@ -4471,7 +4471,10 @@ function lootSprite(k,v,put,R,E,LN,w,h){const gd=C.gold,gl=[250,224,140],gdd=[17
 //    syncs like any painted pit, and partial redraw only repaints the crater.
 //  - every other object inside the blast is destroyed, except other dynamite (it goes off a moment later), triggers,
 //    plates, landing spots and doors/stairs (they carry links). Then a few rocks (rubble on stone) land around the rim.
-//  - one undo takes back the whole blast (crater, rocks and the bundle).
+//  - townsfolk and enemy tokens caught in it that are marked "next hit kills" blow up (the explode death), unless the DM
+//    turned that off for this bundle (nh: 1, "Hurts tokens" in the selection bar). Unmarked ones just take the hit (a
+//    flash, nothing changes). Party and played tokens are never hurt.
+//  - one undo takes back the whole blast (crater, rocks, the bundle and whatever it hurt or killed).
 // The flash, fireball, shockwave, flying dirt, sparks, smoke and a small screen shake are screen only (never in snapshots),
 // drawn between the objects and the fog so fog still hides them. In a session the DM's presence carries the last few fuses
 // and blasts (bm: [{n,f,x,y,r,s}], f 1 = fuse lit, 0 = boom); players' pages play them, and the crater reaches them with the map.
@@ -4521,7 +4524,13 @@ function dynExplode(o){const i=st.objects.indexOf(o);if(i<0)return;   // undone 
   // anything else that goes off with it
   const now=performance.now();let c=0;
   st.objects.forEach(q=>{if(isDyn(q)&&!fuses.some(f=>f.o===q)&&Math.hypot(q.x-cx,q.y-cy)<=r+4)fuses.push({o:q,t0:now-BLAST_FUSE+220+(c++)*140,x:q.x,y:q.y,rm:lib.cur})});
+  if(!o.nh)blastHurt(cx,cy,r);
   save();syncUI();blastFx(cx,cy,r,sid);bmEmit({f:0,x:Math.round(cx),y:Math.round(cy),r,s:sid})}
+// townsfolk and enemies the blast reaches (by where they stand): marked "next hit kills" ones explode, others just flash.
+// Part of the blast's undo step (tokKill skips its own push).
+function blastHurt(cx,cy,r){const hit=st.tokens.filter(t=>killable(t)&&Math.hypot(t.x-cx,(t.y-cy)/.92)<=r+4);
+  hit.forEach(t=>{if(t.kl){const i=st.tokens.indexOf(t);if(i>=0)tokKill(i,'boom',true)}
+    else{if(!roomCtx)hits.push({x:t.x,y:t.y,id:t.id||'',sd:1+Math.floor(Math.random()*99999),c:'thrown',fx:cx,fy:cy,dir:t.x>=cx?1:-1,t0:performance.now(),miss:false})}})}
 function blastFx(x,y,r,s){if(roomCtx)return;const now=performance.now();blasts.push({x,y,r,s,t0:now});
   fuses=fuses.filter(f=>f.o||Math.hypot(f.x-x,f.y-y)>2);
   if(!reduce.matches)shake={t0:now,a:2+r/12}}
@@ -4586,7 +4595,10 @@ function dynSelbar(bar,add){const l=selDyn();if(!l.length)return;const o=l[0],r=
   const txt=(label,name,sub,fn)=>{const b=document.createElement('button');b.className='ib ibt';b.textContent=label;b.setAttribute('aria-label',name);b.dataset.tip=name;b.dataset.sub=sub;b.onclick=fn;bar.append(b)};
   const set=(f,opts,cur)=>{push();const nx=opts[(opts.indexOf(cur)+1)%opts.length];selDyn().forEach(q=>q[f]=nx);save();selKey='';syncUI()};
   txt(r*2+'□','Blast width: '+r*2+' squares','Click for a bigger or smaller blast',()=>set('br',BR_OPTS,r));
-  txt(d?'−'+d:'±0',d?'Blast depth: '+d+' level'+(d>1?'s':''):'Blast depth: none, the ground stays level','Click to blast deeper or shallower',()=>set('bd',BD_OPTS,d))}
+  txt(d?'−'+d:'±0',d?'Blast depth: '+d+' level'+(d>1?'s':''):'Blast depth: none, the ground stays level','Click to blast deeper or shallower',()=>set('bd',BD_OPTS,d));
+  {const hu=!o.nh,b=document.createElement('button');b.className='ib';b.innerHTML=svgI('target',2);b.setAttribute('aria-pressed',hu?'true':'false');b.setAttribute('aria-label','Hurts tokens: '+(hu?'on':'off'));
+   b.dataset.tip='Hurts tokens: '+(hu?'on':'off');b.dataset.sub=hu?'Townsfolk and enemies it reaches that are set to "next hit kills" blow up. Click to spare them':'Click so it blows up townsfolk and enemies set to "next hit kills"';
+   b.onclick=()=>{push();selDyn().forEach(q=>{if(hu)q.nh=1;else delete q.nh});save();selKey='';syncUI()};bar.append(b)}}
 // ================= kill =================
 // The DM (or a solo editor) can kill a townsfolk or enemy token: select it, then Kill in the selection bar or K. The token
 // comes off the map at once (one undo puts it back, with its blood), and a screen-only death plays where it stood, in one
@@ -4650,8 +4662,8 @@ function killStart(t,sd,blood,peer,boom){const now=performance.now(),cv=document
   kills.push(k);if(!peer&&blood&&killStill())killPlace(k);return k}
 function killPlace(k){k.placed=true;if(st!==k.st)return;   // undone or another map opened meanwhile
   const[x,y]=killPool(k);st.objects.push({k:poolK(k),x,y,v:k.bv});objDirty=true;save()}
-function tokKill(i,style){if(mp.role==='player')return;const t=st.tokens[i];if(!killable(t))return;if(!roomCtx)signClose();
-  const boom=(style||killStyle)==='boom';push();st.tokens.splice(i,1);if(!roomCtx)sel=null;const sd=1+Math.floor(Math.random()*99999);
+function tokKill(i,style,noPush){if(mp.role==='player')return;const t=st.tokens[i];if(!killable(t))return;if(!roomCtx)signClose();
+  const boom=(style||killStyle)==='boom';if(!noPush)push();st.tokens.splice(i,1);if(!roomCtx)sel=null;const sd=1+Math.floor(Math.random()*99999);
   killStart(t,sd,killBlood,false,boom);save();syncUI();if(!tokHid(t))bmEmit({f:3,x:Math.round(t.x),y:Math.round(t.y),s:t.s,d:sd,b:killBlood?1:0,e:boom?1:0});zoneDeath(t)}
 function killPeer(e){const s=+e.s;if(!Number.isInteger(s)||!TOKINFO[s])return;killStart({x:+e.x,y:+e.y,s,o:0},fin(e.d)?Math.max(1,Math.floor(+e.d)):1,!!e.b,true,!!e.e)}
 function killTick(){const now=performance.now();kills.forEach(k=>{if(!k.placed&&now-k.t0>=poolT(k)[1]*1000)killPlace(k)});kills=kills.filter(k=>now-k.t0<killLen(k));throwTick(now)}
