@@ -872,6 +872,7 @@ const ICON={select:'M6 3l13 8-6 1.5-3 6z',
  fog:'M7 18h10a4 4 0 000-8 6 6 0 00-11.5 1.5A3.5 3.5 0 007 18z',
  measure:'M3 17L17 3l4 4L7 21z M7.5 12.5l2 2 M10.5 9.5l2 2 M13.5 6.5l2 2',
  ping:'M12 4a8 8 0 110 16 8 8 0 010-16z M12 10a2 2 0 110 4 2 2 0 010-4z',
+ curhide:'M6 3l13 8-6 1.5-3 6z M3 3l18 18',
  shape:'M5 8l7-5 7 5-2.5 11h-9z',
  up:'M12 19V5 M6 11l6-6 6 6',
  down:'M12 5v14 M6 13l6 6 6-6',
@@ -1798,7 +1799,12 @@ function tokStep(d){const c=tokKind();if(c<0||tokMix.size)return false;const l=t
 // Objects / Tokens tabs: switching tabs picks up whatever was last chosen on that tab
 let lastObjKind='saloon',lastTokKind='tok:0';
 function buildTools(){const box=$('tools');TOOLS.forEach(t=>{if(t.sep){const s=document.createElement('span');s.className='hsep';box.append(s);return}
-  const b=document.createElement('button');b.className='ib';b.id='t-'+t.id;b.setAttribute('aria-pressed','false');b.dataset.key=t.key;b.innerHTML=svgI(t.id);b.onclick=()=>pickRail(t.id);box.append(b)})}
+  const b=document.createElement('button');b.className='ib';b.id='t-'+t.id;b.setAttribute('aria-pressed','false');b.dataset.key=t.key;b.innerHTML=svgI(t.id);b.onclick=()=>pickRail(t.id);box.append(b)});
+  // under Ping: the DM can stop sending their mouse position, so poking at hidden things doesn't give them away
+  const h=document.createElement('button');h.className='ib';h.id='t-curhide';h.dataset.key='C';h.innerHTML=svgI('curhide');h.onclick=()=>setCurHide(!curHide);box.append(h)}
+// DM only: hide my cursor from everyone else in the session (pings, pointing and measuring still show). Remembered on this browser.
+let curHide=(()=>{try{return localStorage.getItem('dustmap-curhide')==='1'}catch(e){return false}})();
+function setCurHide(v){curHide=!!v;try{localStorage.setItem('dustmap-curhide',curHide?'1':'0')}catch(e){}syncUI();mpTick()}
 // which rail button is lit for the current tool
 function railOf(){if(tool==='draw'||tool==='brush')return paint.layer==='ground'?'paint':'height';if(tool==='sculpt')return'height';if(tool==='object')return tokKind()>=0?'token':'object';return tool}
 function pickRail(id){const td=TOOLS.find(t=>t.id===id)||{};if(mp.role==='player'?td.dm:td.pl)return;
@@ -2504,6 +2510,7 @@ window.addEventListener('keydown',e=>{const tg=e.target;if(tg.tagName==='INPUT'&
   if(e.key==='['){bsize=Math.max(2,bsize-1);syncUI();return}if(e.key===']'){bsize=Math.min(28,bsize+1);syncUI();return}
   const k=e.key.toUpperCase();if(k==='B'||k==='D'){if(mp.role!=='player')setPaintMode(k==='B'?'brush':'draw',k==='B'||railOf()!=='height');return}if(k==='H'){setTool('pan');return}
   const t=TOOLS.find(t=>t.key===k);if(t){pickRail(t.id);return}
+  if(k==='C'&&mp.role!=='player'){setCurHide(!curHide);return}
   if(k==='R'&&tool==='object'&&tokKind()<0){rotatePlacement();return}
   if(k==='G'){$('grid').checked=!$('grid').checked;return}
   if(k==='N'&&mp.role!=='player'){e.preventDefault();newShow();return}
@@ -2635,6 +2642,8 @@ function syncUI(){if(roomCtx)return;
   TOOLS.forEach(t=>{if(t.sep)return;const b=$('t-'+t.id),mv=pl&&t.id==='select',nm=mv?'Move':t.name;b.setAttribute('aria-pressed',String(r===t.id));b.hidden=pl?!!t.dm:!!t.pl;
     b.dataset.tip=nm;b.dataset.sub=mv?'Drag your token. Click an enemy to throw something at it. Drag empty ground to look around.':t.sub;b.setAttribute('aria-label',nm)});
   $('tools').querySelectorAll('.hsep').forEach(x=>x.hidden=pl);
+  {const b=$('t-curhide'),nm=curHide?'Show my cursor':'Hide my cursor';b.hidden=pl;b.setAttribute('aria-pressed',String(curHide));b.dataset.tip=nm;b.setAttribute('aria-label',nm);
+   b.dataset.sub=curHide?'Players can’t see your mouse right now. Pings and measuring still show.':'Stop players seeing your mouse, so poking at hidden things doesn’t give them away. Pings and measuring still show.'}
   cv.classList.toggle('select',tool==='select');cv.classList.toggle('pan',tool==='pan');
   {const v=st.cols+'x'+st.rows,sel2=$('msize');[...sel2.options].forEach(o=>{if(o.dataset.custom&&o.value!==v)o.remove()});
    $('mbase').value=String(st.base||0);
@@ -3255,7 +3264,7 @@ function mpPinged(x,y){if(mp.role!=='off')mp.pres.ping={x:Math.round(x),y:Math.r
 function mpTick(){if(!mp.room)return;let pr;
   if(mp.role==='off'){if(!mp.sent)return;pr={rm:null,cur:null,ptr:null,meas:null,drag:null,ping:null,mv:null,pick:null,ch:null,go:null,tp:null,ks:null,th:null,rl:null}}
   else{const tk=drag&&drag.kind==='token'?st.tokens[drag.i]:null,hd=pointer&&pointer.down?pointer.trail[pointer.trail.length-1]:null;
-    pr={rm:mp.role==='dm'?lib.cur:mp.myRoom||null,cur:hover&&hover[0]>=0&&hover[1]>=0&&hover[0]<=W&&hover[1]<=H?[Math.round(hover[0]),Math.round(hover[1])]:null,
+    pr={rm:mp.role==='dm'?lib.cur:mp.myRoom||null,cur:!(mp.role==='dm'&&curHide)&&hover&&hover[0]>=0&&hover[1]>=0&&hover[0]<=W&&hover[1]<=H?[Math.round(hover[0]),Math.round(hover[1])]:null,
       ptr:hd?[Math.round(hd.x),Math.round(hd.y)]:null,meas:measure?{a:measure.a,b:measure.b}:null,
       drag:tk&&tk.id?{id:tk.id,x:Math.round(tk.x),y:Math.round(tk.y)}:null,ping:mp.pres.ping||null,mv:mp.pres.mv||null,pick:Number.isInteger(mp.pres.pick)?mp.pres.pick:null,ch:mp.role==='player'&&myChar?{c:myChar,n:myCharN}:null,go:mp.role==='player'&&mp.pres.go||null,bm:mp.role==='dm'&&mp.pres.bm||null,ini:mp.role==='dm'?iniPres():null,tp:TESTPLAYER?1:null,ks:kPres(),th:mp.role==='player'&&mp.pres.th||null,rl:mp.pres.rl||null}}
   const j=JSON.stringify(pr);if(j===mp.sent)return;mp.sent=mp.role==='off'?'':j;mp.room.presence(pr).catch(()=>{})}
