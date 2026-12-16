@@ -1,5 +1,5 @@
 // Brimstone (hell) set: ash, brimstone, lava, skull road and infernal citadel ground; pits in hell ground glow red;
-// hell decor, lights and traps in the Objects tray; the Hell tab of demon tokens, including Large (2×2) ones and the Huge (3×3) abyssal tyrant.
+// hell decor, lights and traps in the Objects tray; the Hell tab of demon tokens, including Large (2×2) ones (horned devil, pit fiend, lava golem) and the Huge (3×3) abyssal tyrant.
 // Checks a sample hell map draws without errors, citadels fill with buildings, Large tokens pick and die at their size,
 // and a partial redraw over lava, skull road and a citadel matches a full redraw pixel for pixel.
 // Run after `python3 app/build_dustmap.py`. Writes app/tests/output/hell_*.png.
@@ -20,7 +20,7 @@ function sampleMap(){const ops=[],objs=[],toks=[];let sid=900;
   height(-2,[[2,13],[7,12.5],[8.5,15],[6.5,17.5],[2.5,17],[1.5,15]]);
   poly(14,[[27,12],[41,11.5],[41,29],[26,29],[25.5,18]]);
   HELL_OBJS.forEach((k,i)=>objs.push({k,x:G*(1.5+2*(i%10)),y:G*(i<10?2.5:6.5)+(['spire','forge','hcage'].includes(k)?0:0),v:0}));
-  HELL.filter(([id])=>!/_[bc]_idle$/.test(id)).forEach(([id,s],i)=>toks.push({s,x:G*(3+i*2+(id==='hell_tyrant_idle'?3:0)),y:G*25,o:i}));
+  HELL.filter(([id])=>!/_[bc]_idle$/.test(id)).forEach(([id,s],i)=>toks.push({s,x:G*(3+i*2+(id==='hell_tyrant_idle'?3:id==='hell_golem_idle'?6:0)),y:G*25,o:i}));
   return{v:3,cols:40,rows:28,base:10,seed:66,rag:5,ops,objects:objs,tokens:toks,skip:[]}}
 (async()=>{const b=await chromium.launch();let code=0;
 try{const p=await b.newPage({viewport:{width:1500,height:1000}});
@@ -77,6 +77,19 @@ await anim(false);
   await p.screenshot({path:path.join(OUT,'hell_huge_token.png'),clip:{x:hx-200,y:hy-120,width:400,height:260}});
   const k0=(await S()).kills;await p.keyboard.press('k');await p.waitForTimeout(300);
   if((await S()).kills<=k0)fail('K should kill the selected tyrant')}
+// the lava golem is Large too: listed in the Hell tab, picks from its head 40 px above its feet, and dies
+{const go=HELL.find(([id])=>id==='hell_golem_idle');if(!go)fail('the manifest should list the lava golem');
+  const ATL=JSON.parse(fs.readFileSync(path.resolve(__dirname,'..','..','sprites','game_ready','hell','hell_idle_atlas.json'),'utf8')).animations;
+  for(const v of ['','_b','_c'])if(ATL['hell_golem'+v+'_idle'].size!==64)fail('every lava golem colour should be a 64 px (Large) token');
+  const gi=st.tokens.findIndex(t=>t.s===go[1]);if(gi<0)fail('the sample should hold a lava golem');const Gt=st.tokens[gi];
+  await p.keyboard.press('Escape');const d3=await S();const gx=box.x+(Gt.x-d3.cam.x)*d3.Z,gy=box.y+(Gt.y-40-d3.cam.y)*d3.Z;
+  await p.mouse.click(gx,gy);await p.waitForTimeout(200);
+  const D3=await S(),s3=D3.sel;if(!s3||s3.type!=='token'||D3.st.tokens[s3.i].s!==go[1])fail('clicking a lava golem 40 px above its feet should select it: '+JSON.stringify(s3));
+  await anim(true);await p.waitForTimeout(400);
+  await p.screenshot({path:path.join(OUT,'hell_golem_token.png'),clip:{x:gx-160,y:gy-110,width:320,height:200}});
+  await anim(false);
+  const n0=(await S()).st.tokens.length;await p.keyboard.press('k');await p.waitForTimeout(300);
+  const D4=await S();if(D4.st.tokens.length!==n0-1||D4.st.tokens.some(t=>t.s===go[1]))fail('K should kill the selected lava golem')}
 // partial redraws over hell ground match a full redraw
 const shape=async(t,pts)=>{await p.keyboard.press('d');await p.click('#p-g'+t);const dd=await S();
   for(const [x,y] of pts){await p.mouse.click(box.x+(x-dd.cam.x)*dd.Z,box.y+(y-dd.cam.y)*dd.Z);await p.waitForTimeout(250)}await p.keyboard.press('Enter');await p.waitForTimeout(700)};

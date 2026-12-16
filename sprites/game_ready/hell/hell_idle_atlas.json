@@ -215,6 +215,27 @@
       "frames": 8,
       "loop": true
     },
+    "hell_golem_idle": {
+      "name": "Lava golem",
+      "variant": "A",
+      "size": 64,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_golem_b_idle": {
+      "name": "Lava golem",
+      "variant": "B",
+      "size": 64,
+      "frames": 8,
+      "loop": true
+    },
+    "hell_golem_c_idle": {
+      "name": "Lava golem",
+      "variant": "C",
+      "size": 64,
+      "frames": 8,
+      "loop": true
+    },
     "hell_tyrant_idle": {
       "name": "Abyssal tyrant",
       "variant": "A",
