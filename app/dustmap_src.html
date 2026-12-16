@@ -56,7 +56,7 @@ kbd{font-family:ui-monospace,monospace;font-size:11px;background:var(--bg);borde
 .roomtab .rtn{max-width:160px;overflow:hidden;text-overflow:ellipsis}
 .roomtab .rtc{min-width:18px;height:18px;border-radius:9px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;background:#2b3a2b;color:#d8f0d3}
 #libbtn .chev{color:var(--muted);font-size:10px}
-.topr{top:max(10px,env(safe-area-inset-top,0px));right:var(--gapr);display:flex;align-items:center;gap:2px;padding:4px}
+.topr{top:max(10px,env(safe-area-inset-top,0px));right:var(--gapr);display:flex;align-items:center;gap:2px;padding:4px;z-index:10}
 .vsep{width:1px;height:22px;background:var(--line);margin:0 4px;flex:none}
 .mpbtn{height:36px;border:0;border-radius:8px;padding:0 12px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:13px;background:var(--raised)}
 .mpbtn:hover{background:#3d3846}
@@ -281,7 +281,8 @@ body.mp-player .dmonly{display:none!important}
 .shstat .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .shstat b{font-size:15px;white-space:nowrap}
 .shbar{display:flex;align-items:center;gap:8px;padding:0 10px 8px;flex-wrap:wrap}
-.shbar .seg button{font-size:12px;padding:4px 8px}
+.shbar .seg button{font-size:12px;padding:4px 7px}
+.shbar .shinibtn{margin-left:auto;padding:4px 8px;font-size:12px;flex:none}
 .shtabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line)}
 .shtabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:6px 9px;font:500 13px var(--ui);cursor:pointer}
 .shtabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
@@ -298,6 +299,39 @@ body.mp-player .dmonly{display:none!important}
 .btn.dice{padding:4px 9px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--raised)}
 .btn.dice:hover{border-color:var(--accent)}
 .btn.dice.dmg{color:var(--accent)}
+.shrow .btn.dice{flex-direction:column;align-items:flex-start;gap:0;padding:3px 9px 4px;line-height:1.15;border-left-width:3px}
+.shrow .btn.dice .cap{font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;opacity:.8}
+.shrow .btn.dice b{font-size:13px}
+.btn.dice.hit{color:#9cc8f2;border-left-color:#5d9bd6}
+.btn.dice.save{color:#cdb2f0;border-left-color:#9a74d6}
+.btn.dice.dmg{border-left-color:var(--accent)}
+.btn.dice.heal{color:#8fd88a;border-left-color:#5fb35a}
+.shrow .t.more{background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.shrow .t.more:hover b{color:var(--accent)}
+.shrow .chev{font-size:10px;color:var(--muted);margin-left:6px}
+.shdet{display:flex;flex-direction:column;gap:3px;font-size:12.5px;line-height:1.42;border-top:1px solid var(--line);padding-top:6px}
+.shdet .kv{display:flex;gap:8px}.shdet .kv span{color:var(--muted);width:88px;flex:none}.shdet .kv b{font-weight:500}
+.shdet p{margin:4px 0 0;color:var(--fg);white-space:pre-wrap}
+.shkey{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);padding-top:4px}
+.shkey i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.shinv .it{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;gap:3px}
+.shinv .it>button{display:flex;gap:8px;align-items:baseline;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;width:100%}
+.shinv .it .q{font-variant-numeric:tabular-nums;color:var(--muted);min-width:22px;font-size:12px}
+.shinv .it .nm{flex:1;min-width:0;font-size:13px;font-weight:600}
+.shinv .it .tg{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.shinv .it .tg.on{color:var(--accent)}
+.shinv .it p{margin:2px 0 0;font-size:12px;line-height:1.4;white-space:pre-wrap}
+.shcoins{display:flex;gap:6px;flex-wrap:wrap}
+.shcoins span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.shcoins b{margin-right:3px}
+.shideas{background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:7px 9px;display:flex;flex-direction:column;gap:6px}
+.shideas .hd{display:flex;align-items:center;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);font-weight:600}
+.shideas .hd .ib{width:18px;height:18px;font-size:11px;color:var(--accent)}
+.shideas .hd label{margin-left:auto;text-transform:none;letter-spacing:0;color:var(--muted);font-weight:400;display:flex;align-items:center;gap:4px}
+.shideas .hd input{width:46px;padding:2px 4px;font-size:12px}
+.shideas .idea{display:flex;flex-direction:column;gap:1px}
+.shideas .idea b{font-size:12.5px}.shideas .idea span{font-size:12px;color:var(--muted);line-height:1.35}
+.shideas .idea .avg{color:var(--fg);font-variant-numeric:tabular-nums}
 .btn.dice.prof{border-color:var(--accent)}
 .btn.cast{padding:4px 10px}
 .pips{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
@@ -323,6 +357,26 @@ body.mp-player .dmonly{display:none!important}
 .shskill b{font-variant-numeric:tabular-nums;min-width:24px;text-align:right}
 .shdice{display:flex;flex-wrap:wrap;gap:6px;padding-top:8px}
 .shdice .btn{min-width:52px;justify-content:center;padding:8px 10px;font-size:14px}
+.initrk{top:max(10px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 640px));padding:6px 8px;display:flex;flex-direction:column;gap:5px;z-index:7}
+.initrk[hidden]{display:none}
+.initrk .ihd{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.initrk .ihd b{font-family:var(--display);color:var(--accent);font-size:15px}
+.initrk .ihd .note{margin-right:auto;font-size:12px}
+.initrk .ihd .btn{padding:3px 8px;font-size:12px}
+.initrk .ilist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px;max-height:96px;overflow-y:auto}
+.initrk .ilist li{display:flex;align-items:center;gap:5px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 8px;font-size:12.5px;white-space:nowrap;flex:none}
+.initrk .ilist li.note{border:0;background:none;padding:2px 0}
+.initrk .ilist li.cur{border-color:var(--accent);background:var(--raised);box-shadow:0 0 0 1px var(--accent)}
+.initrk .ilist li.hid{opacity:.6;border-style:dashed}
+.initrk .ilist b{font-variant-numeric:tabular-nums;min-width:16px;text-align:right}
+.initrk .ilist input{width:38px;padding:1px 3px;font-size:12px;font-weight:600;text-align:right}
+.initrk .ilist .ib{width:20px;height:20px;font-size:14px}
+@media (max-width:1000px){.initrk{top:calc(max(10px,env(safe-area-inset-top,0px)) + 52px);max-width:calc(100% - 2*var(--gap))}}
+.shcall{display:flex;align-items:center;gap:8px;margin:0 10px 8px;padding:6px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--raised);font-size:12.5px}
+.shcall .btn{margin-left:auto}
+.shstat.call{border-color:var(--accent);animation:inipulse 1.2s ease-in-out infinite}
+@keyframes inipulse{50%{box-shadow:0 0 0 3px rgba(242,196,159,.35)}}
+@media (prefers-reduced-motion:reduce){.shstat.call{animation:none}}
 .rollfeed{position:absolute;left:calc(var(--gap) + 64px);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:6;width:min(270px,calc(100% - 2*var(--gap)));display:flex;flex-direction:column;gap:6px;max-height:calc(100% - 120px)}
 .rollfeed.open{overflow-y:auto;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:var(--shadow)}
 .rlhead{align-self:flex-start;background:var(--glass);border:1px solid var(--line);border-radius:999px;color:var(--muted);font:500 12px var(--ui);padding:3px 10px;cursor:pointer;order:9}
@@ -441,6 +495,7 @@ a.btn{text-decoration:none;color:var(--fg)}
         <label class="mi check" for="grid"><input type="checkbox" id="grid" checked> Grid <kbd>G</kbd></label>
         <label class="mi check" for="anim"><input type="checkbox" id="anim" checked> Animate tokens</label>
         <label class="mi check" for="trail" data-tip="Movement trail" data-sub="The path and distance as a token walks with the keys. Only changes what you see"><input type="checkbox" id="trail"> Movement trail</label>
+        <button class="mi dmonly" id="inistart" role="menuitem">Roll for initiative</button>
         <button class="mi" id="snap" role="menuitem">Snapshot</button>
         <hr class="dmonly">
         <button class="mi warn dmonly" id="clear" role="menuitem">Clear map</button>
@@ -511,6 +566,7 @@ a.btn{text-decoration:none;color:var(--fg)}
   <div class="hint" id="hint" role="status"></div>
   <div class="float sheet" id="sheet" role="complementary" aria-label="Character sheet" hidden></div>
   <div class="rollfeed" id="rollfeed" aria-live="polite" hidden></div>
+  <div class="float initrk" id="initrk" role="region" aria-label="Initiative order" hidden></div>
   <div class="rollstage" id="rollstage" aria-hidden="true" hidden></div>
   <div class="float selbar" id="selbar" hidden></div>
   <div class="float qmenu" id="qmenu" role="menu" hidden></div>
@@ -2071,7 +2127,7 @@ function draw(ts){
   // pointer with a fading tail
   if(pointer){const now2=performance.now();
     if(!pointer.down&&now2-pointer.end>TAIL)pointer=null;else drawTrail(pointer.trail,pointer.down,'242,196,159',now2)}
-  drawChars();drawRolls();mpDraw();
+  drawChars();iniDraw();drawRolls();mpDraw();
   // pings
   const now=performance.now();pings=pings.filter(p=>now-p.t0<1600);
   pings.forEach(p=>{const t=(now-p.t0)/1600,rgb=p.rgb||'242,196,159';for(let k=0;k<2;k++){const tt=(t+k*.25)%1;ctx.beginPath();ctx.arc(p.x*Z,p.y*Z,8+tt*46,0,7);ctx.strokeStyle=`rgba(${rgb},${(1-tt)*(1-t*.6)})`;ctx.lineWidth=4;ctx.stroke()}
@@ -3161,7 +3217,7 @@ function mpTick(){if(!mp.room)return;let pr;
   else{const tk=drag&&drag.kind==='token'?st.tokens[drag.i]:null,hd=pointer&&pointer.down?pointer.trail[pointer.trail.length-1]:null;
     pr={rm:mp.role==='dm'?lib.cur:mp.myRoom||null,cur:hover&&hover[0]>=0&&hover[1]>=0&&hover[0]<=W&&hover[1]<=H?[Math.round(hover[0]),Math.round(hover[1])]:null,
       ptr:hd?[Math.round(hd.x),Math.round(hd.y)]:null,meas:measure?{a:measure.a,b:measure.b}:null,
-      drag:tk&&tk.id?{id:tk.id,x:Math.round(tk.x),y:Math.round(tk.y)}:null,ping:mp.pres.ping||null,mv:mp.pres.mv||null,pick:Number.isInteger(mp.pres.pick)?mp.pres.pick:null,ch:mp.role==='player'&&myChar?{c:myChar,n:myCharN}:null,go:mp.role==='player'&&mp.pres.go||null,bm:mp.role==='dm'&&mp.pres.bm||null,tp:TESTPLAYER?1:null,ks:kPres(),th:mp.role==='player'&&mp.pres.th||null,rl:mp.pres.rl||null}}
+      drag:tk&&tk.id?{id:tk.id,x:Math.round(tk.x),y:Math.round(tk.y)}:null,ping:mp.pres.ping||null,mv:mp.pres.mv||null,pick:Number.isInteger(mp.pres.pick)?mp.pres.pick:null,ch:mp.role==='player'&&myChar?{c:myChar,n:myCharN}:null,go:mp.role==='player'&&mp.pres.go||null,bm:mp.role==='dm'&&mp.pres.bm||null,ini:mp.role==='dm'?iniPres():null,tp:TESTPLAYER?1:null,ks:kPres(),th:mp.role==='player'&&mp.pres.th||null,rl:mp.pres.rl||null}}
   const j=JSON.stringify(pr);if(j===mp.sent)return;mp.sent=mp.role==='off'?'':j;mp.room.presence(pr).catch(()=>{})}
 const ptOk=q=>Array.isArray(q)&&q.length===2&&fin(q[0])&&fin(q[1]);
 function mpPeers(ch){mp.peers=ch.peers;const now=performance.now(),ghost=new Map(),dragging=new Set(),stepped=[],swUse=[],changed=new Set();let commit=false,goDoor=null;
@@ -3180,6 +3236,7 @@ function mpPeers(ch){mp.peers=ch.peers;const now=performance.now(),ghost=new Map
     if(mp.role==='player'&&p.by&&p.by===mp.sess.dm)blastPeer(key,pr.bm);   // fuses and blasts only come from the DM
     throwPeer(key,pr.th);
     rollPeer(key,pr.rl,p.by);
+    if(mp.role==='player'&&p.by&&p.by===mp.sess.dm)iniPeer(pr.ini);
     if(mp.role==='dm'&&charTake(p,pr))commit=true;
     if(mp.role==='dm'){const mv=pr.mv;
       // a finished move is committed in the room the player is in
@@ -3536,15 +3593,20 @@ function ddbPlay(j){const d=ddbData(j);const{num,inv,mods,sum,ab,cls,lvl}=ddbBas
   const str=(v,n)=>typeof v==='string'?v.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,n):'';
   const has=(t,sub)=>mods.some(m=>m.type===t&&m.subType===sub),mod=i=>abMod(ab[i]),prof=Math.ceil(lvl/4)+1,half=has('half-proficiency','ability-checks')?Math.floor(prof/2):0;
   const slug=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  // D&D Beyond's HTML descriptions -> plain text with paragraph breaks (parsed inert, never put in the page as HTML)
+  const desc=(h,n)=>{if(typeof h!=='string'||!h.trim())return'';let t=h.replace(/<\s*br\s*\/?>/gi,'\n').replace(/<\/\s*(p|div|li|h\d|tr|table|ul|ol)\s*>/gi,'\n').replace(/<\s*li[^>]*>/gi,'• ');
+    try{t=new DOMParser().parseFromString(t,'text/html').body.textContent||''}catch(e){t=t.replace(/<[^>]*>/g,' ')}
+    t=fill(t).replace(/[ \t\u00a0]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim();return t.length>n?t.slice(0,n-1).replace(/\s+\S*$/,'')+'…':t};
   const saves=ABIL.map((a,i)=>{const p=has('proficiency',a+'-saving-throws');return[mod(i)+(p?prof:0)+sum('saving-throws')+sum(a+'-saving-throws'),p?1:0]});
   const skills=SKILLS.map(([n,i])=>{const k=slug(n),ex=has('expertise',k),p=ex||has('proficiency',k);
     return[mod(i)+(ex?2*prof:p?prof:half)+sum(k)+sum('ability-checks'),ex?2:p?1:0]});
   // snippets use D&D Beyond's {{...}} templates; fill in the simple ones, drop the rest
-  const tpl=t=>str(t,400).replace(/\{\{([^}]*)\}\}/g,(_,x)=>{x=x.replace(/[@#].*$/,'').trim();
+  const fill=t=>t.replace(/\{\{([^}]*)\}\}/g,(_,x)=>{x=x.replace(/[@#].*$/,'').trim();
     if(x==='proficiency')return String(prof);if(x==='classlevel'||x==='characterlevel')return String(lvl);
     let m=x.match(/^savedc:(\w+)$/);if(m){const i=ABBR.indexOf(m[1].toUpperCase().slice(0,3));return i>=0?String(8+prof+mod(i)):'the DC'}
     m=x.match(/^modifier:(\w+)$/);if(m){const i=ABBR.indexOf(m[1].toUpperCase().slice(0,3));return i>=0?sgn(mod(i)):''}
-    m=x.match(/^\(?(classlevel|characterlevel)\s*\/\s*(\d)\)?$/);if(m)return String(Math.ceil(lvl/+m[2]));return'…'}).slice(0,220);
+    m=x.match(/^\(?(classlevel|characterlevel)\s*\/\s*(\d)\)?$/);if(m)return String(Math.ceil(lvl/+m[2]));return'…'});
+  const tpl=t=>fill(str(t,400)).slice(0,220);
   const uses=(lu,key)=>{if(!lu||typeof lu!=='object')return null;let max=num(lu.maxUses)||0;
     if(lu.useProficiencyBonus)max=prof;const st=num(lu.statModifierUsesId);if(st>=1&&st<=6&&!max)max=Math.max(1,mod(st-1));
     if(max<=0||max>99)return null;return{k:key,max,used:Math.max(0,Math.min(max,num(lu.numberUsed)||0)),sr:num(lu.resetType)===1?1:0}};
@@ -3563,7 +3625,8 @@ function ddbPlay(j){const d=ddbData(j);const{num,inv,mods,sum,ab,cls,lvl}=ddbBas
   const A=d.actions&&typeof d.actions==='object'?d.actions:{};
   for(const src of['class','race','feat','background','item'])for(const a of Array.isArray(A[src])?A[src]:[]){if(!a||typeof a!=='object'||!a.name||acts.length>=60)continue;
     const c=ACTS[a.activation&&num(a.activation.activationType)]||'o',key='x'+slug(a.name).slice(0,24),am=num(a.abilityModifierStatId),dm=am>=1&&am<=6?mod(am-1):0;
-    const dice=dieOf(a.dice)||(num(a.value)?String(num(a.value)):''),sv=num(a.saveStatId),o={k:key,n:str(a.name,40),c,note:tpl(a.snippet||a.description),dmg:[]};
+    const dice=dieOf(a.dice)||(num(a.value)?String(num(a.value)):''),sv=num(a.saveStatId),o={k:key,n:str(a.name,40),c,note:tpl(a.snippet||a.description),dmg:[],src:src==='class'?'':src[0].toUpperCase()+src.slice(1)};
+    const full=desc(a.description,1400);if(full&&full.length>o.note.length+20)o.ds=full;
     if(a.displayAsAttack){o.hit=num(a.fixedToHit)!==null?num(a.fixedToHit):dm+(a.isProficient!==false?prof:0);if(dice)o.dmg=[[addMod(dice,dm),DTYPES[num(a.damageTypeId)]||'']]}
     else if(dice)o.dmg=[[dice,DTYPES[num(a.damageTypeId)]||'']];
     if(sv>=1&&sv<=6){o.dc=num(a.fixedSaveDc)||8+prof+dm;o.sv=ABBR[sv-1]}
@@ -3588,9 +3651,9 @@ function ddbPlay(j){const d=ddbData(j);const{num,inv,mods,sum,ab,cls,lvl}=ddbBas
   const fromArr=(arr,lv)=>{const e=Array.isArray(arr)&&arr.find(x=>x&&num(x.level)===lv);return e?Math.max(0,num(e.used)||0):0};
   const slotUsed=slots.map((n,i)=>Math.min(n,fromArr(d.spellSlots,i+1))),pactUsed=pact?Math.min(pact.n,fromArr(d.pactMagic,pact.l)):0;
   const casting=cls.filter(c=>castAb(c)>=0).map(c=>{const i=castAb(c);return{cl:str(c.definition.name,20),ab:i,hit:prof+mod(i)+sum('spell-attacks'),dc:8+prof+mod(i)+sum('spell-save-dc')}});
-  const best=[3,4,5].sort((a,b)=>ab[b]-ab[a])[0];
+  const best=[3,4,5].sort((a,b)=>ab[b]-ab[a])[0],top=Math.max(slots.length,pact?pact.l:0);
   const spells=[],seen=new Set();
-  const addSpell=(e,ai,cl,prepUse)=>{const df=e&&e.definition;if(!df||!df.name||spells.length>=90)return;const l=Math.max(0,Math.min(9,num(df.level)||0)),key=slug(df.name);if(seen.has(key))return;seen.add(key);
+  const addSpell=(e,ai,cl,prepUse,from)=>{const df=e&&e.definition;if(!df||!df.name||spells.length>=90)return;const l=Math.max(0,Math.min(9,num(df.level)||0)),key=slug(df.name);if(seen.has(key))return;seen.add(key);
     const ov=num(e.spellCastingAbilityId);if(ov>=1&&ov<=6)ai=ov-1;const m=mod(ai),hit=prof+m+sum('spell-attacks'),dc=num(e.overrideSaveDc)||8+prof+m+sum('spell-save-dc');
     const r=df.range||{},rg=r.origin==='Ranged'&&num(r.rangeValue)?num(r.rangeValue)+' ft':str(r.origin,10),aoe=num(r.aoeValue)&&r.aoeType?` (${num(r.aoeValue)}-ft ${str(r.aoeType,10).toLowerCase()})`:'';
     const act=df.activation||{},at=num(act.activationType),c=ACTS[at]||'o',time=at===6?(num(act.activationTime)||1)+' min':at===7?(num(act.activationTime)||1)+' hr':'';
@@ -3602,22 +3665,58 @@ function ddbPlay(j){const d=ddbData(j);const{num,inv,mods,sum,ab,cls,lvl}=ddbBas
       else if(hl.length&&dieOf(hl[0].dice)&&(num(hl[0].level)||1)===1)up=dieOf(hl[0].dice);
       if(!die)continue;dmg.push([addMod(die,md.usePrimaryStat?m:0),heal?'Healing':str(md.subType,14).replace(/^\w/,x=>x.toUpperCase()),up])}
     const o={k:'s'+key.slice(0,28),n:str(df.name,40),l,c,time,rg:rg+aoe,cl,conc:df.concentration?1:0,rit:df.ritual?1:0,dmg};
+    // the details a player taps open: what it does, and the lines a spell card has
+    const ds=desc(df.description,1800);if(ds)o.ds=ds;
+    const cm=(Array.isArray(df.components)?df.components:[]).map(v=>['','V','S','M'][num(v)]||'').filter(Boolean);
+    if(cm.length)o.cmp=cm.join(', ')+(cm.includes('M')&&df.componentsDescription?' ('+str(df.componentsDescription,90)+')':'');
+    const du=df.duration||{},dv=num(du.durationInterval),dun=str(du.durationUnit,12).toLowerCase(),dt=str(du.durationType,24);
+    const span=dv&&dun?dv+' '+dun+(dv>1&&!/s$/.test(dun)?'s':''):'';
+    o.dur=/instant/i.test(dt)?'Instantaneous':/concentration/i.test(dt)?'Concentration, up to '+(span||'?'):/until/i.test(dt)?dt:/special/i.test(dt)?'Special':span||'';
+    if(!o.dur)delete o.dur;
+    o.cast=at===1?'1 action':at===3?'1 bonus action':at===4?'1 reaction':time||(at===8?'Special':'');
+    if(typeof df.school==='string')o.sch=str(df.school,20);
+    if(from)o.src=from;
     if(df.requiresAttackRoll)o.hit=hit;
     const sv=num(df.saveDcAbilityId);if(df.requiresSavingThrow&&sv>=1&&sv<=6){o.dc=dc;o.sv=ABBR[sv-1]}
-    if(prepUse===0)o.np=1;
+    if(prepUse!==1)o.np=prepUse===0?1:prepUse;   // 1 not prepared, 2 above the highest level they can cast, 3 its item isn't equipped or attuned
     const u=!e.usesSpellSlot||l===0?uses(e.limitedUse,o.k):null;if(u){o.u=u;used[o.k]=u.used}else if(l>0&&e.usesSpellSlot===false&&!u)o.free=1;
     spells.push(o)};
   for(const g of Array.isArray(d.classSpells)?d.classSpells:[]){if(!g||!Array.isArray(g.spells))continue;const c=cls.find(c=>c.id===g.characterClassId)||cls[0],ai=c&&castAb(c)>=0?castAb(c):best;
     const prepares=g.spells.some(e=>e&&e.prepared===true&&e.definition&&num(e.definition.level)>0);
-    for(const e of g.spells){const lv=e&&e.definition&&num(e.definition.level)||0;addSpell(e,ai,c?str(c.definition.name,20):'',prepares&&lv>0&&!e.prepared&&!e.alwaysPrepared?0:1)}}
+    for(const e of g.spells){const lv=e&&e.definition&&num(e.definition.level)||0;
+      addSpell(e,ai,c?str(c.definition.name,20):'',lv>top&&e.usesSpellSlot!==false&&!e.limitedUse?2:prepares&&lv>0&&!e.prepared&&!e.alwaysPrepared?0:1,c?str(c.definition.name,20):'')}}
   const SP=d.spells&&typeof d.spells==='object'?d.spells:{};
-  for(const src of['race','class','feat','item','background'])for(const e of Array.isArray(SP[src])?SP[src]:[])addSpell(e,best,src==='race'?'Race':src==='item'?'Item':src==='feat'?'Feat':'',1);
+  // an item's spells only count while it's in use: equipped if it can be, attuned if it needs it (as D&D Beyond shows them)
+  const itemOf=id=>inv.find(it=>it.definition.id===id||it.id===id);
+  const inUse=it=>!!it&&(!it.definition.canEquip||!!it.equipped)&&(!it.definition.canAttune||!!it.isAttuned);
+  for(const src of['race','class','feat','item','background'])for(const e of Array.isArray(SP[src])?SP[src]:[]){
+    const it=src==='item'&&e?itemOf(num(e.componentId)):null;
+    addSpell(e,best,src==='race'?'Race':src==='item'?'Item':src==='feat'?'Feat':'',src==='item'&&it&&!inUse(it)?3:1,
+      it?str(it.definition.name,40):src==='race'?(d.race&&str(d.race.fullName||d.race.baseName,30))||'Species':src==='class'?'Class feature':src[0].toUpperCase()+src.slice(1))}
   spells.sort((a,b)=>a.l-b.l||a.n.localeCompare(b.n));
-  return{id:String(d.id||''),v:1,lvl,prof,ab,init:mod(1)+sum('initiative')+half,saves,skills,pp:10+skills[11][0],acts,
+  // inventory: everything they carry, what's in which bag, and their coins
+  const bags=new Map(inv.filter(it=>it.definition.isContainer).map(it=>[it.id,str(it.definition.name,40)]));
+  const items=inv.slice(0,150).map(it=>{const df=it.definition,q=Math.max(1,num(it.quantity)||1),o={n:str(df.name,50),q};
+    if(it.equipped)o.eq=1;if(df.canAttune){o.at=it.isAttuned?2:1}if(df.magic)o.mg=1;
+    const ty=str(df.filterType||df.type,24);if(ty)o.ty=ty;if(typeof df.rarity==='string'&&df.rarity&&df.rarity!=='Common')o.r=str(df.rarity,16);
+    const w=num(df.weight);if(w>0)o.w=Math.round(w*(num(df.bundleSize)>1?1/num(df.bundleSize):1)*100)/100;
+    const ds=desc(df.description||df.snippet,900);if(ds)o.ds=ds;
+    if(bags.has(it.containerEntityId)&&it.containerEntityId!==it.id)o.in=bags.get(it.containerEntityId);
+    if(bags.has(it.id))o.bag=1;return o});
+  const cu=d.currencies&&typeof d.currencies==='object'?d.currencies:{},coins={};
+  for(const k of['pp','gp','ep','sp','cp']){const v=num(cu[k]);if(v>0)coins[k]=Math.min(1e7,Math.floor(v))}
+  // Extra Attack and its bigger versions (fighters at 11 and 20), for the turn ideas
+  let xa=1;for(const c of cls)for(const f of Array.isArray(c.classFeatures)?c.classFeatures:[]){const fd=f&&(f.definition||f),nm=fd&&String(fd.name||'');
+    if(!/extra attack/i.test(nm)||(num(fd.requiredLevel)||1)>(num(c.level)||0))continue;
+    const m=nm.match(/\((\d)\)/)||nm.match(/^(two|three)/i);xa=Math.max(xa,m?(/two/i.test(m[1])?3:/three/i.test(m[1])?4:+m[1]+1):2)}
+  for(const m of mods)if(m.type==='set'&&m.subType==='extra-attacks')xa=Math.max(xa,1+(num(m.value)||1));
+  return{id:String(d.id||''),v:1,xa,items,coins,lvl,prof,ab,init:mod(1)+sum('initiative')+half,saves,skills,pp:10+skills[11][0],acts,
     sp:{casting,slots,pact,list:spells},use:{sl:slotUsed,pk:pactUsed,u:used},t:Date.now()}}
 
 let playSheets=(()=>{try{const o=JSON.parse(localStorage.getItem('dustmap-sheets'));return o&&typeof o==='object'?o:{}}catch(e){return{}}})();
-const saveSheets=()=>{try{const ks=Object.keys(playSheets).sort((a,b)=>(playSheets[b].t||0)-(playSheets[a].t||0));ks.slice(12).forEach(k=>delete playSheets[k]);localStorage.setItem('dustmap-sheets',JSON.stringify(playSheets))}catch(e){}};
+// sheets carry spell and item text now, so if the browser's storage is full the least recently used ones go first
+const saveSheets=()=>{const ks=Object.keys(playSheets).sort((a,b)=>(playSheets[b].t||0)-(playSheets[a].t||0));ks.slice(12).forEach(k=>delete playSheets[k]);
+  for(let n=Math.min(12,ks.length);n>=1;n--){try{localStorage.setItem('dustmap-sheets',JSON.stringify(playSheets));return}catch(e){if(n>1)delete playSheets[ks[n-1]]}}};
 // a fresh import keeps what was spent here when D&D Beyond says nothing was spent (so an update mid-fight doesn't refill slots)
 function sheetTake(id,j){let ps;try{ps=ddbPlay(j)}catch(e){return}if(!ps||!/^\d{1,12}$/.test(String(id)))return;const old=playSheets[id];
   if(old&&old.use){ps.use.sl=ps.use.sl.map((u,i)=>Math.max(u,Math.min(ps.sp.slots[i]||0,old.use.sl&&old.use.sl[i]||0)));if(ps.sp.pact)ps.use.pk=Math.max(ps.use.pk,Math.min(ps.sp.pact.n,old.use.pk||0));
@@ -3646,7 +3745,7 @@ const tidy=e=>String(e).replace(/\+-/g,'-').replace(/-/g,'−').replace(/\+/g,' 
 // ---- the roll log: mine go out on presence, everyone's land in the feed ----
 let rlN=0,rlLog=[],rolls=[],rlBubbles=[],rlCrit=null,rlOpen=false;const rlSeen=new Map();
 const rlPriv=()=>mp.role!=='player'&&!!sh.priv;
-function rollAdd(r,mine){rolls.push(r);if(rolls.length>40)rolls.shift();r.at=performance.now();
+function rollAdd(r,mine){iniTake(r);rolls.push(r);if(rolls.length>40)rolls.shift();r.at=performance.now();
   if(r.t!==null&&r.d.length)rlStage(r);else{r.ready=1;rlRender()}}
 // roll something and tell the table. what: the label; e: the dice; kind 'hit' rolls a d20 that can crit; key ties a hit to its damage
 function rollDo(c,s,what,e,kind,key,ev){if(!c)return;let adv=sh.adv;if(ev&&ev.shiftKey)adv='a';else if(ev&&ev.altKey)adv='d';
@@ -3749,7 +3848,7 @@ function drawRolls(){const now=performance.now(),fv=fogView();rlBubbles=rlBubble
     ctx.fillStyle='#efe9e4';ctx.textAlign='center';ctx.fillText(b.txt,x,y-4);ctx.textAlign='left';ctx.globalAlpha=1}}
 
 // ---- the panel ----
-const sh={s:null,tab:'act',adv:'',priv:(()=>{try{return localStorage.getItem('dustmap-rollpriv')==='1'}catch(e){return false}})(),np:false,lv:{}};
+const sh={s:null,tab:'act',adv:'',priv:(()=>{try{return localStorage.getItem('dustmap-rollpriv')==='1'}catch(e){return false}})(),np:false,lv:{},open:new Set(),ac:0,noIdeas:(()=>{try{return localStorage.getItem('dustmap-noideas')==='1'}catch(e){return false}})()};
 function shOpen(s){if(s!=='me'&&!TOKINFO[s])return;sh.s=s;$('sheet').hidden=false;document.body.classList.add('sheet-open');shRender()}
 function shClose(){$('sheet').hidden=true;sh.s=null;document.body.classList.remove('sheet-open')}
 function shUse(ps,fn){fn(ps.use);ps.t=Date.now();saveSheets();shRender()}
@@ -3765,47 +3864,118 @@ function shRender(){const box=$('sheet');if(box.hidden||sh.s===null)return;const
   const stat=(lbl,val,fn,tip)=>{const d=el(fn?'button':'div','shstat'+(fn?' roll':''));d.append(el('span','lbl',lbl),el('b',null,val));if(fn){d.onclick=fn;d.dataset.tip=tip||'Roll';}top.append(d);return d};
   const hp=stat('HP',`${c.hp.cur}${c.hp.tmp?'+'+c.hp.tmp:''}/${c.hp.max}`,()=>openChar(s),'Change hit points');hp.classList.add('hp');hp.style.setProperty('--hpc',hpCol(c));hp.id='shhp';
   stat('AC',String(c.ac));
-  const init=ps?ps.init:abMod(c.ab[1]);stat('Init',sgn(init),e=>rollDo(c,s,'Initiative','1d20'+sgn(init).replace('−','-'),'d20','',e),'Roll initiative').id='shinit';
+  const init=ps?ps.init:abMod(c.ab[1]),rollIni=e=>rollDo(c,s,'Initiative','1d20'+sgn(init).replace('−','-'),'d20','',e),called=edit&&!iniRolled(s);
+  const ib=stat('Init',sgn(init),rollIni,'Roll initiative');ib.id='shinit';ib.dataset.sub='1d20'+sgn(init)+'. Shift-click for advantage';if(called)ib.classList.add('call');
   stat('Speed',c.spd+' ft');if(ps)stat('Prof',sgn(ps.prof));box.append(top);
+  if(called){const cl=el('div','shcall');cl.append(el('span',null,'Initiative! Roll to get your place in the order.'));const b=el('button','btn primary sm','Roll initiative '+sgn(init));b.id='shinitgo';b.onclick=rollIni;cl.append(b);box.append(cl)}
   // advantage for the next d20s, and (DM) private rolls
   const bar=el('div','shbar'),seg=el('div','seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','d20 rolls');
   [['','Normal'],['a','Advantage'],['d','Disadvantage']].forEach(([k,n])=>{const b=el('button',null,n);b.setAttribute('aria-pressed',String(sh.adv===k));b.dataset.tip=k?n+' on every d20':'One d20';b.dataset.sub=k?'Shift-click a roll for advantage, Alt-click for disadvantage':'';b.onclick=()=>{sh.adv=k;shRender()};seg.append(b)});bar.append(seg);
   if(mp.role==='dm'){const l=el('label','check note'),cb=el('input');cb.type='checkbox';cb.checked=sh.priv;cb.id='shpriv';cb.onchange=()=>{sh.priv=cb.checked;try{localStorage.setItem('dustmap-rollpriv',sh.priv?'1':'0')}catch(e){}};l.append(cb,' Roll privately');bar.append(l)}
+  if(iniOwner()&&!ini.on){const ib2=el('button','btn sm shinibtn','Initiative');ib2.id='shinistart';ib2.dataset.tip='Start initiative';ib2.dataset.sub='Everyone rolls from their sheet; the order shows at the top';ib2.onclick=iniStart;bar.append(ib2)}
   box.append(bar);
   const tabs=el('div','shtabs');tabs.setAttribute('role','tablist');
-  const TABS=[['act','Actions'],['spl','Spells'],['chk','Checks'],['dice','Dice']].filter(t=>t[0]!=='spl'||ps&&ps.sp.list.length);if(!TABS.some(t=>t[0]===sh.tab))sh.tab='act';
+  const TABS=[['act','Actions'],['spl','Spells'],['inv','Inventory'],['chk','Checks'],['dice','Dice']].filter(t=>t[0]!=='spl'||ps&&ps.sp.list.length);if(!TABS.some(t=>t[0]===sh.tab))sh.tab='act';
   TABS.forEach(([k,n])=>{const b=el('button',null,n);b.setAttribute('role','tab');b.id='shtab-'+k;b.setAttribute('aria-selected',String(sh.tab===k));b.onclick=()=>{sh.tab=k;shRender()};tabs.append(b)});box.append(tabs);
   const body=el('div','shbody');box.append(body);
   if(!ps&&sh.tab!=='dice'&&sh.tab!=='chk'){body.append(el('p','note',edit?'Spells, attacks and actions come from D&D Beyond. Update this character to load them.':'Only '+c.name+'’s player has their spells and actions. Checks and dice work here.'));
     if(edit&&c.id){const b=el('button','btn primary','Update from D&D Beyond');b.onclick=()=>{openChar(s);chStep='try';chImport(c.id)};body.append(b)}}
   else if(sh.tab==='act')shActions(body,c,s,ps);
   else if(sh.tab==='spl')shSpells(body,c,s,ps);
+  else if(sh.tab==='inv')shInv(body,c,s,ps);
   else if(sh.tab==='chk')shChecks(body,c,s,ps);
   else shDice(body,c,s);
   body.scrollTop=sc}
-// one row: name and details, then its buttons (to hit, save DC, damage, cast)
-function shRow(c,s,ps,o,extra){const r=el('div','shrow');r.dataset.k=o.k;const t=el('div','t');const n=el('b',null,o.n);t.append(n);
-  const tags=[];if(o.l>0)tags.push(ORD(o.l));if(o.l===0)tags.push('Cantrip');if(o.time)tags.push(o.time);if(o.rng)tags.push(o.rng);if(o.conc)tags.push('Concentration');if(o.rit)tags.push('Ritual');if(o.np)tags.push('Not prepared');if(o.cl&&ps&&ps.sp.casting.length>1)tags.push(o.cl);
-  if(tags.length)t.append(el('span','meta',tags.join(' · ')));if(o.note)t.append(el('span','desc',o.note));r.append(t);
+// one row: name and details (tap the name to read the whole thing), then its buttons, each labelled with what it rolls:
+// To hit (an attack roll), Save (the DC targets roll against), Damage or Healing
+const NPWHY={1:'Not prepared',2:'Too high a level for you yet',3:'Its item isn’t equipped or attuned'};
+function shRow(c,s,ps,o,extra){const r=el('div','shrow');r.dataset.k=o.k;
+  const more=!!(o.ds||o.cmp||o.dur||o.sch||o.src),open=more&&sh.open.has(o.k);if(open)r.classList.add('open');
+  const t=el(more?'button':'div','t'+(more?' more':''));const n=el('b',null,o.n);t.append(n);
+  if(more){t.setAttribute('aria-expanded',String(open));t.dataset.tip=open?'Hide the details':'Show what it does';t.onclick=()=>{open?sh.open.delete(o.k):sh.open.add(o.k);shRender()};n.append(el('span','chev',open?'▴':'▾'))}
+  const tags=[];if(o.l>0)tags.push(ORD(o.l));if(o.l===0)tags.push('Cantrip');if(o.time)tags.push(o.time);if(o.rng)tags.push(o.rng);if(o.conc)tags.push('Concentration');if(o.rit)tags.push('Ritual');if(o.np)tags.push(NPWHY[o.np]||NPWHY[1]);if(o.cl&&ps&&ps.sp.casting.length>1)tags.push(o.cl);
+  if(tags.length)t.append(el('span','meta',tags.join(' · ')));if(o.note&&!open)t.append(el('span','desc',o.note));r.append(t);
+  if(open){const dt=el('div','shdet');const line=(k,v)=>{if(!v)return;const p=el('div','kv');p.append(el('span',null,k),el('b',null,v));dt.append(p)};
+    line('Casting time',o.cast);line('Range',o.rng);line('Components',o.cmp);line('Duration',o.dur);line('School',o.sch);line('From',o.src);
+    for(const para of String(o.ds||o.note||'').split('\n').filter(Boolean))dt.append(el('p',null,para));r.append(dt)}
   const bt=el('div','b');
+  const chip=(cls,cap,val,tip,sub,fn)=>{const b=el('button','btn dice '+cls);b.append(el('span','cap',cap),el('b',null,val));b.dataset.tip=tip;if(sub)b.dataset.sub=sub;b.onclick=fn;bt.append(b);return b};
   if(o.u){const pips=el('div','pips');pips.setAttribute('aria-label',`${o.u.max-ps.use.u[o.k]} of ${o.u.max} uses left`);
     for(let i=0;i<o.u.max;i++){const p=el('button','pip'+(i<(ps.use.u[o.k]||0)?' used':''));p.setAttribute('aria-label',`Use ${i+1}`);p.dataset.tip=i<(ps.use.u[o.k]||0)?'Used. Click to get it back':'Click to mark used';
       p.onclick=()=>shUse(ps,u=>{u.u[o.k]=(u.u[o.k]||0)>i?i:i+1});pips.append(p)}t.append(pips)}
-  if(o.hit!==undefined){const b=el('button','btn dice',sgn(o.hit));b.dataset.tip=(o.l!==undefined?'Spell attack':'Attack roll')+': 1d20'+sgn(o.hit);b.dataset.sub='Shift-click for advantage';
-    b.onclick=e=>rollDo(c,s,o.n+' · to hit','1d20'+(o.hit>=0?'+':'')+o.hit,'hit',o.k,e);bt.append(b)}
-  if(o.dc){const b=el('button','btn dice','DC '+o.dc+' '+o.sv);b.dataset.tip='Tell the table';b.dataset.sub=`Targets make a DC ${o.dc} ${o.sv} save`;b.onclick=()=>rollNote(c,s,`${o.n}: DC ${o.dc} ${o.sv} save`);bt.append(b)}
+  if(o.hit!==undefined)chip('hit','To hit',sgn(o.hit),(o.l!==undefined?'Spell attack':'Attack roll')+': 1d20'+sgn(o.hit),'Beat the target’s AC. Shift-click for advantage',
+    e=>rollDo(c,s,o.n+' · to hit','1d20'+(o.hit>=0?'+':'')+o.hit,'hit',o.k,e));
+  if(o.dc)chip('save','Save','DC '+o.dc+' '+o.sv,`Targets roll a ${o.sv} save against ${o.dc}`,'Click to tell the table',()=>rollNote(c,s,`${o.n}: DC ${o.dc} ${o.sv} save`));
   const lv=o.l>0?(sh.lv[o.k]||o.l):0;
-  for(const[e,ty,up]of o.dmg){let ex=e;if(up&&lv>o.l){const m=up.match(/^(\d+)d(\d+)$/),b=e.match(/^(\d+)d(\d+)(.*)$/);if(m&&b&&m[2]===b[2])ex=(+b[1]+(+m[1])*(lv-o.l))+'d'+b[2]+b[3];else ex=e+'+'+Array(lv-o.l).fill(up).join('+')}
-    const b=el('button','btn dice dmg',tidy(ex).replace(/ /g,'')+(ty?' '+ty.toLowerCase():''));b.dataset.tip=(ty==='Healing'?'Roll healing':'Roll damage')+(lv>o.l?' at '+ORD(lv)+' level':'');b.dataset.sub='Right after a natural 20 to hit, the dice double';
-    b.onclick=e=>rollDo(c,s,o.n+' · '+(ty==='Healing'?'healing':(ty?ty.toLowerCase()+' ':'')+'damage')+(lv>o.l?` (${ORD(lv)} level)`:''),ex,'dmg',o.k,e);bt.append(b)}
-  if(extra)extra(bt);r.append(bt);return r}
+  for(const[e,ty,up]of o.dmg){const ex=upDice(e,up,lv-o.l),heal=ty==='Healing';
+    chip(heal?'dmg heal':'dmg',heal?'Healing':'Damage',tidy(ex).replace(/ /g,'')+(ty&&!heal?' '+ty.toLowerCase():''),(heal?'Roll healing':'Roll damage')+(lv>o.l?' at '+ORD(lv)+' level':''),heal?'':'Right after a natural 20 to hit, the dice double',
+      ev=>rollDo(c,s,o.n+' · '+(heal?'healing':(ty?ty.toLowerCase()+' ':'')+'damage')+(lv>o.l?` (${ORD(lv)} level)`:''),ex,'dmg',o.k,ev))}
+  if(extra)extra(bt);if(bt.childNodes.length)r.append(bt);return r}
+// dice cast at a higher level: "3d6" + 1d6 a level up -> "4d6"
+function upDice(e,up,n){if(!up||n<=0)return e;const m=up.match(/^(\d+)d(\d+)$/),b=e.match(/^(\d+)d(\d+)(.*)$/);if(m&&b&&m[2]===b[2])return(+b[1]+(+m[1])*n)+'d'+b[2]+b[3];return e+'+'+Array(n).fill(up).join('+')}
+// what the button colours mean
+const shKey=body=>{const k=el('div','shkey');[['#5d9bd6','To hit vs AC'],['#9a74d6','Save DC'],['var(--accent)','Damage'],['#5fb35a','Healing']].forEach(([c,t])=>{const s=el('span'),i=el('i');i.style.background=c;s.append(i,t);k.append(s)});body.append(k)};
 const shSec=(body,title)=>{const h=el('h4',null,title);body.append(h);return h};
 function shRest(body,ps){const row=el('div','mpacts shrest');
   const sr=el('button','btn','Short rest');sr.dataset.tip='Short rest';sr.dataset.sub='Pact slots and short-rest uses come back';
   sr.onclick=()=>shUse(ps,u=>{u.pk=0;for(const o of[...ps.acts,...ps.sp.list])if(o.u&&o.u.sr)u.u[o.k]=0});
   const lr=el('button','btn','Long rest');lr.dataset.tip='Long rest';lr.dataset.sub='All spell slots and uses come back';
   lr.onclick=()=>shUse(ps,u=>{u.sl=u.sl.map(()=>0);u.pk=0;for(const k of Object.keys(u.u))u.u[k]=0});row.append(sr,lr);body.append(row)}
+// ---- turn ideas: a couple of good action + bonus action pairings from what's on the sheet right now ----
+// Rough averages against a target AC (the player can change it), a +2 save for spells with a DC, half damage on a save for
+// levelled spells. Rules it keeps: one levelled spell a turn, one concentration spell at a time, Extra Attack for weapons,
+// riders like Hex and Hunter's Mark add their die to every hit. Suggestions only: the table decides.
+const RIDERS={'hex':'1d6','hunter-s-mark':'1d6'};
+const diceAvg=e=>{const t=diceParse(e);return t?t.reduce((q,p)=>q+(p.k!==undefined?p.sg*p.k:p.sg*p.n*(p.d+1)/2),0):0};
+function turnIdeas(ps,ac){const{left,pact}=slotsLeft(ps),pk=ps.sp.pact;
+  const slotFor=l=>{for(let v=l;v<=9;v++)if((left[v-1]||0)>0||pk&&pk.l===v&&pact>0)return v;return 0};
+  const p20=n=>Math.max(.05,Math.min(.95,n/20));
+  const opts=[];
+  const add=(o,isSpell)=>{if(o.np)return;let slot=0;
+    if(isSpell&&o.l>0&&!o.free){if(o.u){if((ps.use.u[o.k]||0)>=o.u.max)return}else{slot=slotFor(o.l);if(!slot)return}}
+    else if(o.u&&(ps.use.u[o.k]||0)>=o.u.max)return;
+    const dm=o.dmg.filter(d=>d[1]!=='Healing'),rider=isSpell&&RIDERS[o.k.slice(1)];
+    if(!dm.length&&!rider)return;
+    const n=!isSpell&&/^(w|unarmed)/.test(o.k)?ps.xa||1:1;let hitP=1,avg=0;
+    const base=dm.reduce((q,[e,,up])=>q+diceAvg(upDice(e,up,slot&&o.l?slot-o.l:0)),0);
+    if(o.hit!==undefined){hitP=p20(21-(ac-o.hit));avg=base*hitP}
+    else if(o.dc){const fail=p20(o.dc-3);avg=base*(fail+(o.l>0?(1-fail)/2:0))}
+    else avg=base;
+    opts.push({o,c:o.c,n,slot:slot&&!(o.u||o.free)?slot:0,conc:!!o.conc,rider:rider||'',avg:avg*n,hitP,hits:o.hit!==undefined?n:0,area:/ft (cone|cube|sphere|line|cylinder|emanation)/i.test(o.rg||''),spell:isSpell})};
+  ps.acts.forEach(o=>add(o,false));ps.sp.list.forEach(o=>add(o,true));
+  const A=opts.filter(q=>q.c==='a'&&!q.rider),B=opts.filter(q=>q.c==='b');
+  const turn=(a,b)=>{if(b&&a){if(a.slot&&b.slot)return null;if(a.conc&&b.conc)return null}
+    let t=a?a.avg:0;if(b){t+=b.rider?(a?a.hits*a.hitP*diceAvg(b.rider):0):b.avg}return{a,b,t}};
+  const best=f=>{let top=null;for(const a of[null,...A])for(const b of[null,...B]){if(!a&&!b)continue;if(f&&!f(a,b))continue;const t=turn(a,b);if(t&&(!top||t.t>top.t+.01))top=t}return top};
+  const out=[],seen=new Set(),push=(title,t,why)=>{if(!t||t.t<=0)return;const k=(t.a?t.a.o.k:'')+'|'+(t.b?t.b.o.k:'');if(seen.has(k))return;seen.add(k);out.push({title,t,why})};
+  push('Most damage this turn',best());
+  push('Without spending a slot',best((a,b)=>!(a&&a.slot)&&!(b&&b.slot)));
+  const rid=B.find(b=>b.rider);if(rid){const a=A.filter(a=>!a.conc&&a.hits).map(a=>({a,b:null,t:a.avg+a.hits*a.hitP*diceAvg(rid.rider)})).sort((x,y)=>y.t-x.t)[0];
+    if(a)push('Next turns, with '+rid.o.n+' already up',a,`${rid.o.n} keeps adding ${rid.rider} to each hit while you concentrate, and your bonus action is free`)}
+  const aoe=A.filter(a=>a.area).sort((x,y)=>y.avg-x.avg)[0];if(aoe)push('Enemies bunched up',turn(aoe,null),'Hits everyone in the area, so it adds up fast against groups');
+  return out}
+function shIdeas(body,c,s,ps){const box=el('div','shideas');const hd=el('div','hd');
+  const tg=el('button','ib',sh.noIdeas?'▸':'▾');tg.id='shideastog';tg.setAttribute('aria-expanded',String(!sh.noIdeas));tg.setAttribute('aria-label',sh.noIdeas?'Show turn ideas':'Hide turn ideas');
+  tg.onclick=()=>{sh.noIdeas=!sh.noIdeas;try{localStorage.setItem('dustmap-noideas',sh.noIdeas?'1':'0')}catch(e){}shRender()};hd.append(tg,'Turn ideas');
+  if(sh.noIdeas){box.append(hd);body.append(box);return}
+  // the AC of what you're fighting is usually unknown: use a typical monster AC for foes of about your level (the DMG's
+  // table by challenge rating) until the player types one
+  const typ=ps.lvl>=17?19:ps.lvl>=13?18:ps.lvl>=10?17:ps.lvl>=8?16:ps.lvl>=5?15:ps.lvl>=4?14:13,ac=sh.ac||typ;
+  const lab=el('label'),inp=el('input');inp.type='number';inp.min='5';inp.max='30';inp.value=String(ac);inp.placeholder=String(typ);
+  lab.dataset.tip=sh.ac?'Target AC you set':'Typical AC for foes around level '+ps.lvl;lab.dataset.sub='Only changes the odds of hitting with attack rolls. Clear it to go back to typical';inp.id='shac';inp.setAttribute('aria-label','Target armor class');
+  inp.onchange=()=>{const v=Math.round(+inp.value);if(inp.value.trim()===''||v===typ){sh.ac=0;shRender()}else if(v>=5&&v<=30){sh.ac=v;shRender()}};inp.onkeydown=e=>e.stopPropagation();lab.append(sh.ac?'vs AC':'vs typical AC',inp);hd.append(lab);box.append(hd);
+  const ideas=turnIdeas(ps,ac);
+  if(!ideas.length){box.append(el('span','note','Nothing on this sheet deals damage yet. Update from D&D Beyond after adding weapons or spells.'));body.append(box);return}
+  const nm=q=>q.o.n+(q.n>1?` ×${q.n}`:'')+(q.slot>q.o.l?` at ${ORD(q.slot)} level`:q.slot?` (${ORD(q.slot)}-level slot)`:'');
+  for(const{title,t,why}of ideas){const d=el('div','idea');d.append(el('b',null,title));
+    const steps=[t.b&&'Bonus action: '+nm(t.b),t.a&&'Action: '+nm(t.a)].filter(Boolean);
+    const ln=el('span');ln.append(steps.join(' → ')+' · ',el('span','avg','≈ '+Math.round(t.t)+' damage'));d.append(ln);
+    const notes=[why,t.a&&t.a.area&&!why?'Per target in the area':'',(t.a&&t.a.conc||t.b&&t.b.conc)?'Uses your concentration':''].filter(Boolean);if(notes.length)d.append(el('span',null,notes.join('. ')));
+    box.append(d)}
+  const re=ps.sp.list.find(o=>o.c==='r'&&!o.np&&(o.l===0||slotsLeft(ps).left.some((n,i)=>n>0&&i+1>=o.l)));if(re)box.append(el('span','note','Keep your reaction for '+re.n+'.'));
+  box.append(el('span','note','Rough averages to help you decide. Your DM has the final say.'));body.append(box)}
 function shActions(body,c,s,ps){
+  shIdeas(body,c,s,ps);shKey(body);
   const spellsOf=k=>ps.sp.list.filter(o=>o.c===k&&!(o.np&&!sh.np));
   for(const[k,title]of[['a','Actions'],['b','Bonus actions'],['r','Reactions'],['o','Other']]){
     const acts=ps.acts.filter(o=>o.c===k),sp=k==='o'?[]:spellsOf(k);if(!acts.length&&!sp.length)continue;shSec(body,title);
@@ -3827,9 +3997,30 @@ function shSpells(body,c,s,ps){const sp=ps.sp,u=ps.use;
       r.append(pips,el('span','left',`${n-used}/${n}`));box.append(r)};
     sp.slots.forEach((n,i)=>{if(n)line(ORD(i+1),n,Math.min(n,u.sl[i]||0),(u,v)=>{u.sl[i]=v})});
     if(sp.pact)line('Pact '+ORD(sp.pact.l),sp.pact.n,Math.min(sp.pact.n,u.pk||0),(u,v)=>{u.pk=v});body.append(box)}
-  const np=sp.list.some(o=>o.np);if(np){const l=el('label','check note'),cb=el('input');cb.type='checkbox';cb.checked=sh.np;cb.onchange=()=>{sh.np=cb.checked;shRender()};l.append(cb,' Show spells that aren’t prepared');body.append(l)}
+  const np=sp.list.some(o=>o.np);if(np){const l=el('label','check note'),cb=el('input');cb.type='checkbox';cb.checked=sh.np;cb.onchange=()=>{sh.np=cb.checked;shRender()};l.append(cb,' Show spells you can’t cast right now');body.append(l)}
+  shKey(body);
   for(let l=0;l<=9;l++){const list=sp.list.filter(o=>o.l===l&&(!o.np||sh.np));if(!list.length)continue;shSec(body,l?ORD(l)+' level':'Cantrips');list.forEach(o=>body.append(shSpellRow(c,s,ps,o)))}
   shRest(body,ps)}
+// inventory: coins, what's equipped, what's carried, each bag's contents; tap an item for its description
+function shInv(body,c,s,ps){const items=Array.isArray(ps.items)?ps.items:null;
+  if(!items){body.append(el('p','note','Update this character from D&D Beyond to load the inventory.'));return}
+  const co=ps.coins||{},ck=['pp','gp','ep','sp','cp'].filter(k=>co[k]);
+  if(ck.length){shSec(body,'Coins');const r=el('div','shcoins');ck.forEach(k=>{const p=el('span');p.append(el('b',null,co[k].toLocaleString()),k);r.append(p)});body.append(r)}
+  if(!items.length){body.append(el('p','note','Nothing in the inventory on D&D Beyond.'));return}
+  const wt=items.reduce((q,i)=>q+(i.w||0)*i.q,0);
+  const row=(it,k)=>{const d=el('div','it'),open=sh.open.has(k),b=el('button');b.setAttribute('aria-expanded',String(open));
+    b.append(el('span','q',it.q>1?it.q+'×':''),el('span','nm',it.n));
+    const tg=[];if(it.at===2)tg.push(['Attuned',1]);else if(it.at===1)tg.push(['Needs attuning',0]);if(it.r)tg.push([it.r,0]);else if(it.mg)tg.push(['Magic',0]);
+    tg.forEach(([t,on])=>b.append(el('span','tg'+(on?' on':''),t)));
+    if(it.ds)b.onclick=()=>{open?sh.open.delete(k):sh.open.add(k);shRender()};else b.disabled=true;d.append(b);
+    if(open){const meta=[it.ty,it.w?(it.w*it.q)+' lb':''].filter(Boolean).join(' · ');if(meta)d.append(el('span','note',meta));
+      it.ds.split('\n').filter(Boolean).forEach(p=>d.append(el('p',null,p)))}
+    return d};
+  const groups=[['Equipped',items.filter(i=>i.eq&&!i.in)],['Carried',items.filter(i=>!i.eq&&!i.in)]];
+  const bags=[...new Set(items.filter(i=>i.in).map(i=>i.in))];bags.forEach(b=>groups.push(['In '+b,items.filter(i=>i.in===b)]));
+  const box=el('div','shinv');box.style.cssText='display:flex;flex-direction:column;gap:5px';
+  groups.forEach(([t,l],gi)=>{if(!l.length)return;const h=shSec(box,t);if(gi===0&&wt)h.append(el('span','note',Math.round(wt*10)/10+' lb carried in all'));l.forEach((it,i)=>box.append(row(it,'i'+gi+'.'+i+it.n)))});
+  body.append(box)}
 function shChecks(body,c,s,ps){
   shSec(body,'Abilities');const g=el('div','shabs');
   c.ab.forEach((v,i)=>{const m=abMod(v),sv=ps?ps.saves[i]:[m,0],d=el('div','shab');d.append(el('span','lbl',ABBR[i]),el('span','sc',String(v)));
@@ -3847,6 +4038,63 @@ function shDice(body,c,s){const g=el('div','shdice');
   go.onclick=run;inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')run(e)};row.append(inp,go);body.append(row);const msg=el('p','note');msg.setAttribute('role','status');body.append(msg)}
 $('sheet').addEventListener('keydown',e=>{if(e.key==='Escape'){shClose();e.stopPropagation()}});
 window.__sheet={ddbPlay,diceParse,diceRoll,rolls:()=>rolls.map(r=>({...r})),open:shOpen};
+// ================= initiative =================
+// The DM (or anyone playing alone) starts initiative; everyone's "Initiative" rolls from their sheet after that land in the
+// order on the DM's page, and the DM can roll for every other token on the map in one click. The DM's page owns the order
+// and sends it in its presence (ini), so players see the same strip at the top and whose turn it is (a ring on the map).
+// Tokens the DM has hidden stay off the players' copy.
+let ini={on:false,n:0,at:0,list:[],turn:-1,rd:1},iniView=null;
+const iniOwner=()=>mp.role!=='player';
+const iniSort=()=>{const cur=ini.list[ini.turn];ini.list.sort((a,b)=>b.v-a.v||(b.dx||0)-(a.dx||0)||a.nm.localeCompare(b.nm));if(cur)ini.turn=ini.list.indexOf(cur)};
+function iniChanged(){iniSort();if(mp.role==='dm')mp.pres.ini=iniPres();iniRender();shRender()}
+function iniStart(){ini={on:true,n:ini.n+1,at:netNow(),list:[],turn:-1,rd:1};rollPost({w:mp.role==='dm'?'DM':'Initiative',l:'Roll for initiative!',e:'',d:[],t:null,a:'',nat:0,s:null});iniChanged()}
+function iniEnd(){ini.on=false;ini.list=[];ini.turn=-1;iniChanged()}
+// an Initiative roll from anyone's sheet (mine or a peer's) joins the order, replacing that token's earlier roll
+function iniTake(r){if(!iniOwner()||!ini.on||r.l!=='Initiative'||r.t===null||r.priv&&!r.me)return;if(r.ts&&r.ts<ini.at-3000)return;
+  const tk=Number.isInteger(r.s)?st.tokens.find(t=>t.s===r.s):null,c=Number.isInteger(r.s)?charFor(r.s):null;
+  const e={id:tk&&tk.id||'',s:Number.isInteger(r.s)?r.s:null,nm:String(r.w||'Someone').slice(0,24),v:r.t,dx:c?abMod(c.ab[1]):0,hd:tk&&tk.hd?1:0};
+  const i=ini.list.findIndex(q=>e.s!==null?q.s===e.s:q.nm===e.nm);if(i>=0)ini.list[i]={...ini.list[i],v:e.v};else if(ini.list.length<30)ini.list.push(e);iniChanged()}
+// everyone on the map who hasn't rolled: d20 + DEX (from their character, if they have one)
+function iniRest(){const named=new Map();
+  for(const t of st.tokens){if(ini.list.length>=30)break;if(ini.list.some(q=>q.id&&q.id===t.id||!q.npc&&q.s===t.s))continue;   // a character's own roll covers its token
+    if(mp.role==='dm'&&mp.sess&&mp.sess.live&&mp.sess.assign[t.s])continue;   // players roll their own
+    const c=charFor(t.s),dx=c?abMod(c.ab[1]):0,base=c?c.name:tokLabel(t.s),k=(named.get(base)||0)+1;named.set(base,k);
+    const same=st.tokens.filter(q=>(charFor(q.s)?charFor(q.s).name:tokLabel(q.s))===base).length;
+    ini.list.push({id:t.id||'',s:t.s,nm:(same>1?base+' '+k:base).slice(0,24),v:rnd(20)+dx,dx,hd:t.hd?1:0,npc:1})}
+  iniChanged()}
+function iniStep(d){const n=ini.list.length;if(!n)return;if(ini.turn<0){ini.turn=0;ini.rd=1}else{let t=ini.turn+d;if(t>=n){t=0;ini.rd++}if(t<0){t=n-1;ini.rd=Math.max(1,ini.rd-1)}ini.turn=t}iniChanged()}
+// what players get: the visible entries and whose turn it is (-1 when it's a hidden monster's)
+function iniPres(){if(!ini.on)return null;const vis=ini.list.filter(e=>!e.hd),cur=ini.list[ini.turn];
+  return{n:ini.n,rd:ini.rd,c:cur&&!cur.hd?vis.indexOf(cur):-1,l:vis.slice(0,30).map(e=>[e.id,e.s===null?-1:e.s,e.nm,e.v])}}
+function iniPeer(p){let v=null;
+  if(p&&typeof p==='object'&&Array.isArray(p.l)){const l=p.l.slice(0,30).filter(e=>Array.isArray(e)&&e.length===4&&fin(e[3])).map(e=>({id:typeof e[0]==='string'?e[0].slice(0,40):'',s:Number.isInteger(e[1])&&e[1]>=0?e[1]:null,nm:typeof e[2]==='string'?e[2].slice(0,24):'?',v:Math.round(+e[3])}));
+    v={n:fin(p.n)?+p.n:0,rd:fin(p.rd)?Math.max(1,Math.round(+p.rd)):1,turn:Number.isInteger(p.c)&&p.c<l.length?p.c:-1,list:l,on:true}}
+  const was=JSON.stringify(iniView);iniView=v;if(JSON.stringify(v)!==was){iniRender();shRender()}}
+const iniNow=()=>iniOwner()?(ini.on?ini:null):iniView;
+// has this sheet's token rolled yet?
+const iniRolled=s=>{const I=iniNow();if(!I)return true;const k=s==='me'?mySheet():s;return I.list.some(e=>e.s===k)};
+function iniRender(){const box=$('initrk'),I=iniNow();if(!I){box.hidden=true;box.replaceChildren();return}box.hidden=false;box.replaceChildren();
+  const own=iniOwner(),hd=el('div','ihd');hd.append(el('b',null,'Initiative'),el('span','note',I.turn>=0?'Round '+I.rd:I.list.length?'Waiting to start':'Waiting for rolls'));
+  if(own){const b=(t,tip,fn,id)=>{const x=el('button','btn sm',t);x.dataset.tip=tip;x.onclick=fn;if(id)x.id=id;hd.append(x);return x};
+    b('Roll for the rest','Every token without a player rolls d20 + DEX',iniRest,'inirest');
+    if(I.list.length){b('◀','Back a turn',()=>iniStep(-1),'iniprev').setAttribute('aria-label','Previous turn');b(I.turn<0?'Start':'Next ▶',I.turn<0?'First turn: top of the order':'Next turn',()=>iniStep(1),'ininext')}
+    b('End','End combat and clear the order',iniEnd,'iniend')}
+  box.append(hd);const row=el('ol','ilist');
+  if(!I.list.length)row.append(el('li','note',own?'Players roll from their sheet (Init). Use “Roll for the rest” for everyone else.':'Roll initiative from your sheet.'));
+  I.list.forEach((e,i)=>{const li=el('li',i===I.turn?'cur':'');if(e.hd)li.classList.add('hid');
+    if(own){const v=el('input');v.type='number';v.value=String(e.v);v.setAttribute('aria-label','Initiative for '+e.nm);v.onkeydown=ev=>ev.stopPropagation();
+      v.onchange=()=>{const n=Math.round(+v.value);if(Number.isFinite(n)&&Math.abs(n)<100){e.v=n;iniChanged()}};li.append(v)}
+    else li.append(el('b',null,String(e.v)));
+    li.append(el('span','nm',e.nm+(e.hd?' (hidden)':'')));
+    if(own){const x=el('button','ib','×');x.setAttribute('aria-label','Take '+e.nm+' out');x.onclick=()=>{const cur=ini.list[ini.turn];ini.list.splice(i,1);ini.turn=cur?ini.list.indexOf(cur):-1;if(ini.turn<0&&cur)ini.turn=Math.min(i,ini.list.length-1);iniChanged()};li.append(x)}
+    row.append(li)});
+  box.append(row);const cur=row.querySelector('.cur');if(cur)cur.scrollIntoView({block:'nearest',inline:'nearest'})}
+// a ring at the feet of whoever's turn it is
+function iniDraw(){const I=iniNow();if(!I||I.turn<0)return;const e=I.list[I.turn];if(!e)return;
+  const t=st.tokens.find(t=>e.id?t.id===e.id:e.s!==null&&t.s===e.s);if(!t||!tokSeen(fogView(),t))return;
+  const q=(performance.now()%1400)/1400,r=(9+2*Math.sin(q*Math.PI*2))*Z*tsz(t.s)/32*1.4;
+  ctx.save();ctx.strokeStyle='#f2c49f';ctx.lineWidth=2;ctx.globalAlpha=.9;ctx.beginPath();ctx.ellipse(t.x*Z,t.y*Z,r,r*.45,0,0,Math.PI*2);ctx.stroke();ctx.restore()}
+window.__ini={get:()=>JSON.parse(JSON.stringify({ini,iniView})),start:iniStart};
 // ================= signs =================
 // A signpost is an object like any other ({k:'sign',x,y,v}) that also carries its message: txt (what the DM typed),
 // lang (a SCRIPTS id) and tr (1 = players may read the plain text under the script). v picks the board: 0 plank, 1 arrow right, 2 arrow left.
@@ -5745,7 +5993,7 @@ function canyonMap(){return JSON.parse(JSON.stringify(CANYON))}
 const BUILTIN={'Dustmap tour':()=>tourMap(),'Rattlesnake Deep':()=>caveMap(),'Hunter’s canyon maze':()=>canyonMap(),'Outlaw Gorge':()=>gorgeMap()};
 function builtinAdd(name){const make=BUILTIN[name];if(!make)return null;const s=libClean(make());return s?libAdd(name,s,false):null}
 function caveOpen(){const s=libClean(caveMap());if(!s)return;const m=libAdd('Rattlesnake Deep',s,true);if(m)libHide()}
-$('libtour').onclick=tourOpen;$('tour').onclick=()=>{menuShow(false);tourOpen()};
+$('inistart').onclick=()=>{menuShow(false);iniStart()};$('libtour').onclick=tourOpen;$('tour').onclick=()=>{menuShow(false);tourOpen()};
 $('libcave').onclick=caveOpen;$('cave').onclick=()=>{menuShow(false);caveOpen()};
 function canyonOpen(){const s=libClean(canyonMap());if(!s)return;const m=libAdd('Hunter’s canyon maze',s,true);if(m)libHide()}
 $('libcanyon').onclick=canyonOpen;$('canyon').onclick=()=>{menuShow(false);canyonOpen()};
