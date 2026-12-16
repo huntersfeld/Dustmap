@@ -2221,7 +2221,9 @@ const pxTol=()=>8/Z;
 function hit(p){
   if(sel&&sel.type==='cpart'){const g=cpartGeo(sel.i,sel.n);if(g)for(const[k,q]of Object.entries(cpartHandles(g)))if(dist(p,q)<Math.max(4,pxTol()))return{type:'chandle',i:sel.i,n:sel.n,h:k,g}}
   if(sel&&sel.type==='op'){const op=st.ops[sel.i];if(op&&op.kind==='poly'){for(let v=0;v<op.pts.length;v++)if(dist(p,op.pts[v])<Math.max(3,pxTol()))return{type:'vertex',i:sel.i,v}}}
-  for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(tokUnder(t,p))return{type:'token',i}}
+  // tokens: the topmost under the point, but a smaller token wins over a bigger one, so a Huge token's wide box never hides
+  // the tokens standing next to it (a player playing one can still click the enemy beside them to throw)
+  {let b=-1;for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(tokUnder(t,p)&&(b<0||tsz(t.s)<tsz(st.tokens[b].s)))b=i}if(b>=0)return{type:'token',i:b}}
   for(let i=st.objects.length-1;i>=0;i--){const o=st.objects[i];if(o.k==='zone'||o.k==='iwall'||isSpan(o))continue;const[w,h]=osz(o);if(Math.abs(p[0]-o.x)<=w/2+1&&Math.abs(p[1]-o.y)<=h/2+1)return{type:'obj',i}}
   {const s=spanHit(p);if(s>=0)return{type:'obj',i:s}}
   {const z=zoneHit(p);if(z>=0)return{type:'obj',i:z}}
@@ -3329,7 +3331,7 @@ function mpTryTokens(){if(mp.role!=='player'||!mp.tok)return;const d=mp.tok;
     .map(t=>({id:t.id,s:t.s,x:Math.max(0,Math.min(W,+t.x)),y:Math.max(0,Math.min(H,+t.y)),o:Number.isInteger(t.o)?t.o:0,r:fin(t.r)?+t.r:0,...(fin(t.rv)?{rv:+t.rv,re:ENT[t.re]?t.re:'u'}:{}),...(t.tb===1?{tb:1}:{})}));
   // my own move stays on screen until the DM's page has taken it (or a newer DM move replaces it)
   const pe=mp.pend;if(pe){const t=list.find(t=>t.id===pe.id);if(t&&t.r<=pe.base){t.x=pe.x;t.y=pe.y}else mp.pend=null}
-  entArrived(list,mp.tokApplied===null);st.tokens=list.map(({r,...t})=>t);mp.tokApplied=d.rev;syncHint()}
+  entArrived(list,mp.tokApplied===null);st.tokens=list.map(({r,...t})=>t);mp.tokApplied=d.rev;buildMine();syncHint()}   // buildMine: the token I just picked may arrive after the pick does
 function mpMoved(t){if(mp.role!=='player'||!t)return;const base=mp.tokApplied||0;
   mp.pend={id:t.id,x:t.x,y:t.y,base};mp.pres.mv={id:t.id,x:t.x,y:t.y,n:++mp.myMv,base};mpTryTokens()}
 function mpPinged(x,y){if(mp.role!=='off')mp.pres.ping={x:Math.round(x),y:Math.round(y),n:++mp.myPing}}
