@@ -1994,11 +1994,51 @@ function drawFires(g,ts,fv){const list=litFires(fv);if(!list.length)return;const
   g.restore();
   list.forEach((o,i)=>{const F=FIRE[o.k],fr=flameFrames(o.k)[still?2:(Math.floor(t/105)+i*3)%8];
     g.drawImage(fr,Math.round(o.x-F.w/2),Math.round(flameTop(o)))})}
+// ---- burning: a token that steps onto lava bursts into flames (a quick flare, then steady flames and rising embers)
+// and keeps burning for BURN_OUT ms after it steps off, dying down as it goes. It's only a look, worked out on each
+// screen from where the token stands, so every player in a live session sees it without anything being synced.
+// Hell creatures live in the lava and never catch fire; a bridge over the lava keeps you off it.
+const BURN_OUT=1600,BURN_FLARE=450,burnSt=new Map();let burnNow=new Map();
+FIRE.body={w:11,h:20};
+const burnKey=t=>{const r=t.ref||t;return r.id||r};
+// the burn on each token this frame: {k: 0..1 how strongly it burns, f: 0..1 how much of the flare is left, i: a per-token seed}
+function burnTick(list,now){const R=walkRaster(),out=new Map();let S=null;const seen=new Set();
+  list.forEach((t,n)=>{const key=burnKey(t);seen.add(key);let on=false;const tk=TOKINFO[t.s],x=Math.floor(t.x),y=Math.floor(t.y);
+    if(R&&R.L.length===W*H&&!(tk&&tk.group==='Hell')&&x>=0&&y>=0&&x<W&&y<H&&R.L[y*W+x]===12){if(!S)S=walkSpans(walkHeights(R));on=!S.some(s=>spanIn(s,t.x,t.y))}
+    let b=burnSt.get(key);
+    if(on){if(!b||b.off&&now-b.off>=BURN_OUT)burnSt.set(key,b={on:now,off:0,i:Math.floor(Math.random()*1e4)});else b.off=0}
+    else if(b&&!b.off)b.off=now;
+    if(!b)return;const k=b.off?1-(now-b.off)/BURN_OUT:1;if(k<=0){burnSt.delete(key);return}
+    out.set(t,{k,f:Math.max(0,1-(now-b.on)/BURN_FLARE),i:b.i})});
+  for(const key of burnSt.keys())if(!seen.has(key)&&typeof key!=='string')burnSt.delete(key);   // tokens deleted since
+  return burnNow=out}
+const burnTint=document.createElement('canvas'),burnTg=burnTint.getContext('2d');
+// drawn over the token: its sprite tinted toward fire, a warm glow, flames licking up its body, and embers
+function burnDraw(g,t,B,im,f,x,y,ts){const n=tsz(t.s),sc=n/32,still=!$('anim').checked||reduce.matches,tt=still?0:ts,k=B.k,fl=B.f,top=tokTop(t.s),bh=-top;
+  // the sprite itself goes orange-hot (stronger during the flare)
+  if(im.complete){if(burnTint.width!==n){burnTint.width=burnTint.height=n}burnTg.clearRect(0,0,n,n);burnTg.globalCompositeOperation='source-over';burnTg.drawImage(im,f*n,0,n,n,0,0,n,n);
+    burnTg.globalCompositeOperation='source-atop';burnTg.fillStyle=`rgba(${235+20*fl|0},${70+90*fl|0},24,${(.3+.35*fl)*k})`;burnTg.fillRect(0,0,n,n);g.drawImage(burnTint,x-n/2,y-(n-1))}
+  // glow
+  g.save();g.globalCompositeOperation='screen';const cy=y-bh*.45,r=(22+14*fl)*sc*(.6+.4*k),fk=still?1:.88+.12*Math.sin(tt*.019+B.i);
+  const gr=g.createRadialGradient(x,cy,1,x,cy,r);gr.addColorStop(0,`rgba(255,170,70,${.6*k*fk})`);gr.addColorStop(.5,`rgba(255,120,40,${.25*k*fk})`);gr.addColorStop(1,'rgba(255,100,30,0)');
+  g.fillStyle=gr;g.fillRect(x-r,cy-r,r*2,r*2);g.restore();
+  // flames: one up the middle, two smaller at the sides, each on its own frame; they shrink as the fire dies and stand tall in the flare
+  const fr=flameFrames('body'),F=FIRE.body,grow=(.45+.55*k)*(1+.45*fl),ph=still?0:Math.floor(tt/90);
+  g.save();g.globalAlpha=Math.min(1,.35+k);
+  // [x offset, foot height as a share of the body, width, height as a share of the body, frame offset]
+  [[-6,.05,7,.55,3],[6,.12,7,.5,5],[0,0,11,1.05,0],[-3,.4,6,.6,2],[4,.45,6,.55,6]].forEach(([dx,fy,fw,fh,o],j)=>{if(j>2&&k<.5&&!fl)return;
+    const w=Math.max(3,Math.round(fw*sc*grow)),h=Math.max(4,Math.round(fh*bh*grow*(1+.2*fl)));
+    g.drawImage(fr[(ph+o+B.i)%8],Math.round(x+dx*sc-w/2),Math.round(y+2-fy*bh-h),w,h)});
+  g.restore();
+  // embers drift up off the body and fade out
+  if(!still){g.fillStyle='rgb(255,200,90)';for(let e=0;e<5+fl*6;e++){const life=900,p=((tt+e*397+B.i*13)%life)/life,R=mulberry(B.i*31+e+Math.floor((tt+e*397+B.i*13)/life)*7);
+    g.globalAlpha=(1-p)*k;g.fillRect(Math.round(x+(R()-.5)*14*sc+Math.sin(p*6+e)*2),Math.round(y-bh*(.2+R()*.5)-p*(14+10*fl)*sc),1,1)}g.globalAlpha=1}}
 function drawWorld(g,s,ts){ // draw terrain, objects, tokens and grid in map units (transform already set)
   g.imageSmoothingEnabled=false;g.drawImage(tcan,0,0);g.drawImage(ocan,0,0);const fv=fogView();drawFires(g,ts===undefined?performance.now():ts,fv);drawLamps(g,ts===undefined?performance.now():ts,fv);if(g===ctx){drawBlasts(g,fv);killUnder(g,fv)}
   drawFogSolid(g,fv);
   const scr=g===ctx;if(scr)entPrune();
-  st.tokens.filter(t=>scr?tokSeen(fv,t):tokShown(fv,t)).map(t=>{const gh=t.id&&mp.ghost.get(t.id);return gh?{...t,x:gh[0],y:gh[1],ref:t}:t}).sort((a,b)=>a.y-b.y).forEach(t=>{if(scr)tokAura(g,t);tokDraw(g,t,scr)});
+  const tl=st.tokens.filter(t=>scr?tokSeen(fv,t):tokShown(fv,t)).map(t=>{const gh=t.id&&mp.ghost.get(t.id);return gh?{...t,x:gh[0],y:gh[1],ref:t}:t}).sort((a,b)=>a.y-b.y),now=ts===undefined?performance.now():ts,burn=scr?burnTick(tl,now):null;
+  tl.forEach(t=>{if(scr)tokAura(g,t);tokDraw(g,t,scr,burn&&burn.get(t),now)});
   if(g===ctx)killOver(g,fv);
   if($('grid').checked&&GRID*s>=6){g.strokeStyle='rgba(60,40,40,.18)';g.lineWidth=1/s;g.beginPath();
     for(let x=GRID;x<W;x+=GRID){g.moveTo(x,0);g.lineTo(x,H)}for(let y=GRID;y<H;y+=GRID){g.moveTo(0,y);g.lineTo(W,y)}g.stroke()}}
@@ -4918,11 +4958,12 @@ function entArrived(list,first){const had=new Set(st.tokens.map(t=>t.id)),now=Da
   list.forEach(t=>{if(!t.rv)return;const k=t.id+':'+t.rv;if(entSeen.has(k))return;entSeen.add(k);if(!first&&!had.has(t.id)&&Math.abs(now-t.rv)<20000)fresh.push(t)});
   fresh.sort((a,b)=>a.x-b.x).forEach((t,k)=>entStart(t,t.re,k*ENT_GAP))}
 // one token, in map units
-function tokDraw(g,t,scr){const f=(frame+(t.o||0))%8,im=sheets[t.s],x=Math.round(t.x),y=Math.round(t.y);
+function tokDraw(g,t,scr,burn,ts){const f=(frame+(t.o||0))%8,im=sheets[t.s],x=Math.round(t.x),y=Math.round(t.y);
   const en=scr&&entFind(t);if(en){entDraw(g,t,en,im,f,x,y);return}
   const gh=scr&&mp.role!=='player'&&tokHid(t.ref||t);
   if(gh){g.save();g.globalAlpha=.42}
   const n=tsz(t.s);if(n>32){const w=n*7/16;g.drawImage(shadowImg,x-w/2,y-3,w,6+(n>64?2:0))}else g.drawImage(shadowImg,x-7,y-2);if(im.complete)g.drawImage(im,f*n,0,n,n,x-n/2,y-(n-1),n,n);
+  if(burn)burnDraw(g,t,burn,im,f,x,y,ts);
   if(t.tb&&!lassoFresh(t.id))tieDraw(g,t.s,x,y,performance.now()/1000);
   if(gh){g.restore();hidMark(g,t,x,y)}}
 // DM only: a dotted ring at its feet and a closed eye over its head
@@ -6000,6 +6041,7 @@ $('libcanyon').onclick=canyonOpen;$('canyon').onclick=()=>{menuShow(false);canyo
 function gorgeOpen(){const s=libClean(gorgeMap());if(!s)return;const m=libAdd('Outlaw Gorge',s,true);if(m)libHide()}
 $('libgorge').onclick=gorgeOpen;$('gorge').onclick=()=>{menuShow(false);gorgeOpen()};
 // read-only peek for the tests
+window.__burning=()=>[...burnNow].map(([t,b])=>({s:t.s,i:st.tokens.indexOf(t.ref||t),k:b.k}));
 window.__terrain=()=>({cv:tcan,L:lastR.L,Hm:lastR.Hm,W,H});
 window.__cparts=()=>[...CPARTS].map(([i,c])=>({i,parts:c.parts}));
 window.__genKeys=()=>(lastGen||[]).map(g=>g.key);   // tests: keys of the auto-placed items
