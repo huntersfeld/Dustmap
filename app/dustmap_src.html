@@ -794,7 +794,7 @@ OBJ.push(
  {k:'hcage',name:'Soul cage',sub:'Iron cage with a prisoner, 2×2 squares',g:'Hell'},{k:'bonepile',name:'Bone pile',sub:'Bones and skulls, about 1 square',g:'Hell'},
  {k:'spike',name:'Impaling spike',sub:'A skull on an iron spike',g:'Hell'},{k:'hchains',name:'Hanging chains',sub:'Chains on a frame',g:'Hell'},
  {k:'gibbet',name:'Gibbet cage',sub:'A hanging cage with a skeleton',g:'Hell'},{k:'obsidian',name:'Obsidian shards',sub:'Glassy black rock spikes',g:'Hell'},
- {k:'vent',name:'Sulfur vent',sub:'A crusted yellow vent',g:'Hell'},{k:'dstatue',name:'Demon statue',sub:'Winged stone demon on a plinth',g:'Hell'},
+ {k:'vent',name:'Sulfur vent',sub:'A crusted yellow vent · sulfur vapor rises from it',g:'Hell'},{k:'dstatue',name:'Demon statue',sub:'Winged stone demon on a plinth',g:'Hell'},
  {k:'throne',name:'Infernal throne',sub:'Obsidian and bone',g:'Hell'},{k:'anvil',name:'Hell-forge anvil',sub:'Glows red-hot',g:'Hell'},
  {k:'sigil',name:'Floor sigil',sub:'A glowing rune circle on the floor',g:'Hell'},
  {k:'brazier',name:'Hellfire brazier',sub:'Iron fire bowl · flickers and glows',g:'Hell'},{k:'fissure',name:'Lava fissure',sub:'A glowing crack in the ground',g:'Hell'},
@@ -2010,6 +2010,27 @@ function drawFires(g,ts,fv){const list=litFires(fv);if(!list.length)return;const
   g.restore();
   list.forEach((o,i)=>{const F=FIRE[o.k],fr=flameFrames(o.k)[still?2:(Math.floor(t/105)+i*3)%8];
     g.drawImage(fr,Math.round(o.x-F.w/2),Math.round(flameTop(o)))})}
+// ---- sulfur vapor: every sulfur vent breathes pale yellow fumes that rise from its mouth, swell, drift and thin out.
+// Screen only, drawn every frame between the objects and the fog (fog hides it), worked out from the clock so every
+// page shows the same thing without syncing. Puffs are pixel discs (a pale core in a darker rim), not smooth blurs.
+const VAPOR={n:10,life:3600,rise:34};let ventsShown=0;
+function vaporPuffs(o,i,t){const out=[],R0=mulberry(Math.round(o.x*7+o.y*13)),ph=R0()*VAPOR.life,lean=(R0()-.5)*1.4;
+  for(let n=0;n<VAPOR.n;n++){const age=t+ph+n*VAPOR.life/VAPOR.n,cyc=Math.floor(age/VAPOR.life),p=(age%VAPOR.life)/VAPOR.life,R=mulberry(n*977+cyc*131+i*29+Math.round(o.x));
+    const wob=R()*6.28,dr=(R()-.5)*1.6+lean,ease=1-Math.pow(1-p,1.6);
+    out.push({x:o.x+Math.sin(p*4+wob)*(1+p*3)+dr*p*9,y:o.y-.5-ease*VAPOR.rise,r:1.2+p*5.6+R()*.8,a:Math.min(1,p*6)*Math.pow(1-p,1.3)})}
+  return out.sort((a,b)=>b.y-a.y)}
+function vaporDisc(g,cx,cy,r){const R=Math.max(1,Math.round(r)),x0=Math.round(cx),y0=Math.round(cy);
+  for(let dy=-R;dy<=R;dy++){const hw=Math.round(Math.sqrt(Math.max(0,R*R-dy*dy)-.01)+.15);if(hw<0)continue;g.fillRect(x0-hw,y0+dy,hw*2+1,1)}}
+function drawVents(g,ts,fv){const list=st.objects.filter(o=>o.k==='vent'&&!fogAt(fv,o.x,o.y));if(g===ctx)ventsShown=list.length;if(!list.length)return;const still=!$('anim').checked||reduce.matches,t=still?1100:ts||0;
+  g.save();
+  list.forEach((o,i)=>{
+    // a faint sickly glow sitting over the mouth
+    const gr=g.createRadialGradient(o.x,o.y,1,o.x,o.y,9);gr.addColorStop(0,'rgba(236,224,110,.28)');gr.addColorStop(1,'rgba(236,224,110,0)');g.fillStyle=gr;g.fillRect(o.x-9,o.y-9,18,18);
+    vaporPuffs(o,i,t).forEach(q=>{if(q.a<=.02)return;
+      g.globalAlpha=q.a*.34;g.fillStyle='rgb(214,202,104)';vaporDisc(g,q.x,q.y,q.r);
+      g.globalAlpha=q.a*.42;g.fillStyle='rgb(250,242,172)';vaporDisc(g,q.x-.4,q.y-.6,q.r*.62)});
+    g.globalAlpha=1});
+  g.restore()}
 // ---- burning: a token that steps onto lava bursts into flames (a quick flare, then steady flames and rising embers)
 // and keeps burning for BURN_OUT ms after it steps off, dying down as it goes. It's only a look, worked out on each
 // screen from where the token stands, so every player in a live session sees it without anything being synced.
@@ -2050,7 +2071,7 @@ function burnDraw(g,t,B,im,f,x,y,ts){const n=tsz(t.s),sc=n/32,still=!$('anim').c
   if(!still){g.fillStyle='rgb(255,200,90)';for(let e=0;e<5+fl*6;e++){const life=900,p=((tt+e*397+B.i*13)%life)/life,R=mulberry(B.i*31+e+Math.floor((tt+e*397+B.i*13)/life)*7);
     g.globalAlpha=(1-p)*k;g.fillRect(Math.round(x+(R()-.5)*14*sc+Math.sin(p*6+e)*2),Math.round(y-bh*(.2+R()*.5)-p*(14+10*fl)*sc),1,1)}g.globalAlpha=1}}
 function drawWorld(g,s,ts){ // draw terrain, objects, tokens and grid in map units (transform already set)
-  g.imageSmoothingEnabled=false;g.drawImage(tcan,0,0);g.drawImage(ocan,0,0);const fv=fogView();drawFires(g,ts===undefined?performance.now():ts,fv);drawLamps(g,ts===undefined?performance.now():ts,fv);if(g===ctx){drawBlasts(g,fv);killUnder(g,fv)}
+  g.imageSmoothingEnabled=false;g.drawImage(tcan,0,0);g.drawImage(ocan,0,0);const fv=fogView();drawFires(g,ts===undefined?performance.now():ts,fv);drawLamps(g,ts===undefined?performance.now():ts,fv);drawVents(g,ts===undefined?performance.now():ts,fv);if(g===ctx){drawBlasts(g,fv);killUnder(g,fv)}
   drawFogSolid(g,fv);
   const scr=g===ctx;if(scr)entPrune();
   const tl=st.tokens.filter(t=>scr?tokSeen(fv,t):tokShown(fv,t)).map(t=>{const gh=t.id&&mp.ghost.get(t.id);return gh?{...t,x:gh[0],y:gh[1],ref:t}:t}).sort((a,b)=>a.y-b.y),now=ts===undefined?performance.now():ts,burn=scr?burnTick(tl,now):null;
@@ -6229,6 +6250,7 @@ function gorgeOpen(){const s=libClean(gorgeMap());if(!s)return;const m=libAdd('O
 $('libgorge').onclick=gorgeOpen;$('gorge').onclick=()=>{menuShow(false);gorgeOpen()};
 // read-only peek for the tests
 window.__burning=()=>[...burnNow].map(([t,b])=>({s:t.s,i:st.tokens.indexOf(t.ref||t),k:b.k}));
+window.__vents=()=>({shown:ventsShown,puffs:(o,t)=>vaporPuffs(o,0,t)});
 window.__terrain=()=>({cv:tcan,L:lastR.L,Hm:lastR.Hm,W,H});
 window.__cparts=()=>[...CPARTS].map(([i,c])=>({i,parts:c.parts}));
 window.__genKeys=()=>(lastGen||[]).map(g=>g.key);   // tests: keys of the auto-placed items
