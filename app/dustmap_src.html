@@ -281,7 +281,8 @@ body.mp-player .dmonly{display:none!important}
 .shstat .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .shstat b{font-size:15px;white-space:nowrap}
 .shbar{display:flex;align-items:center;gap:8px;padding:0 10px 8px;flex-wrap:wrap}
-.shbar .seg button{font-size:12px;padding:4px 8px}
+.shbar .seg button{font-size:12px;padding:4px 7px}
+.shbar .shinibtn{margin-left:auto;padding:4px 8px;font-size:12px;flex:none}
 .shtabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line)}
 .shtabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:6px 9px;font:500 13px var(--ui);cursor:pointer}
 .shtabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
@@ -3847,7 +3848,7 @@ function drawRolls(){const now=performance.now(),fv=fogView();rlBubbles=rlBubble
     ctx.fillStyle='#efe9e4';ctx.textAlign='center';ctx.fillText(b.txt,x,y-4);ctx.textAlign='left';ctx.globalAlpha=1}}
 
 // ---- the panel ----
-const sh={s:null,tab:'act',adv:'',priv:(()=>{try{return localStorage.getItem('dustmap-rollpriv')==='1'}catch(e){return false}})(),np:false,lv:{},open:new Set(),ac:13,noIdeas:(()=>{try{return localStorage.getItem('dustmap-noideas')==='1'}catch(e){return false}})()};
+const sh={s:null,tab:'act',adv:'',priv:(()=>{try{return localStorage.getItem('dustmap-rollpriv')==='1'}catch(e){return false}})(),np:false,lv:{},open:new Set(),ac:0,noIdeas:(()=>{try{return localStorage.getItem('dustmap-noideas')==='1'}catch(e){return false}})()};
 function shOpen(s){if(s!=='me'&&!TOKINFO[s])return;sh.s=s;$('sheet').hidden=false;document.body.classList.add('sheet-open');shRender()}
 function shClose(){$('sheet').hidden=true;sh.s=null;document.body.classList.remove('sheet-open')}
 function shUse(ps,fn){fn(ps.use);ps.t=Date.now();saveSheets();shRender()}
@@ -3871,7 +3872,7 @@ function shRender(){const box=$('sheet');if(box.hidden||sh.s===null)return;const
   const bar=el('div','shbar'),seg=el('div','seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','d20 rolls');
   [['','Normal'],['a','Advantage'],['d','Disadvantage']].forEach(([k,n])=>{const b=el('button',null,n);b.setAttribute('aria-pressed',String(sh.adv===k));b.dataset.tip=k?n+' on every d20':'One d20';b.dataset.sub=k?'Shift-click a roll for advantage, Alt-click for disadvantage':'';b.onclick=()=>{sh.adv=k;shRender()};seg.append(b)});bar.append(seg);
   if(mp.role==='dm'){const l=el('label','check note'),cb=el('input');cb.type='checkbox';cb.checked=sh.priv;cb.id='shpriv';cb.onchange=()=>{sh.priv=cb.checked;try{localStorage.setItem('dustmap-rollpriv',sh.priv?'1':'0')}catch(e){}};l.append(cb,' Roll privately');bar.append(l)}
-  if(iniOwner()&&!ini.on){const ib2=el('button','btn sm','Start initiative');ib2.id='shinistart';ib2.dataset.tip='Roll for initiative';ib2.dataset.sub='Everyone rolls from their sheet; the order shows at the top';ib2.onclick=iniStart;ib2.style.marginLeft='auto';bar.append(ib2)}
+  if(iniOwner()&&!ini.on){const ib2=el('button','btn sm shinibtn','Initiative');ib2.id='shinistart';ib2.dataset.tip='Start initiative';ib2.dataset.sub='Everyone rolls from their sheet; the order shows at the top';ib2.onclick=iniStart;bar.append(ib2)}
   box.append(bar);
   const tabs=el('div','shtabs');tabs.setAttribute('role','tablist');
   const TABS=[['act','Actions'],['spl','Spells'],['inv','Inventory'],['chk','Checks'],['dice','Dice']].filter(t=>t[0]!=='spl'||ps&&ps.sp.list.length);if(!TABS.some(t=>t[0]===sh.tab))sh.tab='act';
@@ -3957,9 +3958,13 @@ function shIdeas(body,c,s,ps){const box=el('div','shideas');const hd=el('div','h
   const tg=el('button','ib',sh.noIdeas?'▸':'▾');tg.id='shideastog';tg.setAttribute('aria-expanded',String(!sh.noIdeas));tg.setAttribute('aria-label',sh.noIdeas?'Show turn ideas':'Hide turn ideas');
   tg.onclick=()=>{sh.noIdeas=!sh.noIdeas;try{localStorage.setItem('dustmap-noideas',sh.noIdeas?'1':'0')}catch(e){}shRender()};hd.append(tg,'Turn ideas');
   if(sh.noIdeas){box.append(hd);body.append(box);return}
-  const lab=el('label'),inp=el('input');inp.type='number';inp.min='5';inp.max='30';inp.value=String(sh.ac);inp.id='shac';inp.setAttribute('aria-label','Target armor class');
-  inp.onchange=()=>{const v=Math.round(+inp.value);if(v>=5&&v<=30){sh.ac=v;shRender()}};inp.onkeydown=e=>e.stopPropagation();lab.append('vs AC',inp);hd.append(lab);box.append(hd);
-  const ideas=turnIdeas(ps,sh.ac);
+  // the AC of what you're fighting is usually unknown: use a typical monster AC for foes of about your level (the DMG's
+  // table by challenge rating) until the player types one
+  const typ=ps.lvl>=17?19:ps.lvl>=13?18:ps.lvl>=10?17:ps.lvl>=8?16:ps.lvl>=5?15:ps.lvl>=4?14:13,ac=sh.ac||typ;
+  const lab=el('label'),inp=el('input');inp.type='number';inp.min='5';inp.max='30';inp.value=String(ac);inp.placeholder=String(typ);
+  lab.dataset.tip=sh.ac?'Target AC you set':'Typical AC for foes around level '+ps.lvl;lab.dataset.sub='Only changes the odds of hitting with attack rolls. Clear it to go back to typical';inp.id='shac';inp.setAttribute('aria-label','Target armor class');
+  inp.onchange=()=>{const v=Math.round(+inp.value);if(inp.value.trim()===''||v===typ){sh.ac=0;shRender()}else if(v>=5&&v<=30){sh.ac=v;shRender()}};inp.onkeydown=e=>e.stopPropagation();lab.append(sh.ac?'vs AC':'vs typical AC',inp);hd.append(lab);box.append(hd);
+  const ideas=turnIdeas(ps,ac);
   if(!ideas.length){box.append(el('span','note','Nothing on this sheet deals damage yet. Update from D&D Beyond after adding weapons or spells.'));body.append(box);return}
   const nm=q=>q.o.n+(q.n>1?` ×${q.n}`:'')+(q.slot>q.o.l?` at ${ORD(q.slot)} level`:q.slot?` (${ORD(q.slot)}-level slot)`:'');
   for(const{title,t,why}of ideas){const d=el('div','idea');d.append(el('b',null,title));
