@@ -872,6 +872,7 @@ const ICON={select:'M6 3l13 8-6 1.5-3 6z',
  fog:'M7 18h10a4 4 0 000-8 6 6 0 00-11.5 1.5A3.5 3.5 0 007 18z',
  measure:'M3 17L17 3l4 4L7 21z M7.5 12.5l2 2 M10.5 9.5l2 2 M13.5 6.5l2 2',
  ping:'M12 4a8 8 0 110 16 8 8 0 010-16z M12 10a2 2 0 110 4 2 2 0 010-4z',
+ curhide:'M6 3l13 8-6 1.5-3 6z M3 3l18 18',
  shape:'M5 8l7-5 7 5-2.5 11h-9z',
  up:'M12 19V5 M6 11l6-6 6 6',
  down:'M12 5v14 M6 13l6 6 6-6',
@@ -1496,9 +1497,15 @@ function drawCastle(R,oi,data,put,cov,seed,rec){const{L,own}=R,op=R.ops[oi],t=op
   if(keep){const r=Math.max(6,Math.min(tr,dC[keep.y*W+keep.x]-2));if(room(keep.x,keep.y,r))items.push({x:keep.x,y:keep.y,r,h:Math.round(FH*2.4)+Math.round(minDim/6)})}
   for(let k=0,n=1;k<500&&n<nS;k++){const x=bx0+Math.floor(Rt()*(bx1-bx0+1)),y=by0+Math.floor(Rt()*(by1-by0+1)),i=y*W+x,r=Math.round(tr*(.45+Rt()*.3)),h=Math.round(FH*(1.4+Rt()*1.2));
     if(!m[i]||sd[i]<FH+6||dC[i]<r+2||!room(x,y,r))continue;items.push({x,y,r,h});n++}
-  items.forEach((o,n)=>{o.n=n;o.hell=hell;const d=op.mv&&op.mv[n];if(d){o.x+=d[0];o.y+=d[1]}});
-  if(rec)rec.set(oi,{sid:op.sid,parts:items.map(o=>{const b=cpartBox(o);return{n:o.n,y:o.y+OY,b:[b[0]+OX,b[1]+OY,b[2]+OX,b[3]+OY]}})});
-  items.sort((a,b)=>a.y-b.y).forEach(o=>o.hall?castleHall(o,P,hell,P2,seed):castleTower(o,P,hell,P2,seed))}
+  items.forEach((o,n)=>o.n=n);
+  // parts the DM added (op.add, placed relative to the outline's first point, numbered from 1000), then removals (op.pdel),
+  // new sizes (op.pz) and moves (op.mv)
+  (op.add||[]).forEach((a,k)=>{const x=op.pts[0][0]+a.x,y=op.pts[0][1]+a.y;
+    items.push(a.k==='hall'?{hall:true,x,y,w:a.w,d:a.d,fh:a.fh,n:1000+k}:{x,y,r:a.r,h:a.h,tower:a.k==='tower',n:1000+k})});
+  const del=new Set(op.pdel||[]),parts=items.filter(o=>!del.has(o.n));
+  parts.forEach(o=>{o.hell=hell;const z=op.pz&&op.pz[o.n];if(z)Object.assign(o,z);const d=op.mv&&op.mv[o.n];if(d){o.x+=d[0];o.y+=d[1]}});
+  if(rec)rec.set(oi,{sid:op.sid,parts:parts.map(o=>{const b=cpartBox(o);return{n:o.n,x:o.x+OX,y:o.y+OY,r:o.r,h:o.h,w:o.w,d:o.d,fh:o.fh,hall:!!o.hall,tower:!!o.tower,b:[b[0]+OX,b[1]+OY,b[2]+OX,b[3]+OY]}})});
+  parts.sort((a,b)=>a.y-b.y).forEach(o=>o.hall?castleHall(o,P,hell,P2,seed):castleTower(o,P,hell,P2,seed))}
 // an inner hall: a box standing on the castle roof, its front edge at (x, y), w wide and d deep, with a front wall fh tall and
 // a hipped roof over its footprint (lifted by fh)
 function castleHall(o,P,hell,P2,seed){const x0=Math.round(o.x-o.w/2),x1=Math.round(o.x+o.w/2),yb=Math.round(o.y),fh=o.fh,yt=yb-fh,y0=yt-o.d;
@@ -1546,8 +1553,11 @@ function renderTerrain(){dRect=null;CPARTS.clear();if(tcan.width!==W||tcan.heigh
 let dRect=null;
 function markRect(x0,y0,x1,y1){dRect=dRect?[Math.min(dRect[0],x0),Math.min(dRect[1],y0),Math.max(dRect[2],x1),Math.max(dRect[3],y1)]:[x0,y0,x1,y1]}
 function opBox(op){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[x,y]of op.pts){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
-  const pad=(op.r||0)+st.rag+6+(op.layer==='height'?6:0);if(CASTLE(op.t)){let mx=0,my=0;for(const d of Object.values(op.mv||{})){mx=Math.max(mx,Math.abs(d[0]));my=Math.max(my,Math.abs(d[1]))}
-    return[x0-pad-20-mx,y0-pad-CASTLE_UP-my,x1+pad+20+mx,y1+pad+12+my]}
+  const pad=(op.r||0)+st.rag+6+(op.layer==='height'?6:0);if(CASTLE(op.t)){let mx=0,my=0,up=CASTLE_UP,wd=20;for(const d of Object.values(op.mv||{})){mx=Math.max(mx,Math.abs(d[0]));my=Math.max(my,Math.abs(d[1]))}
+    const big=z=>{up=Math.max(up,(z.h||0)*1.1+(z.r||0)*3+10,(z.fh||0)+(z.d||0)+10);wd=Math.max(wd,(z.r||0)+4,(z.w||0)/2+4)};
+    Object.values(op.pz||{}).forEach(big);
+    for(const a of op.add||[]){big(a);const ax=op.pts[0][0]+a.x,ay=op.pts[0][1]+a.y;x0=Math.min(x0,ax);x1=Math.max(x1,ax);y0=Math.min(y0,ay);y1=Math.max(y1,ay)}
+    return[x0-pad-wd-mx,y0-pad-up-my,x1+pad+wd+mx,y1+pad+12+my]}
   return[x0-pad,y0-pad,x1+pad,y1+pad+(op.layer==='height'?12:0)]}
 const markOp=op=>{if(op&&op.pts&&op.pts.length)markRect(...opBox(op))};
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
@@ -1798,7 +1808,12 @@ function tokStep(d){const c=tokKind();if(c<0||tokMix.size)return false;const l=t
 // Objects / Tokens tabs: switching tabs picks up whatever was last chosen on that tab
 let lastObjKind='saloon',lastTokKind='tok:0';
 function buildTools(){const box=$('tools');TOOLS.forEach(t=>{if(t.sep){const s=document.createElement('span');s.className='hsep';box.append(s);return}
-  const b=document.createElement('button');b.className='ib';b.id='t-'+t.id;b.setAttribute('aria-pressed','false');b.dataset.key=t.key;b.innerHTML=svgI(t.id);b.onclick=()=>pickRail(t.id);box.append(b)})}
+  const b=document.createElement('button');b.className='ib';b.id='t-'+t.id;b.setAttribute('aria-pressed','false');b.dataset.key=t.key;b.innerHTML=svgI(t.id);b.onclick=()=>pickRail(t.id);box.append(b)});
+  // under Ping: the DM can stop sending their mouse position, so poking at hidden things doesn't give them away
+  const h=document.createElement('button');h.className='ib';h.id='t-curhide';h.dataset.key='C';h.innerHTML=svgI('curhide');h.onclick=()=>setCurHide(!curHide);box.append(h)}
+// DM only: hide my cursor from everyone else in the session (pings, pointing and measuring still show). Remembered on this browser.
+let curHide=(()=>{try{return localStorage.getItem('dustmap-curhide')==='1'}catch(e){return false}})();
+function setCurHide(v){curHide=!!v;try{localStorage.setItem('dustmap-curhide',curHide?'1':'0')}catch(e){}syncUI();mpTick()}
 // which rail button is lit for the current tool
 function railOf(){if(tool==='draw'||tool==='brush')return paint.layer==='ground'?'paint':'height';if(tool==='sculpt')return'height';if(tool==='object')return tokKind()>=0?'token':'object';return tool}
 function pickRail(id){const td=TOOLS.find(t=>t.id===id)||{};if(mp.role==='player'?td.dm:td.pl)return;
@@ -2075,7 +2090,7 @@ function draw(ts){
   // tinted preview follows it, and the terrain is repainted once the pointer rests for SETTLE ms or lets go
   // ("rests": no move for SETTLE ms and for at least two frames, so a slow machine that only manages a few frames a second
   // doesn't take its own frame gaps for a pause)
-  const busy=drag&&(drag.kind==='vertex'||drag.kind==='op'||drag.kind==='cpart');
+  const busy=drag&&(drag.kind==='vertex'||drag.kind==='op'||drag.kind==='cpart'||drag.kind==='csize');
   if(busy){if(drag.mv!==drag.seen){drag.seen=drag.mv;drag.still=0}else drag.still=(drag.still||0)+1}
   if(dirty)renderTerrain();else if(dRect&&lastR&&!(busy&&(drag.still<2||performance.now()-(drag.mv||0)<SETTLE)))renderRegion();if(objDirty)renderObjects();
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#120f14';ctx.fillRect(0,0,cv.width,cv.height);
@@ -2099,6 +2114,7 @@ function draw(ts){
   if((tool==='select'||hSel())&&sel){
     if(sel.type==='op'){const op=st.ops[sel.i];if(op){const p=op.pts.map(sc);
       if(op.kind==='poly'){pathPoly(p);ctx.closePath();ctx.fillStyle='rgba(255,255,255,.08)';ctx.fill();ctx.setLineDash([8,6]);ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);if(tool==='select')p.forEach(q=>handle(q))}
+      else if(CASTLE(op.t)){const b=selBox();ctx.setLineDash([8,6]);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.strokeRect(b[0]*Z,b[1]*Z,(b[2]-b[0])*Z,(b[3]-b[1])*Z);ctx.setLineDash([])}
       else{ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,.18)';strokeOp(op);ctx.setLineDash([8,6]);ctx.strokeStyle='rgba(255,255,255,.9)';strokeOp(op,2);ctx.setLineDash([])}}}
     else if(sel.type==='token'){const t=st.tokens[sel.i];if(t){const k=tsz(t.s)/32;ctx.setLineDash([6,4]);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect((t.x-12*k)*Z,(t.y-30*k)*Z,24*k*Z,(30*k+2)*Z);ctx.setLineDash([])}}
     else{ctx.setLineDash([6,4]);ctx.strokeStyle='#fff';ctx.lineWidth=2;selList().forEach(i=>{const o=st.objects[i];if(!o)return;if(isSpan(o)){spanOutline(o);ctx.stroke();return}const[w,h]=osz(o);ctx.strokeRect((o.x-w/2-2)*Z,(o.y-h/2-2)*Z,(w+4)*Z,(h+4)*Z)});ctx.setLineDash([])}}
@@ -2114,6 +2130,12 @@ function draw(ts){
   if(drag&&drag.kind==='token'){const t=st.tokens[drag.i];const ws=walkRule()?walkSnap(t):null,sx=ws?ws[0]:altDown?t.x:Math.round(t.x/8)*8,sy=ws?ws[1]:altDown?t.y:Math.round(t.y/8)*8;
     const isC=(sx%16===8)&&(sy%16===8);if(isC){ctx.fillStyle='rgba(242,196,159,.18)';ctx.fillRect((sx-8)*Z,(sy-8)*Z,16*Z,16*Z)}
     ctx.beginPath();ctx.moveTo(sx*Z,sy*Z-7);ctx.lineTo(sx*Z+7,sy*Z);ctx.lineTo(sx*Z,sy*Z+7);ctx.lineTo(sx*Z-7,sy*Z);ctx.closePath();ctx.fillStyle='#f2c49f';ctx.fill();ctx.strokeStyle='#1d1b22';ctx.lineWidth=2;ctx.stroke()}
+  // a castle part being resized: its new outline
+  if(drag&&drag.kind==='csize'&&drag.z){const b=cpartBox({...drag.g,...drag.z});ctx.save();ctx.setLineDash([6,4]);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.strokeRect(b[0]*Z,b[1]*Z,(b[2]-b[0])*Z,(b[3]-b[1])*Z);ctx.restore()}
+  // the selected castle part: its box and resize handles; any other part under the pointer gets a faint box
+  if(tool==='select'&&mp.role!=='player'){
+    if(sel&&sel.type==='cpart'&&!(drag&&(drag.kind==='cpart'||drag.kind==='csize'))){const g=cpartGeo(sel.i,sel.n);if(g){const b=g.b;ctx.setLineDash([6,4]);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(b[0]*Z,b[1]*Z,(b[2]-b[0])*Z,(b[3]-b[1])*Z);ctx.setLineDash([]);Object.values(cpartHandles(g)).forEach(q=>handle(sc(q)))}}
+    if(hover&&!drag){const h=cpartHit(hover);if(h&&!(sel&&sel.type==='cpart'&&sel.i===h.i&&sel.n===h.n)){const b=h.b;ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.strokeRect(b[0]*Z,b[1]*Z,(b[2]-b[0])*Z,(b[3]-b[1])*Z)}}}
   // a castle part being dragged: its outline where it will land
   if(drag&&drag.kind==='cpart'){const op=st.ops[drag.i],d=op&&op.mv&&op.mv[drag.n]||drag.orig,b=drag.b,ox=d[0]-drag.orig[0],oy=d[1]-drag.orig[1];
     ctx.save();ctx.setLineDash([6,4]);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.strokeRect((b[0]+ox)*Z,(b[1]+oy)*Z,(b[2]-b[0])*Z,(b[3]-b[1])*Z);ctx.restore()}
@@ -2203,8 +2225,11 @@ function toMap(e){const r=cv.getBoundingClientRect();return[cam.x+(e.clientX-r.l
 const clamp=p=>[Math.max(0,Math.min(W,p[0])),Math.max(0,Math.min(H,p[1]))];
 const pxTol=()=>8/Z;
 function hit(p){
+  if(sel&&sel.type==='cpart'){const g=cpartGeo(sel.i,sel.n);if(g)for(const[k,q]of Object.entries(cpartHandles(g)))if(dist(p,q)<Math.max(4,pxTol()))return{type:'chandle',i:sel.i,n:sel.n,h:k,g}}
   if(sel&&sel.type==='op'){const op=st.ops[sel.i];if(op&&op.kind==='poly'){for(let v=0;v<op.pts.length;v++)if(dist(p,op.pts[v])<Math.max(3,pxTol()))return{type:'vertex',i:sel.i,v}}}
-  for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(tokUnder(t,p))return{type:'token',i}}
+  // tokens: the topmost under the point, but a smaller token wins over a bigger one, so a Huge token's wide box never hides
+  // the tokens standing next to it (a player playing one can still click the enemy beside them to throw)
+  {let b=-1;for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(tokUnder(t,p)&&(b<0||tsz(t.s)<tsz(st.tokens[b].s)))b=i}if(b>=0)return{type:'token',i:b}}
   for(let i=st.objects.length-1;i>=0;i--){const o=st.objects[i];if(o.k==='zone'||o.k==='iwall'||isSpan(o))continue;const[w,h]=osz(o);if(Math.abs(p[0]-o.x)<=w/2+1&&Math.abs(p[1]-o.y)<=h/2+1)return{type:'obj',i}}
   {const s=spanHit(p);if(s>=0)return{type:'obj',i:s}}
   {const z=zoneHit(p);if(z>=0)return{type:'obj',i:z}}
@@ -2212,6 +2237,17 @@ function hit(p){
   {const c=cpartHit(p);if(c)return c}
   for(let i=st.ops.length-1;i>=0;i--){const op=st.ops[i];if(opHas(op,p[0],p[1]))return{type:'op',i}}
   return null}
+// add a tower, spire or hall to a castle, in the middle of its outline, and select it so it can be dragged into place
+function addCastlePart(i,k){const op=st.ops[i];if(!op||mp.role==='player')return;push();const o=op.pts[0],xs=op.pts.map(q=>q[0]),ys=op.pts.map(q=>q[1]);
+  const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+  const a=k==='hall'?{k,w:56,d:28,fh:18}:k==='tower'?{k,r:12,h:44}:{k,r:7,h:60};a.x=Math.round(cx-o[0]);a.y=Math.round(cy-o[1]);
+  op.add=[...(op.add||[]),a];markOp(op);sel={type:'cpart',i,n:1000+op.add.length-1};save();syncUI()}
+// a part as last drawn (map coordinates), or null
+function cpartGeo(oi,n){const c=CPARTS.get(oi),op=st.ops[oi];if(!c||!op||op.sid!==c.sid)return null;return c.parts.find(q=>q.n===n)||null}
+// resize handles: the top of a tower or spire sets its height, its sides its width; a hall's top sets its depth, its sides its width
+function cpartHandles(g){if(g.hall)return{top:[g.x,g.y-g.fh-g.d],l:[g.x-g.w/2,g.y-(g.fh+g.d)/2],r:[g.x+g.w/2,g.y-(g.fh+g.d)/2]};
+  return{top:[g.x,g.y-g.h],l:[g.x-g.r,g.y-g.h/2],r:[g.x+g.r,g.y-g.h/2]}}
+const cpartName=g=>g.hall?'Hall':g.tower?'Tower':'Spire';
 // a castle's tower, spire or hall under p (the nearest one in front first), from the last castles drawn
 function cpartHit(p){let best=null;
   for(const[oi,c]of CPARTS){const op=st.ops[oi];if(!op||op.sid!==c.sid||!CASTLE(op.t))continue;
@@ -2288,8 +2324,9 @@ cv.addEventListener('pointerdown',e=>{const p=toMap(e);cv.setPointerCapture(e.po
     if((o.k==='zone'||o.k==='iwall')&&!cur.includes(h.i)){setObjSel([h.i]);hist.pop();updUndo();panning={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y};syncUI();return}
     if(cur.includes(h.i))list=cur;else if(o.g&&!altDown)list=st.objects.map((q,i)=>q.g===o.g?i:-1).filter(i=>i>=0);else list=[h.i];
     setObjSel(list);drag={kind:'objs',list,start:p,orig:list.map(i=>[st.objects[i].x,st.objects[i].y]),moved:false}}
-  else if(h.type==='cpart'){   // drag one of a castle's towers, spires or halls; the castle gets selected
-    const op=st.ops[h.i];sel={type:'op',i:h.i};drag={kind:'cpart',i:h.i,n:h.n,start:p,orig:(op.mv&&op.mv[h.n]||[0,0]).slice(),b:h.b,moved:false}}
+  else if(h.type==='cpart'){   // select one of a castle's towers, spires or halls, and drag it
+    const op=st.ops[h.i];sel={type:'cpart',i:h.i,n:h.n};drag={kind:'cpart',i:h.i,n:h.n,start:p,orig:(op.mv&&op.mv[h.n]||[0,0]).slice(),b:h.b,moved:false}}
+  else if(h.type==='chandle')drag={kind:'csize',i:h.i,n:h.n,h:h.h,g:h.g,start:p,moved:false};
   else if(h.type==='gen'){ // pick up an auto-placed item: it becomes a normal object and the generator leaves its spot empty
     st.skip=st.skip||[];st.skip.push(h.g.key);st.objects.push({...h.g.o});const i=st.objects.length-1;
     if(addKey){objDirty=true;const[gw,gh]=SIZE[h.g.o.k];markRect(h.g.o.x-gw/2-6,h.g.o.y-gh/2-6,h.g.o.x+gw/2+8,h.g.o.y+gh/2+8);setObjSel([...selList(),i]);save();syncUI();return}
@@ -2320,10 +2357,51 @@ cv.addEventListener('pointermove',e=>{if(boxSel){boxSel.b=toMap(e);return}
     if(walkRule()){const r=walkDrag(o,[nx,ny]);t.x=r.p[0];t.y=r.p[1];if(r.why&&!drag.bumped)walkSay(r.why,r.o);drag.bumped=!!r.why}else{t.x=nx;t.y=ny}if(drag.path)drag.path.push([t.x,t.y]);
     if(fogWalk(t,o,[t.x,t.y]))mpChanged()}
   else if(drag.kind==='objs'){const dx=p[0]-drag.start[0],dy=p[1]-drag.start[1];if(Math.abs(dx)+Math.abs(dy)>.5)drag.moved=true;drag.list.forEach((i,k)=>{st.objects[i].x=Math.round(drag.orig[k][0]+dx);st.objects[i].y=Math.round(drag.orig[k][1]+dy)});objDirty=true}
+  else if(drag.kind==='csize'){const op=st.ops[drag.i];if(!op)return;const g=drag.g,z={...((op.pz||{})[drag.n]||{})};
+    if(g.hall){if(drag.h==='top')z.d=Math.max(6,Math.round(g.d+drag.start[1]-p[1]));else z.w=Math.max(12,Math.round(2*Math.abs(p[0]-g.x)))}
+    else{if(drag.h==='top')z.h=Math.max(8,Math.min(240,Math.round(g.h+drag.start[1]-p[1])));else z.r=Math.max(3,Math.min(48,Math.round(Math.abs(p[0]-g.x))))}
+    drag.moved=true;drag.mv=performance.now();drag.z=z;markOp(op);op.pz={...(op.pz||{}),[drag.n]:z};markOp(op)}
   else if(drag.kind==='cpart'){const op=st.ops[drag.i];if(!op)return;const dx=Math.round(p[0]-drag.start[0]),dy=Math.round(p[1]-drag.start[1]);if(dx||dy)drag.moved=true;
     drag.mv=performance.now();markOp(op);op.mv={...(op.mv||{}),[drag.n]:[drag.orig[0]+dx,drag.orig[1]+dy]};markOp(op)}
   else if(drag.kind==='op'){const dx=p[0]-drag.start[0],dy=p[1]-drag.start[1];if(Math.abs(dx)+Math.abs(dy)>.5)drag.moved=true;
     markOp(st.ops[drag.i]);st.ops[drag.i].pts=drag.orig.map(q=>[q[0]+dx,q[1]+dy]);markOp(st.ops[drag.i])}});
+// A castle brushed on becomes a shape: the outline of what the brush covered (joined with any castle of the same kind it
+// touches), traced and simplified to a few corners. It draws like a castle drawn with Shape (towers on its corners) and can be
+// reshaped by its corners, instead of showing the brush's path.
+function castleFromStroke(){const n=st.ops.length-1,N=st.ops[n];if(!N||N.kind!=='stroke')return;
+  const mk=(o,i)=>{const P=opPrep(o,i,st.seed,st.rag),M=P&&opMask(o,P);return M&&M.m?M:null},MN=mk(N,n);if(!MN)return;
+  const over=(A,B)=>{const xa=Math.max(A.x0,B.x0),xb=Math.min(A.x0+A.bw,B.x0+B.bw),ya=Math.max(A.y0,B.y0),yb=Math.min(A.y0+A.bh,B.y0+B.bh);
+    for(let y=ya;y<yb;y++)for(let x=xa;x<xb;x++)if(A.m[(y-A.y0)*A.bw+x-A.x0]&&B.m[(y-B.y0)*B.bw+x-B.x0])return true;return false};
+  const ms=[[n,MN]];st.ops.forEach((o,i)=>{if(i===n||o.layer!=='ground'||o.t!==N.t||(o.add||o.pdel||o.pz||o.mv))return;const M=mk(o,i);if(M&&over(MN,M))ms.push([i,M])});
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;ms.forEach(([,M])=>{x0=Math.min(x0,M.x0);y0=Math.min(y0,M.y0);x1=Math.max(x1,M.x0+M.bw);y1=Math.max(y1,M.y0+M.bh)});
+  x0--;y0--;x1++;y1++;const w=x1-x0,h=y1-y0,g=new Uint8Array(w*h);
+  ms.forEach(([,M])=>{for(let y=0;y<M.bh;y++)for(let x=0;x<M.bw;x++)if(M.m[y*M.bw+x])g[(y+M.y0-y0)*w+x+M.x0-x0]=1});
+  // the largest piece
+  const lab=new Int32Array(w*h);let best=0,bestN=0,id=0;
+  for(let k=0;k<w*h;k++){if(!g[k]||lab[k])continue;id++;let c=0;const q=[k];lab[k]=id;
+    while(q.length){const j=q.pop();c++;const x=j%w;for(const nb of [x>0?j-1:-1,x<w-1?j+1:-1,j-w,j+w])if(nb>=0&&nb<w*h&&g[nb]&&!lab[nb]){lab[nb]=id;q.push(nb)}}
+    if(c>bestN){bestN=c;best=id}}
+  if(bestN<40)return;
+  const fg=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&lab[y*w+x]===best;
+  let start=-1;for(let k=0;k<w*h;k++)if(lab[k]===best){start=k;break}
+  // follow the edge clockwise (Moore neighbours)
+  const D=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]],sx=start%w,sy=(start/w)|0,path=[[sx,sy]];
+  let bx=sx,by=sy,ci=4;
+  for(let it=0;it<w*h*4;it++){let f=-1;for(let k=1;k<=8;k++){const d=D[(ci+k)%8];if(fg(bx+d[0],by+d[1])){f=(ci+k)%8;break}}
+    if(f<0)break;const nx=bx+D[f][0],ny=by+D[f][1],pd=D[(f+7)%8],cx=bx+pd[0],cy=by+pd[1];bx=nx;by=ny;ci=D.findIndex(d=>d[0]===cx-bx&&d[1]===cy-by);
+    if(bx===sx&&by===sy)break;path.push([bx,by])}
+  if(path.length<8)return;
+  // simplify (Douglas-Peucker, 4 px) into corners
+  const loop=[...path,path[0]];
+  const dp=(a,b)=>{let m=-1,mi=-1;const A=loop[a],B=loop[b];for(let k=a+1;k<b;k++){const d=segDist(loop[k][0],loop[k][1],[A,B]);if(d>m){m=d;mi=k}}
+    return m>4?[...dp(a,mi),...dp(mi,b).slice(1)]:[a,b]};
+  let far=0,fd=0;path.forEach((q,k)=>{const d=dist(q,path[0]);if(d>fd){fd=d;far=k}});
+  const idx=[...dp(0,far),...dp(far,loop.length-1).slice(1)];idx.pop();
+  const pts=idx.map(k=>[loop[k][0]+x0+.5,loop[k][1]+y0+.5]);if(pts.length<3)return;
+  const at=Math.min(...ms.map(([i])=>i)),op={kind:'poly',layer:'ground',t:N.t,pts,sid:Math.floor(Math.random()*1000)};
+  ms.forEach(([i])=>markOp(st.ops[i]));ms.map(([i])=>i).sort((a,b)=>b-a).forEach(i=>st.ops.splice(i,1));st.ops.splice(at,0,op);
+  // later shapes moved down an index (their edge noise is seeded by it): repaint them too
+  st.ops.slice(at).forEach(markOp);sel={type:'op',i:at}}
 // A finished brush stroke joins the earlier strokes of the same terrain it overlaps: one shape with one edge, the slivers
 // between them filled (fillHoles runs over the whole shape), selected and dragged as one. Area terrains only: roads, rails,
 // towns and citadels keep separate strokes. The merged shape takes the place of the lowest of them, so a stroke only joins
@@ -2352,7 +2430,7 @@ function up(){
   if(panning){const r=panning.rot&&!panning.moved,q=!panning.moved&&panning.qm,cx=panning.x,cy=panning.y;panning=null;cv.style.cursor='';if(r)rotatePlacement();else if(q)openQuick(cx,cy,q);return}
   if(fogPaint){fogDone();return}
   if(tool==='brush'&&stroke){push();if(paint.t===9&&paint.layer==='ground'){const sp=[];stroke.pts.forEach((q,k)=>{if(!sp.length||k===stroke.pts.length-1||dist(sp[sp.length-1],q)>=10)sp.push(q)});stroke.pts=sp}
-    st.ops.push({kind:'stroke',...paint,...bldFlag(paint),r:paint.t===9&&paint.layer==='ground'?5:stroke.r,pts:stroke.pts.map(q=>[Math.round(q[0]*2)/2,Math.round(q[1]*2)/2]),sid:Math.floor(Math.random()*1000)});markOp(st.ops[st.ops.length-1]);mergeStroke();stroke=null;save();return}
+    st.ops.push({kind:'stroke',...paint,...bldFlag(paint),r:paint.t===9&&paint.layer==='ground'?5:stroke.r,pts:stroke.pts.map(q=>[Math.round(q[0]*2)/2,Math.round(q[1]*2)/2]),sid:Math.floor(Math.random()*1000)});markOp(st.ops[st.ops.length-1]);if(paint.layer==='ground'&&CASTLE(paint.t))castleFromStroke();else mergeStroke();stroke=null;save();return}
   if(tool==='sculpt'&&sculpt){const sp=sculpt;sculpt=null;if(sp.phase==='raise'&&sp.delta!==0){push();const lv=SLAD[sp.base+sp.delta],hs=hStyleAt(lv.h,hillStyle);
       const up=sculptLift(lv.h,SLAD[sp.base].h,hs),pts=[];sp.pts.forEach(q=>{if(!pts.length||dist(pts[pts.length-1],q)>=Math.max(1.5,bsize/3))pts.push([Math.round(q[0]*2)/2,Math.round((q[1]-up)*2)/2])});
       st.ops.push({kind:'stroke',layer:'height',h:lv.h,s:hs,r:bsize,pts,sid:Math.floor(Math.random()*1000)});markOp(st.ops[st.ops.length-1]);sel={type:'op',i:st.ops.length-1};save()}syncUI();return}
@@ -2366,7 +2444,7 @@ function up(){
   else if(drag.kind==='token'&&!altDown){const t=st.tokens[drag.i],o=[t.x,t.y];t.x=Math.round(t.x/8)*8;t.y=Math.round(t.y/8)*8;fogWalk(t,o,[t.x,t.y])}
   if(drag.kind==='token'){const t=st.tokens[drag.i];mpMoved(t);if(drag.path)zoneStep(t,[...drag.path,[t.x,t.y]]);portalStep(t,false,drag.from)}
   if(drag.kind==='objs'&&drag.moved)zoneSnapAll(drag.list)
-  if((drag.kind==='op'||drag.kind==='objs'||drag.kind==='cpart')&&!drag.moved&&!drag.adopted){hist.pop();updUndo()}
+  if((drag.kind==='op'||drag.kind==='objs'||drag.kind==='cpart'||drag.kind==='csize')&&!drag.moved&&!drag.adopted){hist.pop();updUndo()}
   if(drag.kind==='objs')objDirty=true;
   drag=null;save()}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
@@ -2387,9 +2465,15 @@ function finish(close){const m=draftMin();if(draft.length>m&&dist(draft[draft.le
       const h=Math.min(HMAX,SLAD[levelUnder(inside.length?inside:draft)].h+1);op={...op,h,s:hStyleAt(h,hillStyle)}}}
   st.ops.push(op);markOp(op);if(paint.layer==='height')sel={type:'op',i:st.ops.length-1};draft=[];save();syncUI()}
 function setTool(t){if(mp.role==='player'&&!PLAYER_TOOLS.includes(t))return;const keep=hSel()&&(t==='sculpt'||(t==='draw'&&paint.layer==='height'));tool=t;qClose();draft=[];stroke=null;sculpt=null;lift=null;if(t!=='select'&&!keep)sel=null;if(t!=='measure')measure=null;syncUI()}
-function delSel(){if(!sel)return;push();if(sel.type==='token'){st.tokens.splice(sel.i,1)}else if(sel.type==='op'){markOp(st.ops[sel.i]);st.ops.splice(sel.i,1)}else{[...selList()].sort((a,b)=>b-a).forEach(i=>st.objects.splice(i,1));objDirty=true}sel=null;save();syncUI()}
+function delSel(){if(!sel)return;
+  if(sel.type==='cpart'){const op=st.ops[sel.i];if(!op)return;push();markOp(op);op.pdel=[...new Set([...(op.pdel||[]),sel.n])];markOp(op);sel={type:'op',i:sel.i};save();syncUI();return}
+  push();if(sel.type==='token'){st.tokens.splice(sel.i,1)}else if(sel.type==='op'){markOp(st.ops[sel.i]);st.ops.splice(sel.i,1)}else{[...selList()].sort((a,b)=>b-a).forEach(i=>st.objects.splice(i,1));objDirty=true}sel=null;save();syncUI()}
 // Duplicate (selection bar or Ctrl+D): a copy one square down and right, selected so it can be dragged straight away
-function dupSel(){if(!sel||mp.role==='player')return;push();const D=GRID;
+function dupSel(){if(!sel||mp.role==='player')return;
+  if(sel.type==='cpart'){const op=st.ops[sel.i],g=cpartGeo(sel.i,sel.n);if(!op||!g)return;push();const o=op.pts[0];
+    const a=g.hall?{k:'hall',w:g.w,d:g.d,fh:g.fh}:{k:g.tower?'tower':'spire',r:g.r,h:g.h};a.x=Math.round(g.x+GRID-o[0]);a.y=Math.round(g.y+GRID/2-o[1]);
+    op.add=[...(op.add||[]),a];markOp(op);sel={type:'cpart',i:sel.i,n:1000+op.add.length-1};save();syncUI();return}
+  push();const D=GRID;
   if(sel.type==='token'){const t=st.tokens[sel.i];if(!t){hist.pop();return}const c={...t,x:Math.min(W-8,t.x+D),o:Math.floor(Math.random()*8)};delete c.id;delete c.rv;delete c.re;st.tokens.push(c);sel={type:'token',i:st.tokens.length-1}}
   else if(sel.type==='op'){const op=st.ops[sel.i];const c={...op,pts:op.pts.map(q=>[q[0]+D,q[1]+D]),sid:Math.floor(Math.random()*1000)};st.ops.push(c);markOp(c);sel={type:'op',i:st.ops.length-1}}
   else{const l=selList(),gm={},start=st.objects.length;l.forEach(i=>{const o=st.objects[i],c={...o,x:Math.min(W,o.x+D),y:Math.min(H,o.y+D)};if(o.g)c.g=gm[o.g]||(gm[o.g]='g'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));if(c.id)c.id=objId();st.objects.push(c)});objDirty=true;setObjSel(l.map((_,k)=>start+k))}
@@ -2397,7 +2481,7 @@ function dupSel(){if(!sel||mp.role==='player')return;push();const D=GRID;
 // Copy / paste (Ctrl+C / Ctrl+V in Select): copies what's selected; a paste lands under the pointer (whole squares,
 // so it stays on the grid) or, with the pointer off the map, one square further over each time, and is selected
 let clip=null;
-function copySel(){if(!sel||mp.role==="player")return false;
+function copySel(){if(!sel||mp.role==="player"||sel.type==='cpart')return false;
   if(sel.type==='token'){const t=st.tokens[sel.i];if(!t)return false;const c=JSON.parse(JSON.stringify(t));delete c.id;delete c.rv;delete c.re;clip={type:'token',items:[c],cx:t.x,cy:t.y}}
   else if(sel.type==='op'){const op=st.ops[sel.i];if(!op)return false;const xs=op.pts.map(q=>q[0]),ys=op.pts.map(q=>q[1]);clip={type:'op',items:[JSON.parse(JSON.stringify(op))],cx:(Math.min(...xs)+Math.max(...xs))/2,cy:(Math.min(...ys)+Math.max(...ys))/2}}
   else{const os=selList().map(i=>st.objects[i]).filter(Boolean);if(!os.length)return false;
@@ -2504,6 +2588,7 @@ window.addEventListener('keydown',e=>{const tg=e.target;if(tg.tagName==='INPUT'&
   if(e.key==='['){bsize=Math.max(2,bsize-1);syncUI();return}if(e.key===']'){bsize=Math.min(28,bsize+1);syncUI();return}
   const k=e.key.toUpperCase();if(k==='B'||k==='D'){if(mp.role!=='player')setPaintMode(k==='B'?'brush':'draw',k==='B'||railOf()!=='height');return}if(k==='H'){setTool('pan');return}
   const t=TOOLS.find(t=>t.key===k);if(t){pickRail(t.id);return}
+  if(k==='C'&&mp.role!=='player'){setCurHide(!curHide);return}
   if(k==='R'&&tool==='object'&&tokKind()<0){rotatePlacement();return}
   if(k==='G'){$('grid').checked=!$('grid').checked;return}
   if(k==='N'&&mp.role!=='player'){e.preventDefault();newShow();return}
@@ -2635,6 +2720,8 @@ function syncUI(){if(roomCtx)return;
   TOOLS.forEach(t=>{if(t.sep)return;const b=$('t-'+t.id),mv=pl&&t.id==='select',nm=mv?'Move':t.name;b.setAttribute('aria-pressed',String(r===t.id));b.hidden=pl?!!t.dm:!!t.pl;
     b.dataset.tip=nm;b.dataset.sub=mv?'Drag your token. Click an enemy to throw something at it. Drag empty ground to look around.':t.sub;b.setAttribute('aria-label',nm)});
   $('tools').querySelectorAll('.hsep').forEach(x=>x.hidden=pl);
+  {const b=$('t-curhide'),nm=curHide?'Show my cursor':'Hide my cursor';b.hidden=pl;b.setAttribute('aria-pressed',String(curHide));b.dataset.tip=nm;b.setAttribute('aria-label',nm);
+   b.dataset.sub=curHide?'Players can’t see your mouse right now. Pings and measuring still show.':'Stop players seeing your mouse, so poking at hidden things doesn’t give them away. Pings and measuring still show.'}
   cv.classList.toggle('select',tool==='select');cv.classList.toggle('pan',tool==='pan');
   {const v=st.cols+'x'+st.rows,sel2=$('msize');[...sel2.options].forEach(o=>{if(o.dataset.custom&&o.value!==v)o.remove()});
    $('mbase').value=String(st.base||0);
@@ -2687,6 +2774,7 @@ let mineKey='';
 function buildMine(){const box=$('pane-mine'),mine=st.tokens.filter(t=>mpMayMove(t,mp.me)),k=mine.map(t=>t.s).join()+'|'+(myChar?myChar.name:'');if(k===mineKey&&box.childElementCount)return;mineKey=k;box.replaceChildren();
   if(!mine.length){const b=document.createElement('button');b.className='btn primary';b.textContent='Pick a token';b.onclick=()=>$('mpbtn').click();box.append(b);return}
   mine.forEach(t=>{const b=itemBtn('me-'+t.s,tokSwatch(t.s),tokLabel(t.s),'Your token. Click to find it on the map.','',()=>{const q=st.tokens.find(q=>q.s===t.s);if(q){cam.x=q.x-viewW/Z/2;cam.y=q.y-viewH/Z/2;clampCam()}});b.classList.add('tok');box.append(b)});
+  const sw=document.createElement('button');sw.className='btn';sw.id='myswap';sw.textContent='Change token';sw.dataset.tip='Change token';sw.dataset.sub='Swap to another sprite; your token stays where it is';sw.onclick=()=>$('mpbtn').click();box.append(sw);
   const c=myChar,cb=document.createElement('button');cb.className='btn';cb.id='mychar';cb.textContent=c?c.name:'Add your character';cb.dataset.tip=c?'Your character':'Add your character';cb.dataset.sub=c?'HP, AC and ability scores':'Import from D&D Beyond';cb.onclick=()=>openChar('me');box.append(cb);
   if(c){const sb=document.createElement('button');sb.className='btn primary';sb.id='mysheet';sb.textContent='Sheet & dice';sb.dataset.tip='Your play sheet';sb.dataset.sub='Attacks, spells and checks, ready to roll';sb.onclick=()=>$('sheet').hidden?shOpen('me'):shClose();box.append(sb)}}
 function paintName(){return paint.layer==='ground'?TERR[paint.t].name:'Cliff'}
@@ -2716,9 +2804,10 @@ function syncHint(){if(roomCtx)return;const h=$('hint');h.replaceChildren();
     else{pill('Watching');add('Pick a token to join')}}
   else{if(!sel)return;
     if(sel.type==='token'){const t=st.tokens[sel.i];pill(t?tokLabel(t.s)+' selected':'Token selected');add('Arrow keys or <kbd>WASD</kbd> step one square · <kbd>Enter</kbd> clears the path');if(killable(t)&&mp.role!=='player')add('<kbd>K</kbd> kills it');if(t&&tokHid(t)&&mp.role!=='player')add('Hidden from players')}
+    else if(sel.type==='cpart'){const g=cpartGeo(sel.i,sel.n);pill((g?cpartName(g):'Castle piece')+' selected');add('Drag to move · drag the white handles to resize · <kbd>Del</kbd> removes it')}
     else if(sel.type!=='op'){const l=selList();pill(l.length===1?OBJ.find(o=>o.k===st.objects[l[0]].k).name+' selected':`${l.length} objects selected`)}
     else{const op=st.ops[sel.i];pill((op.layer==='ground'?TERR[op.t].name:op.blast?'Crater':elevName(op.h,op.s))+' selected');
-      add(op.layer==='height'?'Drag corners to reshape · <kbd>↑</kbd> <kbd>↓</kbd> raise or lower':CASTLE(op.t)?'Drag corners to reshape · drag a tower or spire to move it':'Drag corners to reshape')}}}
+      add(op.layer==='height'?'Drag corners to reshape · <kbd>↑</kbd> <kbd>↓</kbd> raise or lower':CASTLE(op.t)?'Drag corners to reshape · click a tower, spire or hall to move, resize or remove it · + Spire, + Tower and + Hall add more':'Drag corners to reshape')}}}
 // ================= tooltips =================
 // Every control carries data-tip (name), data-key (shortcut) and data-sub (a one-line note). One floating tip shows them on hover.
 const tipEl=$('tip');let tipT=0,tipOn=null,tipWarm=0;
@@ -2740,13 +2829,19 @@ document.addEventListener('focusout',tipHide);
 
 // ================= selection bar =================
 // Duplicate / Save as stamp / Delete float just above whatever is selected (below it when there's no room).
-function selBox(){if(!sel)return null;if(sel.type==='token'){const t=st.tokens[sel.i],k=t&&tsz(t.s)/32;return t&&[t.x-12*k,t.y-30*k,t.x+12*k,t.y+2]}
+function selBox(){if(!sel)return null;if(sel.type==='cpart'){const g=cpartGeo(sel.i,sel.n);return g?g.b:null}if(sel.type==='token'){const t=st.tokens[sel.i],k=t&&tsz(t.s)/32;return t&&[t.x-12*k,t.y-30*k,t.x+12*k,t.y+2]}
   if(sel.type==='op'){const op=st.ops[sel.i];if(!op)return null;const r=op.kind==='stroke'?op.r:0,xs=op.pts.map(q=>q[0]),ys=op.pts.map(q=>q[1]);return[Math.min(...xs)-r,Math.min(...ys)-r,Math.max(...xs)+r,Math.max(...ys)+r]}
   const l=selList().map(i=>st.objects[i]).filter(Boolean);if(!l.length)return null;
   return[Math.min(...l.map(o=>o.x-osz(o)[0]/2)),Math.min(...l.map(o=>o.y-osz(o)[1]/2)),Math.max(...l.map(o=>o.x+osz(o)[0]/2)),Math.max(...l.map(o=>o.y+osz(o)[1]/2))]}
 let selKey='';
 function buildSelbar(){const bar=$('selbar');bar.replaceChildren();const add=(icon,name,key,sub,fn,cls)=>{const b=document.createElement('button');b.className='ib'+(cls?' '+cls:'');b.innerHTML=svgI(icon,2);
     b.setAttribute('aria-label',name);b.dataset.tip=name;if(key)b.dataset.key=key;if(sub)b.dataset.sub=sub;b.onclick=fn;bar.append(b)};
+  const tb=(label,tip,sub,fn)=>{const b=document.createElement('button');b.className='ib ibt';b.textContent=label;b.setAttribute('aria-label',tip);b.dataset.tip=tip;b.dataset.sub=sub;b.onclick=fn;bar.append(b)};
+  if(sel.type==='cpart'){add('copy','Duplicate','Ctrl D','Another one, a square over',dupSel);add('trash','Remove','Del','Take it off the castle',delSel,'danger');return}
+  if(sel.type==='op'&&CASTLE((st.ops[sel.i]||{}).t)){const i=sel.i,op=st.ops[i];
+    tb('+ Spire','Add a spire','A tall pointed tower. Drag it into place',()=>addCastlePart(i,'spire'));tb('+ Tower','Add a tower','A round tower',()=>addCastlePart(i,'tower'));
+    tb('+ Hall','Add a hall','A building with its own wall and roof',()=>addCastlePart(i,'hall'));
+    if((op.pdel||[]).length)tb('Restore','Bring back removed pieces','Every tower, spire and hall you removed',()=>{push();markOp(op);delete op.pdel;markOp(op);save();selKey='';syncUI()})}
   if(sel.type==='token'){const t=st.tokens[sel.i];if(t)add('sheet',charFor(t.s)?'Character':'Add a character','',charFor(t.s)?'HP, AC and ability scores':'Import from D&D Beyond',()=>openChar(t.s));if(t&&charFor(t.s))add('dice','Play sheet','','Attacks, spells and checks, ready to roll',()=>shOpen(t.s))}
   add('copy','Duplicate','Ctrl D','A copy, one square over',dupSel);
   dynSelbar(bar,add);
@@ -2762,7 +2857,7 @@ function buildSelbar(){const bar=$('selbar');bar.replaceChildren();const add=(ic
   add('trash','Delete','Del','',delSel,'danger')}
 function placeSelbar(){const bar=$('selbar'),b=tool==='select'&&sel&&!drag&&!boxSel&&mp.role!=='player'&&selBox();
   if(!b||(b[2]-cam.x)*Z<0||(b[0]-cam.x)*Z>viewW||(b[3]-cam.y)*Z<0||(b[1]-cam.y)*Z>viewH){if(!bar.hidden){bar.hidden=true;selKey=''}return}
-  const k=sel.type+':'+(sel.i??selList().join());if(k!==selKey){selKey=k;buildSelbar()}
+  const k=sel.type+':'+(sel.i??selList().join())+':'+(sel.n??'');if(k!==selKey){selKey=k;buildSelbar()}
   bar.hidden=false;const h=bar.offsetHeight,x=((b[0]+b[2])/2-cam.x)*Z;let y=(b[1]-cam.y)*Z-10;
   if(y-h<64)y=(b[3]-cam.y)*Z+10+h;
   bar.style.left=Math.max(110,Math.min(viewW-110,x))+'px';bar.style.top=Math.max(h+64,Math.min(viewH-96,y))+'px'}
@@ -3246,7 +3341,7 @@ function mpTryTokens(){if(mp.role!=='player'||!mp.tok)return;const d=mp.tok;
     .map(t=>({id:t.id,s:t.s,x:Math.max(0,Math.min(W,+t.x)),y:Math.max(0,Math.min(H,+t.y)),o:Number.isInteger(t.o)?t.o:0,r:fin(t.r)?+t.r:0,...(fin(t.rv)?{rv:+t.rv,re:ENT[t.re]?t.re:'u'}:{}),...(t.tb===1?{tb:1}:{})}));
   // my own move stays on screen until the DM's page has taken it (or a newer DM move replaces it)
   const pe=mp.pend;if(pe){const t=list.find(t=>t.id===pe.id);if(t&&t.r<=pe.base){t.x=pe.x;t.y=pe.y}else mp.pend=null}
-  entArrived(list,mp.tokApplied===null);st.tokens=list.map(({r,...t})=>t);mp.tokApplied=d.rev;syncHint()}
+  entArrived(list,mp.tokApplied===null);st.tokens=list.map(({r,...t})=>t);mp.tokApplied=d.rev;buildMine();syncHint()}   // buildMine: a picked token may arrive after the pick, and the tray follows a swapped sprite
 function mpMoved(t){if(mp.role!=='player'||!t)return;const base=mp.tokApplied||0;
   mp.pend={id:t.id,x:t.x,y:t.y,base};mp.pres.mv={id:t.id,x:t.x,y:t.y,n:++mp.myMv,base};mpTryTokens()}
 function mpPinged(x,y){if(mp.role!=='off')mp.pres.ping={x:Math.round(x),y:Math.round(y),n:++mp.myPing}}
@@ -3255,7 +3350,7 @@ function mpPinged(x,y){if(mp.role!=='off')mp.pres.ping={x:Math.round(x),y:Math.r
 function mpTick(){if(!mp.room)return;let pr;
   if(mp.role==='off'){if(!mp.sent)return;pr={rm:null,cur:null,ptr:null,meas:null,drag:null,ping:null,mv:null,pick:null,ch:null,go:null,tp:null,ks:null,th:null,rl:null}}
   else{const tk=drag&&drag.kind==='token'?st.tokens[drag.i]:null,hd=pointer&&pointer.down?pointer.trail[pointer.trail.length-1]:null;
-    pr={rm:mp.role==='dm'?lib.cur:mp.myRoom||null,cur:hover&&hover[0]>=0&&hover[1]>=0&&hover[0]<=W&&hover[1]<=H?[Math.round(hover[0]),Math.round(hover[1])]:null,
+    pr={rm:mp.role==='dm'?lib.cur:mp.myRoom||null,cur:!(mp.role==='dm'&&curHide)&&hover&&hover[0]>=0&&hover[1]>=0&&hover[0]<=W&&hover[1]<=H?[Math.round(hover[0]),Math.round(hover[1])]:null,
       ptr:hd?[Math.round(hd.x),Math.round(hd.y)]:null,meas:measure?{a:measure.a,b:measure.b}:null,
       drag:tk&&tk.id?{id:tk.id,x:Math.round(tk.x),y:Math.round(tk.y)}:null,ping:mp.pres.ping||null,mv:mp.pres.mv||null,pick:Number.isInteger(mp.pres.pick)?mp.pres.pick:null,ch:mp.role==='player'&&myChar?{c:myChar,n:myCharN}:null,go:mp.role==='player'&&mp.pres.go||null,bm:mp.role==='dm'&&mp.pres.bm||null,ini:mp.role==='dm'?iniPres():null,tp:TESTPLAYER?1:null,ks:kPres(),th:mp.role==='player'&&mp.pres.th||null,rl:mp.pres.rl||null}}
   const j=JSON.stringify(pr);if(j===mp.sent)return;mp.sent=mp.role==='off'?'':j;mp.room.presence(pr).catch(()=>{})}
@@ -3301,17 +3396,28 @@ function mpPeers(ch){mp.peers=ch.peers;const now=performance.now(),ghost=new Map
 // DM: players choose their own token (one each). A new choice takes that token if nobody else has it, and puts one on
 // the map if there isn't one; a token added for a player goes away when they choose another. The DM's own assignment
 // sticks until the player chooses again.
+// A player who already has a token on the map and picks a look that isn't on the map swaps sprites in place: the same
+// token (where it stands, its room, its card and its place in initiative) just looks like the new pick.
 function mpPicks(peers){const s=mp.sess;if(!s||!s.live)return false;let a=null,placed=false;const got=[];
   for(const p of peers){if(p.sameTab||!p.by||p.by===s.dm)continue;const pk=(p.presence||{}).pick;
     if(!Number.isInteger(pk)||pk<0||pk>=SHEETS.length||mp.pickSeen.get(p.peer)===pk)continue;mp.pickSeen.set(p.peer,pk);
     const cur=a||s.assign;if(cur[pk]===p.by)continue;if(cur[pk]&&cur[pk]!==p.by)continue;   // taken by someone else
+    const prev=Object.keys(cur).find(k=>cur[k]===p.by);
     a={...cur};Object.keys(a).forEach(k=>{if(a[k]===p.by)delete a[k]});a[pk]=p.by;got.push(pk);
+    if(prev!==undefined&&mpSwapLook(+prev,pk)){placed=true;continue}
     const before=st.tokens.length;st.tokens=st.tokens.filter(t=>!(t.auto===p.by&&t.s!==pk));if(st.tokens.length!==before)placed=true;
     if(![st,...mp.rooms.values()].some(m=>m.tokens.some(t=>t.s===pk))){const[x,y]=mpFreeSpot();st.tokens.push({id:tokId(),s:pk,x,y,o:Math.floor(Math.random()*8),auto:p.by});placed=true}}
   if(a){mp.sess={...s,assign:a};mpWrite({...s,assign:a})}
   // a picked token may stand in fog (a character the DM sent ahead into a dark cave): walk reveal clears around it, in its room
   got.forEach(pk=>{for(const id of roomIds())inRoom(id,()=>{const t=st.tokens.find(t=>t.s===pk);if(t&&fogWalk(t,[t.x,t.y],[t.x,t.y]))save()})});
   return placed}
+// DM: the token(s) showing sheet `from` take sheet `to` where they stand, if `to` isn't on any map yet. True if any did.
+function mpSwapLook(from,to){const maps=[st,...mp.rooms.values()];
+  if(from===to||maps.some(m=>m.tokens.some(t=>t.s===to))||!maps.some(m=>m.tokens.some(t=>t.s===from)))return false;
+  for(const id of roomIds())inRoom(id,()=>{let n=0;for(const t of st.tokens)if(t.s===from){t.s=to;n++}if(n&&id!==lib.cur)save()});
+  if(chars[from]&&!chars[to]){chars[to]=chars[from];delete chars[from];saveChars()}
+  if(ini.list.some(e=>e.s===from)){ini.list.forEach(e=>{if(e.s===from)e.s=to});iniChanged()}
+  return true}
 // a free square near the other tokens (or the middle of the map)
 function mpFreeSpot(){const ts=st.tokens,cx=ts.length?ts.reduce((q,t)=>q+t.x,0)/ts.length:W/2,cy=ts.length?ts.reduce((q,t)=>q+t.y,0)/ts.length:H/2;
   const c0=Math.floor(cx/GRID),r0=Math.floor(cy/GRID);
@@ -3344,7 +3450,8 @@ function mpUI(){const b=$('mpbtn');b.replaceChildren();b.classList.toggle('live'
   b.append(mp.role==='dm'?'Live · DM':mp.role==='player'?(!Object.values(mp.sess.assign).includes(mp.me)?(Number.isInteger(mp.pres.pick)?'Joining…':'Pick a token'):TESTPLAYER?'Live · Test player':'Live · Playing'):'Play together');
   const{ids,here}=mpPeople();const pk=ids.join();
   if(mp.user&&pk!==mpProfKey){mpProfKey=pk;mp.user.profiles(ids).then(ps=>{mp.profiles={...mp.profiles,...ps};mpKey='';mpRender()}).catch(()=>{})}
-  const key=JSON.stringify([mp.avail,mp.sess,mp.role,ids,[...here],mp.peers.filter(p=>p.presence&&p.presence.tp).map(p=>p.by),mp.err,st.tokens.map(t=>t.s)]);if(key!==mpKey){mpKey=key;mpRender()}}
+  const key=JSON.stringify([mp.avail,mp.sess,mp.role,ids,[...here],mp.peers.filter(p=>p.presence&&p.presence.tp).map(p=>p.by),mp.err,st.tokens.map(t=>t.s)]);if(key!==mpKey){mpKey=key;mpRender()}
+  if(mp.role==='player')buildMine()}
 function mpSay(t){$('mpmsg').textContent=t||''}
 // anyone who doesn't own this room can start one of their own (and become its DM); the old room stays reachable by its link
 function mpNewRoom(box){if(!mp.fb||mp.owner||TESTPLAYER)return;const a=document.createElement('div');a.className='mpacts';box.append(a);
@@ -3410,7 +3517,7 @@ function mpPicker(box,s,dmHere){const mine=Object.keys(s.assign).find(k=>s.assig
   const sel=Number.isInteger(mp.pickSel)?mp.pickSel:pending?want:mine!==undefined?+mine:null;
   const h=document.createElement('p');h.id='mppickmsg';
   if(pending&&!Number.isInteger(mp.pickSel)){h.innerHTML=dmHere?'Joining as <b></b>…':'<b></b> is picked. It’s yours as soon as the DM’s page is open.';h.querySelector('b').textContent=tokLabel(want)}
-  else if(mine!==undefined){h.innerHTML='You’re playing <b></b>. Pick another to switch.';h.querySelector('b').textContent=tokLabel(+mine)}
+  else if(mine!==undefined){h.innerHTML='You’re playing <b></b>. Pick another look to swap sprites; your token stays where it is.';h.querySelector('b').textContent=tokLabel(+mine)}
   else h.innerHTML='<b>Pick your token</b>, then press Play.';
   box.append(h);
   const grid=document.createElement('div');grid.className='mppick';let grp='';
@@ -3425,7 +3532,7 @@ function mpPicker(box,s,dmHere){const mine=Object.keys(s.assign).find(k=>s.assig
   const a=document.createElement('div');a.className='mpacts';box.append(a);
   const go=document.createElement('button');go.className='btn primary';go.id='mpplay';
   const ready=Number.isInteger(mp.pickSel)&&!(mine!==undefined&&+mine===mp.pickSel);
-  go.textContent=ready?'Play as '+tokLabel(mp.pickSel):pending?'Waiting for the DM…':mine!==undefined?'Playing '+tokLabel(+mine):'Play';
+  go.textContent=ready?(mine!==undefined?'Swap to ':'Play as ')+tokLabel(mp.pickSel):pending?'Waiting for the DM…':mine!==undefined?'Playing '+tokLabel(+mine):'Play';
   go.disabled=!ready;go.onclick=()=>mpPickSend(mp.pickSel);a.append(go)}
 function mpClose(){mpPickFlush();$('mpmodal').hidden=true;mp.autoPick=false}
 $('mpbtn').onclick=()=>{$('mpmodal').hidden=false;mpKey='';mpSay('');mpUI();mpRender()};
