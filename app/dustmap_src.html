@@ -1120,7 +1120,7 @@ PATTERNS.cinder=[['.oo..','orro.','orrdo','.sss.'],{r:'cinder',o:'out',d:'cinder
 const SHADOW=[50,24,34,72];
 const SPR=new Map();
 function sprite(k,v,sz){v=(v||0)%12;const key=k+':'+v+(sz?':'+sz[0]+'x'+sz[1]:'');if(SPR.has(key))return SPR.get(key);
-  const[w,h]=sz||SIZE[k],gl=(k==='lantern'||k==='crystals')?14:HGLOW[k]?HGLOW[k][2]:0,sw=w+6+gl*2,sh=h+5+gl*2,px=new Uint8ClampedArray(sw*sh*4),body=new Uint8Array(sw*sh);
+  const[w,h]=sz||SIZE[k],gl=(k==='lantern'||k==='crystals')?14:k==='hellgate'&&sz?hellgateGlow(w,h)[2]:HGLOW[k]?HGLOW[k][2]:0,sw=w+6+gl*2,sh=h+5+gl*2,px=new Uint8ClampedArray(sw*sh*4),body=new Uint8Array(sw*sh);
   const put=(x,y,c)=>{x=Math.round(x)+1+gl;y=Math.round(y)+1+gl;if(x<0||y<0||x>=sw||y>=sh)return;const i=y*sw+x;px[i*4]=c[0];px[i*4+1]=c[1];px[i*4+2]=c[2];px[i*4+3]=255;body[i]=1};
   const R=(x,y,ww,hh,c)=>{for(let j=0;j<hh;j++)for(let i=0;i<ww;i++)put(x+i,y+j,typeof c==='function'?c(x+i,y+j):c)};
   const E=(cx,cy,rx,ry,c)=>{for(let y=Math.floor(cy-ry)-1;y<=Math.ceil(cy+ry);y++)for(let x=Math.floor(cx-rx)-1;x<=Math.ceil(cx+rx);x++){const dx=(x+.5-cx)/rx,dy=(y+.5-cy)/ry;if(dx*dx+dy*dy<=1)put(x,y,typeof c==='function'?c(x,y):c)}};
@@ -1169,6 +1169,7 @@ function sprite(k,v,sz){v=(v||0)%12;const key=k+':'+v+(sz?':'+sz[0]+'x'+sz[1]:''
   else if(k==='rubble'){for(const[cx,cy,rx,ry]of[[4,7,4,3.5],[10,8,5,3.5],[7,4,3.5,3],[13,4,2.5,2.2],[2,3,2,1.8]])E(cx,cy,rx,ry,(x,y)=>x+y<cx+cy-1?C.rockl:x+y>cx+cy+1?C.rockd:C.rock)}
   else if(k==='crystals'){glow(6,7,10,[170,150,255]);const sh=(x0,y0,x1,y1,wd)=>{for(let t=0;t<=1;t+=.05){const x=x0+(x1-x0)*t,y=y0+(y1-y0)*t,ww=wd*(1-t*.7);for(let k=-ww;k<=ww;k+=.5)put(x+k,y,t>.75?C.crystl:k<0?C.cryst:C.crystd)}};
     sh(6,11,6,0,2.2);sh(3,11,1,4,1.6);sh(9,11,11,5,1.6)}
+  else if(k==='hellgate'&&sz)hellgateBig(put,LN,glow,w,h);   // a resized hellgate: drawn at its size, not scaled
   else if(HPAT[k]){if(HGLOW[k]){const[gx,gy,gr,gc]=HGLOW[k];glow(gx,gy,gr,gc)}own=HFLAT.has(k);const[rows,map]=HPAT[k];
     rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch!=='.'&&map[ch])put(i,j,map[ch])}))}
   else if(k==='spire'){glow(...HGLOW.spire.slice(0,3),HGLOW.spire[3]);const rh=h-12,px=w>>1,py=rh>>1;
@@ -1673,7 +1674,7 @@ function placementItems(cx,cy){
     // pitch fits the biggest object in the mix so neighbours rarely overlap
     const w=Math.max(...kinds.map(k=>SIZE[k][0])),h=Math.max(...kinds.map(k=>SIZE[k][1])),sx=w+objGap,sy=h+objGap,x0=cx-(b.c*sx-objGap)/2+w/2,y0=cy-(b.r*sy-objGap)/2+h/2;
     return scatterPlan(cells,kinds).map(q=>({k:q.k,v:lookV(q.k,q.v),x:Math.round(x0+(q.c-b.c0)*sx+q.jx*(sx-SIZE[q.k][0]*.5)),y:Math.round(y0+(q.r-b.r0)*sy+q.jy*(sy-SIZE[q.k][1]*.5))}))}
-  if(isPortalK(objKind)){const[pw,ph]=portSzFor(objKind);if(pw>1||ph>1){const it={k:objKind,v:0,w:pw,h:ph,x:cx,y:cy};portSnap(it);return[it]}}
+  if(isPortalK(objKind)){const[pw,ph]=portSzFor(objKind),it={k:objKind,v:0,w:pw,h:ph,x:cx,y:cy};if(portBig(it)){portSnap(it);return[it]}}
   const[w,h]=SIZE[objKind],sx=w+objGap,sy=h+objGap,x0=cx-(b.c*sx-objGap)/2+w/2,y0=cy-(b.r*sy-objGap)/2+h/2;
   return cells.map(([c,r])=>({k:objKind,x:Math.round(x0+(c-b.c0)*sx),y:Math.round(y0+(r-b.r0)*sy),v:lookV(objKind,Math.floor(Math.random()*12))}))}
 // right-click / R in the Objects tool: turn the placement a quarter turn clockwise (screen y points down, so (x,y) -> (-y,x))
@@ -5234,8 +5235,11 @@ ICON.link='M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1 M14 10a4 4 0 00-6 0l-3 3a4 4
 const isPortalK=k=>PORTALS.some(p=>p.k===k);
 // ---- size: a door, stairs or hole can cover several squares ({w, h} in squares, 1 to PMAX; left out when 1×1) ----
 const PMAX=6;
-const pw=o=>Math.max(1,Math.min(PMAX,Math.round(+o.w)||1)),ph=o=>Math.max(1,Math.min(PMAX,Math.round(+o.h)||1));
-function portBig(o){return!!o&&isPortalK(o.k)&&(pw(o)>1||ph(o)>1)}
+// the size a kind has when it saves none: one square, but the hellgate arch is two squares wide
+const PBASE={hellgate:[2,1]},pbase=k=>PBASE[k]||[1,1];
+const pw=o=>Math.max(1,Math.min(PMAX,Math.round(+o.w)||pbase(o.k)[0])),ph=o=>Math.max(1,Math.min(PMAX,Math.round(+o.h)||pbase(o.k)[1]));
+const portAtBase=o=>{const[bw,bh]=pbase(o.k);return pw(o)===bw&&ph(o)===bh};
+function portBig(o){return!!o&&isPortalK(o.k)&&!portAtBase(o)}
 // is (x, y) on the door, with pad pixels to spare
 function portIn(o,x,y,pad){const[w,h]=portBig(o)?osz(o):portalHit(o);   // a one-square cave entrance is only a way in at its middle
   return Math.abs(x-o.x)<=w/2+pad&&Math.abs(y-o.y)<=h/2+pad}
@@ -5248,7 +5252,7 @@ function portSnap(o){const w=pw(o)*GRID,h=ph(o)*GRID;o.x=Math.round((o.x-w/2)/GR
   o.x=Math.max(w/2,Math.min(Math.max(w/2,W-w/2),o.x));o.y=Math.max(h/2,Math.min(Math.max(h/2,H-h/2),o.y));return o}
 // new doors of a kind take the size picked last for that kind (per browser)
 let portSz={};try{portSz=JSON.parse(localStorage.getItem('dustmap-portsize')||'{}')||{}}catch(e){}
-const portSzFor=k=>{const s=portSz[k];return Array.isArray(s)?[pw({w:s[0]}),ph({h:s[1]})]:[1,1]};
+const portSzFor=k=>{const s=portSz[k];return Array.isArray(s)?[pw({k,w:s[0]}),ph({k,h:s[1]})]:pbase(k)};
 function portSzKeep(o){portSz[o.k]=[pw(o),ph(o)];try{localStorage.setItem('dustmap-portsize',JSON.stringify(portSz))}catch(e){}}
 // the editor's − / + : grows right and down from the top-left square
 function portalResize(dw,dh){portalApply(o=>{const[w0,h0]=osz(o),x0=o.x-w0/2,y0=o.y-h0/2;o.w=Math.max(1,Math.min(PMAX,pw(o)+dw));o.h=Math.max(1,Math.min(PMAX,ph(o)+dh));
@@ -5322,6 +5326,22 @@ function portalSpriteBig(k,put,R,E,LN,w,h){const st1=C.stone,st2=C.stoned,dk=C.d
     const rr=Math.max(2.2,Math.min(4,2.2*Math.min(fx,fy)));E(w-4.5*fx+.5,h/2,rr,rr,C.metal);E(w-4.5*fx+.5,h/2,rr-1,rr-1,mix(wd,DARK,.15))}
   else if(k==='hole'){E(w/2,h/2,w/2,h/2-.5*fy,(x,y)=>x/fx+y/fy<12?mix(C.rockd,LIGHT,.15):C.rockd);E(w/2,h/2+.5*fy,6*fx,5.6*fy,[52,40,38]);E(w/2,h/2+1.5*fy,4.6*fx,4*fy,[30,22,24]);E(w/2,h/2+2.5*fy,2.8*fx,2.4*fy,[14,10,12])}
   else{R(4,1,1,13,wdd);R(5,1,7,4,[196,86,62]);R(5,1,7,1,[222,120,90]);E(5,14,4,1.6,[242,196,159])}}
+// a hellgate at any size (w × h pixels): an obsidian arch with violet trim and bone horns round a burning portal
+function hellgateGlow(w,h){return[w/2,h*.5,Math.round(Math.max(w,h)*.58)]}
+function hellgateBig(put,LN,glow,w,h){const P=HPAT.hellgate[1],[gx,gy,gr]=hellgateGlow(w,h);glow(gx,gy,gr,HGLOW.hellgate[3]);
+  const t=Math.max(1,Math.round(Math.min(w,h)/16)),bh=Math.max(2,Math.round(h*.12)),m=Math.max(1,Math.round(w*.07)),top=Math.max(2,Math.round(h*.1));
+  const rx=(w-2*m)/2,cx=w/2,ry=Math.min(rx,(h-bh-top)*.6),sy=top+ry,bot=h-bh;
+  // how far (x, y) is inside the arch, in pixels from its sides and top (the floor doesn't count)
+  const ins=(x,y,k)=>x>=m+k&&x<w-m-k&&y>=top+k&&y<bot&&(y>=sy||((x+.5-cx)/(rx-k))**2+((y+.5-sy)/(ry-k))**2<=1);
+  const fire=[P.r,P.R,P.R,P.y,P.Y,P.Y],bt=Math.max(1,Math.round(Math.min(w,h)/22));
+  for(let y=0;y<bot;y++)for(let x=0;x<w;x++){if(!ins(x,y,0))continue;let d=0;while(d<rx&&ins(x,y,d+1))d++;
+    put(x,y,d<t?P.O:d<2*t?P.L:fire[Math.floor((d-2*t)/bt)]||P.W)}
+  // the step it stands on
+  for(let x=0;x<w;x++){put(x,bot,x<1||x>=w-1?P.L:P.O);for(let y=bot+1;y<h;y++)put(x,y,x<2||x>=w-2||y===h-1?P.O:P.L)}
+  // horns rising from its shoulders
+  const hl=Math.max(2,top+ry*.35),hw=Math.max(1,Math.round(w/32));
+  for(const sgn of[-1,1]){const x0=cx+sgn*rx*.45,y0=top+ry*.35,x1=cx+sgn*rx*.62,y1=Math.max(0,y0-hl);
+    for(let k=0;k<hw;k++)LN(x0+sgn*k,y0,x1+sgn*k,y1,P.h)}}
 // ---- where a door leads ----
 function portalDest(o){if(!o||!o.to)return null;if(o.to==='here')return{id:lib.cur,here:true};
   const m=lib.maps.find(m=>m.id===o.to)||(o.toN?lib.maps.find(m=>m.name===o.toN):null);if(!m)return null;return{id:m.id,m,here:m.id===lib.cur}}
@@ -5447,7 +5467,7 @@ function portalSync(){if(!portEd)return;const o=st.objects[portEd.i];if(!o)retur
   $('ptnote').textContent=!d?'Pick the map it opens.':s&&!s.objects.some(q=>q.k==='landing'||(isPortalK(q.k)&&q!==o))?'Tip: use Link… and click a square on that map to choose where tokens appear.':'';
   $('ptwalk').checked=o.walk!==0;$('ptlock').checked=!!o.lock;$('ptgo').disabled=!d;$('ptw').textContent=pw(o);$('pth').textContent=ph(o);
   $('ptwm').disabled=pw(o)<=1;$('pthm').disabled=ph(o)<=1;$('ptwp').disabled=pw(o)>=PMAX;$('pthp').disabled=ph(o)>=PMAX}
-function portalApply(fn){if(!portEd||!isPortal(portEd.i))return;const o=st.objects[portEd.i];fn(o);if(pw(o)<=1&&ph(o)<=1){delete o.w;delete o.h}if(o.walk!==0)delete o.walk;if(!o.lock)delete o.lock;if(!o.at)delete o.at;objDirty=true;portalSync();save()}
+function portalApply(fn){if(!portEd||!isPortal(portEd.i))return;const o=st.objects[portEd.i];fn(o);if(portAtBase(o)){delete o.w;delete o.h}if(o.walk!==0)delete o.walk;if(!o.lock)delete o.lock;if(!o.at)delete o.at;objDirty=true;portalSync();save()}
 function portalClose(){if(!portEd)return;const e=portEd;portEd=null;$('portedit').hidden=true;const o=st.objects[e.i];
   if(o&&portalKey(o)!==e.start){hist.push(e.before);if(hist.length>80)hist.shift();updUndo()}
   if(document.activeElement&&$('portedit').contains(document.activeElement))document.activeElement.blur()}
