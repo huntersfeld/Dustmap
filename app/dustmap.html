@@ -326,6 +326,7 @@ body.mp-player .dmonly{display:none!important}
 .shcoins b{margin-right:3px}
 .shideas{background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:7px 9px;display:flex;flex-direction:column;gap:6px}
 .shideas .hd{display:flex;align-items:center;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);font-weight:600}
+.shideas .hd .seg button{font-size:11px;padding:2px 7px;text-transform:none;letter-spacing:0}
 .shideas .hd .ib{width:18px;height:18px;font-size:11px;color:var(--accent)}
 .shideas .hd label{margin-left:auto;text-transform:none;letter-spacing:0;color:var(--muted);font-weight:400;display:flex;align-items:center;gap:4px}
 .shideas .hd input{width:46px;padding:2px 4px;font-size:12px}
@@ -335,8 +336,8 @@ body.mp-player .dmonly{display:none!important}
 .btn.dice.prof{border-color:var(--accent)}
 .btn.cast{padding:4px 10px}
 .pips{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
-.pip{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--accent);background:var(--accent);cursor:pointer;padding:0}
-.pip.used{background:transparent;border-color:var(--line)}
+.pip{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--accent);background:transparent;cursor:pointer;padding:0}
+.pip.used{background:var(--accent)}   /* like D&D Beyond: empty until spent, filled once used */
 .shcast{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted);padding-top:6px}
 .shslots{display:flex;flex-direction:column;gap:5px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
 .shslots .slot{display:flex;align-items:center;gap:8px}
@@ -3848,7 +3849,7 @@ function drawRolls(){const now=performance.now(),fv=fogView();rlBubbles=rlBubble
     ctx.fillStyle='#efe9e4';ctx.textAlign='center';ctx.fillText(b.txt,x,y-4);ctx.textAlign='left';ctx.globalAlpha=1}}
 
 // ---- the panel ----
-const sh={s:null,tab:'act',adv:'',priv:(()=>{try{return localStorage.getItem('dustmap-rollpriv')==='1'}catch(e){return false}})(),np:false,lv:{},open:new Set(),ac:0,noIdeas:(()=>{try{return localStorage.getItem('dustmap-noideas')==='1'}catch(e){return false}})()};
+const sh={s:null,tab:'act',adv:'',priv:(()=>{try{return localStorage.getItem('dustmap-rollpriv')==='1'}catch(e){return false}})(),np:false,lv:{},open:new Set(),ac:0,noIdeas:(()=>{try{return localStorage.getItem('dustmap-noideas')==='1'}catch(e){return false}})(),ideaTab:(()=>{try{return localStorage.getItem('dustmap-ideatab')==='sup'?'sup':'dmg'}catch(e){return'dmg'}})()};
 function shOpen(s){if(s!=='me'&&!TOKINFO[s])return;sh.s=s;$('sheet').hidden=false;document.body.classList.add('sheet-open');shRender()}
 function shClose(){$('sheet').hidden=true;sh.s=null;document.body.classList.remove('sheet-open')}
 function shUse(ps,fn){fn(ps.use);ps.t=Date.now();saveSheets();shRender()}
@@ -3954,6 +3955,64 @@ function turnIdeas(ps,ac){const{left,pact}=slotsLeft(ps),pk=ps.sp.pact;
     if(a)push('Next turns, with '+rid.o.n+' already up',a,`${rid.o.n} keeps adding ${rid.rider} to each hit while you concentrate, and your bonus action is free`)}
   const aoe=A.filter(a=>a.area).sort((x,y)=>y.avg-x.avg)[0];if(aoe)push('Enemies bunched up',turn(aoe,null),'Hits everyone in the area, so it adds up fast against groups');
   return out}
+// ---- support ideas: healing, buffs, control and debuffs, for players who aren't there to deal damage ----
+// Known spells and features get a one-line reason; anything else is sorted by what its description says it does.
+const SUPPORT={
+  'healing-word':['heal','Bonus action from 60 ft, so you can pick someone up and still use your action'],'cure-wounds':['heal','Heals more than Healing Word, but needs a touch and your action'],
+  'mass-healing-word':['heal','Picks up to six allies at once as a bonus action'],'mass-cure-wounds':['heal','Heals up to six allies in a 30-ft sphere'],'heal':['heal','A big heal that also ends blindness, deafness and disease'],
+  'lay-on-hands':['heal','A pool of healing you spend as you like; can also cure poison'],'second-wind':['heal','Heals yourself as a bonus action'],'goodberry':['heal','Ten berries, 1 HP each: hand them out before a fight'],
+  'spare-the-dying':['heal','Stabilises a downed ally from a distance'],'healing-spirit':['heal','Heals allies who move through it'],'aura-of-vitality':['heal','2d6 healing as a bonus action every turn'],
+  'bless':['buff','Up to three allies add 1d4 to attacks and saves'],'shield-of-faith':['buff','+2 AC on one ally, as a bonus action'],'aid':['buff','+5 max HP for three allies, for 8 hours: cast it before the fight'],
+  'haste':['buff','Doubles an ally’s speed, +2 AC and an extra action. They lose a turn if it drops'],'heroism':['buff','Fearless and temporary HP every turn'],'beacon-of-hope':['buff','Allies get the most out of every heal, with advantage on WIS saves'],
+  'guidance':['buff','+1d4 to an ally’s ability check'],'resistance':['buff','+1d4 to an ally’s saving throw'],'bardic-inspiration':['buff','An ally adds the die to an attack, check or save'],
+  'warding-bond':['buff','+1 AC and saves, and resistance to all damage, for one ally'],'protection-from-evil-and-good':['buff','Shields an ally from fiends, undead and other outsiders'],
+  'enhance-ability':['buff','Advantage on one kind of check'],'longstrider':['buff','+10 ft speed for an hour'],'jump':['buff','Triple jump distance'],'greater-invisibility':['buff','An ally attacks with advantage and is hard to hit'],
+  'spirit-guardians':['control','Slows and damages every enemy that comes near you'],'faerie-fire':['debuff','Everyone attacks the outlined creatures with advantage, and they can’t hide'],
+  'bane':['debuff','Up to three enemies subtract 1d4 from attacks and saves'],'vicious-mockery':['debuff','Damage, and the target has disadvantage on its next attack'],
+  'hold-person':['control','A humanoid is paralysed: every hit within 5 ft is a critical'],'hold-monster':['control','Paralyses any creature: hits within 5 ft are criticals'],
+  'sleep':['control','Puts low-HP creatures to sleep, no save'],'web':['control','Restrains everything in a 20-ft cube'],'entangle':['control','Restrains creatures in a 20-ft square'],
+  'command':['control','One word: the target drops, flees or grovels on its turn'],'tasha-s-hideous-laughter':['control','Knocks one creature prone and out of the fight'],
+  'hypnotic-pattern':['control','Charms and stops everyone in a 30-ft cube'],'slow':['control','Up to six enemies lose speed, AC and actions'],'fear':['control','Enemies in a 30-ft cone drop what they hold and run'],
+  'banishment':['control','Sends one creature away for the fight'],'grease':['control','Knocks creatures prone in a 10-ft square'],'sleet-storm':['control','Blinds, slows and knocks creatures prone'],
+  'silence':['control','Stops spellcasters in a 20-ft sphere'],'blindness-deafness':['control','Blinds one creature'],'thunderwave':['control','Damage, and pushes enemies 10 ft away'],
+  'ray-of-frost':['control','Damage, and cuts the target’s speed by 10 ft'],'shocking-grasp':['control','Damage, and the target can’t take reactions: good for getting away'],
+  'sanctuary':['buff','Enemies have to pass a WIS save to attack the protected ally'],
+  'darkness':['control','Blocks sight in a 15-ft sphere'],'fog-cloud':['control','Blocks sight: cover for a retreat'],'stinking-cloud':['control','Creatures inside lose their turn'],
+  'counterspell':['control','Stops an enemy’s spell (reaction)'],'shield':['buff','+5 AC until your next turn (reaction)'],'cutting-words':['debuff','Takes a die off an enemy’s attack, check or damage (reaction)']};
+const SUPKW=[['heal',/regains? (a number of )?hit points|regain \d+d\d+/i],['control',/\b(restrained|paralyzed|paralysed|stunned|incapacitated|charmed|frightened|prone|blinded|can’t move|can't move|speed (is|becomes) 0)\b/i],
+  ['debuff',/disadvantage on (attack|its)|subtract a? ?d4|attack rolls against .{0,40} advantage/i],['buff',/(add|adds|roll) a d4|bonus to AC|\+\d+ bonus to (AC|attack|saving)|temporary hit points|advantage on (attack|saving)/i]];
+function supportIdeas(c,s,ps,ac){const{left,pact}=slotsLeft(ps),pk=ps.sp.pact;
+  const slotFor=l=>{for(let v=l;v<=9;v++)if((left[v-1]||0)>0||pk&&pk.l===v&&pact>0)return v;return 0};
+  const ready=(o,isSpell)=>{if(o.np)return false;if(o.u)return(ps.use.u[o.k]||0)<o.u.max;if(isSpell&&o.l>0&&!o.free)return!!slotFor(o.l);return true};
+  const opts=[];
+  const add=(o,isSpell)=>{if(!ready(o,isSpell))return;const key=o.k.replace(/^[sx]/,''),k=SUPPORT[key]||SUPPORT[key.replace(/-\d+$/,'')];
+    let role=k&&k[0],why=k&&k[1];
+    if(!role){if(o.dmg.some(d=>d[1]==='Healing'))role='heal';else{const t=(o.ds||'')+' '+(o.note||'');for(const[r,re]of SUPKW)if(re.test(t)){role=r;break}}}
+    if(!role)return;if(o.dmg.some(d=>d[1]!=='Healing')&&!k)return;   // a damage option with a side effect stays a damage idea unless it's known for the effect
+    opts.push({o,role,why:why||'',spell:isSpell,lvl:isSpell?o.l:0,slot:isSpell&&o.l>0&&!o.free&&!o.u?slotFor(o.l):0})};
+  ps.acts.forEach(o=>add(o,false));ps.sp.list.forEach(o=>add(o,true));
+  const rank=(a,b)=>(b.o.c==='b')-(a.o.c==='b')||b.lvl-a.lvl||(b.o.dmg.length-a.o.dmg.length);
+  const by=r=>opts.filter(q=>q.role===r&&q.o.c!=='r').sort(rank);
+  const act=nm=>({b:'Bonus action',a:'Action',r:'Reaction',o:''})[nm];
+  const lab=q=>(act(q.o.c)?act(q.o.c)+': ':'')+q.o.n+(q.slot?` (${ORD(q.slot)}-level slot)`:'');
+  const out=[];
+  // the most hurt character on the map (yourself included)
+  let hurt=null;const seen=new Set();
+  for(const t of st.tokens){const ch=charFor(t.s);if(!ch||!ch.hp||seen.has(ch.name))continue;seen.add(ch.name);const r=ch.hp.cur/Math.max(1,ch.hp.max);if(r<=.5&&(!hurt||r<hurt.r))hurt={ch,r}}
+  const heals=by('heal');
+  if(heals.length){const h=heals[0],dmgA=h.o.c==='b'?turnIdeas(ps,ac).find(i=>i.t.a&&!i.t.a.slot&&!i.t.b):null;
+    const steps=[lab(h)];if(dmgA)steps.push('Action: '+dmgA.t.a.o.n);
+    out.push({title:hurt?(hurt.ch.name===c.name?'You’re hurt':hurt.ch.name+(hurt.ch.hp.cur?' is hurt':' is down'))+` (${hurt.ch.hp.cur}/${hurt.ch.hp.max} HP)`:'Healing ready',line:steps.join(' → '),
+      why:h.why||(h.o.c==='b'?'Leaves your action free':'')+(hurt?'':(h.why?'. ':'')+'Save it for when someone drops'),k:h.o.k})}
+  const ctl=by('control');
+  if(ctl.length){const q=ctl[0],o=q.o;const fail=o.dc?Math.round(Math.max(.05,Math.min(.95,(o.dc-3)/20))*100):0;
+    out.push({title:'Take them out of the fight',line:lab(q)+(o.dc?` · DC ${o.dc} ${o.sv}`:''),why:[q.why,fail?`About ${fail}% chance a typical foe fails the save`:'',o.conc?'Uses your concentration':''].filter(Boolean).join('. '),k:o.k})}
+  const buf=by('buff');
+  if(buf.length){const q=buf[0];out.push({title:'Help your allies',line:lab(q),why:[q.why,q.o.conc?'Uses your concentration':''].filter(Boolean).join('. '),k:q.o.k})}
+  const deb=by('debuff');
+  if(deb.length){const q=deb[0];out.push({title:'Weaken them',line:lab(q),why:[q.why,q.o.conc?'Uses your concentration':''].filter(Boolean).join('. '),k:q.o.k})}
+  const re=opts.filter(q=>q.o.c==='r').sort(rank)[0];if(re)out.push({title:'On their turn',line:'Reaction: '+re.o.n,why:re.why,k:re.o.k});
+  return out}
 function shIdeas(body,c,s,ps){const box=el('div','shideas');const hd=el('div','hd');
   const tg=el('button','ib',sh.noIdeas?'▸':'▾');tg.id='shideastog';tg.setAttribute('aria-expanded',String(!sh.noIdeas));tg.setAttribute('aria-label',sh.noIdeas?'Show turn ideas':'Hide turn ideas');
   tg.onclick=()=>{sh.noIdeas=!sh.noIdeas;try{localStorage.setItem('dustmap-noideas',sh.noIdeas?'1':'0')}catch(e){}shRender()};hd.append(tg,'Turn ideas');
@@ -3964,6 +4023,15 @@ function shIdeas(body,c,s,ps){const box=el('div','shideas');const hd=el('div','h
   const lab=el('label'),inp=el('input');inp.type='number';inp.min='5';inp.max='30';inp.value=String(ac);inp.placeholder=String(typ);
   lab.dataset.tip=sh.ac?'Target AC you set':'Typical AC for foes around level '+ps.lvl;lab.dataset.sub='Only changes the odds of hitting with attack rolls. Clear it to go back to typical';inp.id='shac';inp.setAttribute('aria-label','Target armor class');
   inp.onchange=()=>{const v=Math.round(+inp.value);if(inp.value.trim()===''||v===typ){sh.ac=0;shRender()}else if(v>=5&&v<=30){sh.ac=v;shRender()}};inp.onkeydown=e=>e.stopPropagation();lab.append(sh.ac?'vs AC':'vs typical AC',inp);hd.append(lab);box.append(hd);
+  if(sh.ideaTab==='sup')lab.hidden=true;
+  // damage or support: two kinds of turn ideas, the choice remembered
+  const seg=el('div','seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','Kind of ideas');
+  [['dmg','Damage'],['sup','Support']].forEach(([k,n])=>{const x=el('button',null,n);x.id='shidea-'+k;x.setAttribute('aria-pressed',String((sh.ideaTab||'dmg')===k));
+    x.onclick=()=>{sh.ideaTab=k;try{localStorage.setItem('dustmap-ideatab',k)}catch(e){}shRender()};seg.append(x)});hd.insertBefore(seg,lab);
+  if(sh.ideaTab==='sup'){const ideas=supportIdeas(c,s,ps,ac);
+    if(!ideas.length)box.append(el('span','note','No healing, buffs or control on this sheet with slots or uses left.'));
+    for(const{title,line,why}of ideas){const d=el('div','idea');d.append(el('b',null,title),el('span','avg',line));if(why)d.append(el('span',null,why));box.append(d)}
+    box.append(el('span','note','Tap a spell’s name below to read exactly what it does.'));body.append(box);return}
   const ideas=turnIdeas(ps,ac);
   if(!ideas.length){box.append(el('span','note','Nothing on this sheet deals damage yet. Update from D&D Beyond after adding weapons or spells.'));body.append(box);return}
   const nm=q=>q.o.n+(q.n>1?` ×${q.n}`:'')+(q.slot>q.o.l?` at ${ORD(q.slot)} level`:q.slot?` (${ORD(q.slot)}-level slot)`:'');

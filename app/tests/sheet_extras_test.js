@@ -47,8 +47,18 @@ try{
   await p.fill('#shac','25');await p.press('#shac','Enter');await p.waitForTimeout(100);
   const hiAc=await p.textContent('#sheet .shideas');if(hiAc===ideas)fail('target AC changes the ideas');
   await p.screenshot({path:path.join(OUT,'extras_actions.png')});
+  // support ideas
+  await p.click('#shidea-sup');const sup=await p.textContent('#sheet .shideas');
+  for(const w of['Healing ready','Cure Wounds','Weaken them','Faerie Fire','Reaction: Shield'])if(!sup.includes(w))fail('support ideas mention '+w+': '+sup);
+  if(await p.isVisible('#shac'))fail('AC box only on the damage ideas');
+  await p.screenshot({path:path.join(OUT,'extras_support.png')});await p.click('#shidea-dmg');
   // spell details
   await p.click('#shtab-spl');
+  // slot pips: empty until spent (the sheet came with one 1st-level slot spent)
+  eq(await p.$$eval('#sheet .shslots .slot',l=>l.map(r=>r.querySelectorAll('.pip.used').length)),[1,0,0],'spent slots are the filled ones');
+  const bg=await p.$$eval('#sheet .shslots .slot >> nth=1',()=>0).catch(()=>0);
+  const fills=await p.evaluate(()=>[...document.querySelectorAll('#sheet .shslots .pip')].map(x=>getComputedStyle(x).backgroundColor));
+  if(fills[0]===fills[1])fail('a spent pip looks different from an open one');
   if(await p.isVisible('#sheet .shrow[data-k="ssending"]')||await p.isVisible('#sheet .shrow[data-k="sfireball"]'))fail('Sending and Fireball hidden by default');
   await p.click('#sheet .shrow[data-k="slongstrider"] .t.more');
   const det=await p.textContent('#sheet .shrow[data-k="slongstrider"] .shdet');
