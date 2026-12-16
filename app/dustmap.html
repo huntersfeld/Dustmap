@@ -2687,6 +2687,7 @@ let mineKey='';
 function buildMine(){const box=$('pane-mine'),mine=st.tokens.filter(t=>mpMayMove(t,mp.me)),k=mine.map(t=>t.s).join()+'|'+(myChar?myChar.name:'');if(k===mineKey&&box.childElementCount)return;mineKey=k;box.replaceChildren();
   if(!mine.length){const b=document.createElement('button');b.className='btn primary';b.textContent='Pick a token';b.onclick=()=>$('mpbtn').click();box.append(b);return}
   mine.forEach(t=>{const b=itemBtn('me-'+t.s,tokSwatch(t.s),tokLabel(t.s),'Your token. Click to find it on the map.','',()=>{const q=st.tokens.find(q=>q.s===t.s);if(q){cam.x=q.x-viewW/Z/2;cam.y=q.y-viewH/Z/2;clampCam()}});b.classList.add('tok');box.append(b)});
+  const sw=document.createElement('button');sw.className='btn';sw.id='myswap';sw.textContent='Change token';sw.dataset.tip='Change token';sw.dataset.sub='Swap to another sprite; your token stays where it is';sw.onclick=()=>$('mpbtn').click();box.append(sw);
   const c=myChar,cb=document.createElement('button');cb.className='btn';cb.id='mychar';cb.textContent=c?c.name:'Add your character';cb.dataset.tip=c?'Your character':'Add your character';cb.dataset.sub=c?'HP, AC and ability scores':'Import from D&D Beyond';cb.onclick=()=>openChar('me');box.append(cb);
   if(c){const sb=document.createElement('button');sb.className='btn primary';sb.id='mysheet';sb.textContent='Sheet & dice';sb.dataset.tip='Your play sheet';sb.dataset.sub='Attacks, spells and checks, ready to roll';sb.onclick=()=>$('sheet').hidden?shOpen('me'):shClose();box.append(sb)}}
 function paintName(){return paint.layer==='ground'?TERR[paint.t].name:'Cliff'}
@@ -3246,7 +3247,7 @@ function mpTryTokens(){if(mp.role!=='player'||!mp.tok)return;const d=mp.tok;
     .map(t=>({id:t.id,s:t.s,x:Math.max(0,Math.min(W,+t.x)),y:Math.max(0,Math.min(H,+t.y)),o:Number.isInteger(t.o)?t.o:0,r:fin(t.r)?+t.r:0,...(fin(t.rv)?{rv:+t.rv,re:ENT[t.re]?t.re:'u'}:{}),...(t.tb===1?{tb:1}:{})}));
   // my own move stays on screen until the DM's page has taken it (or a newer DM move replaces it)
   const pe=mp.pend;if(pe){const t=list.find(t=>t.id===pe.id);if(t&&t.r<=pe.base){t.x=pe.x;t.y=pe.y}else mp.pend=null}
-  entArrived(list,mp.tokApplied===null);st.tokens=list.map(({r,...t})=>t);mp.tokApplied=d.rev;syncHint()}
+  entArrived(list,mp.tokApplied===null);st.tokens=list.map(({r,...t})=>t);mp.tokApplied=d.rev;syncHint();if(mp.role==='player')buildMine()}   // the tray follows a swapped sprite
 function mpMoved(t){if(mp.role!=='player'||!t)return;const base=mp.tokApplied||0;
   mp.pend={id:t.id,x:t.x,y:t.y,base};mp.pres.mv={id:t.id,x:t.x,y:t.y,n:++mp.myMv,base};mpTryTokens()}
 function mpPinged(x,y){if(mp.role!=='off')mp.pres.ping={x:Math.round(x),y:Math.round(y),n:++mp.myPing}}
@@ -3301,17 +3302,28 @@ function mpPeers(ch){mp.peers=ch.peers;const now=performance.now(),ghost=new Map
 // DM: players choose their own token (one each). A new choice takes that token if nobody else has it, and puts one on
 // the map if there isn't one; a token added for a player goes away when they choose another. The DM's own assignment
 // sticks until the player chooses again.
+// A player who already has a token on the map and picks a look that isn't on the map swaps sprites in place: the same
+// token (where it stands, its room, its card and its place in initiative) just looks like the new pick.
 function mpPicks(peers){const s=mp.sess;if(!s||!s.live)return false;let a=null,placed=false;const got=[];
   for(const p of peers){if(p.sameTab||!p.by||p.by===s.dm)continue;const pk=(p.presence||{}).pick;
     if(!Number.isInteger(pk)||pk<0||pk>=SHEETS.length||mp.pickSeen.get(p.peer)===pk)continue;mp.pickSeen.set(p.peer,pk);
     const cur=a||s.assign;if(cur[pk]===p.by)continue;if(cur[pk]&&cur[pk]!==p.by)continue;   // taken by someone else
+    const prev=Object.keys(cur).find(k=>cur[k]===p.by);
     a={...cur};Object.keys(a).forEach(k=>{if(a[k]===p.by)delete a[k]});a[pk]=p.by;got.push(pk);
+    if(prev!==undefined&&mpSwapLook(+prev,pk)){placed=true;continue}
     const before=st.tokens.length;st.tokens=st.tokens.filter(t=>!(t.auto===p.by&&t.s!==pk));if(st.tokens.length!==before)placed=true;
     if(![st,...mp.rooms.values()].some(m=>m.tokens.some(t=>t.s===pk))){const[x,y]=mpFreeSpot();st.tokens.push({id:tokId(),s:pk,x,y,o:Math.floor(Math.random()*8),auto:p.by});placed=true}}
   if(a){mp.sess={...s,assign:a};mpWrite({...s,assign:a})}
   // a picked token may stand in fog (a character the DM sent ahead into a dark cave): walk reveal clears around it, in its room
   got.forEach(pk=>{for(const id of roomIds())inRoom(id,()=>{const t=st.tokens.find(t=>t.s===pk);if(t&&fogWalk(t,[t.x,t.y],[t.x,t.y]))save()})});
   return placed}
+// DM: the token(s) showing sheet `from` take sheet `to` where they stand, if `to` isn't on any map yet. True if any did.
+function mpSwapLook(from,to){const maps=[st,...mp.rooms.values()];
+  if(from===to||maps.some(m=>m.tokens.some(t=>t.s===to))||!maps.some(m=>m.tokens.some(t=>t.s===from)))return false;
+  for(const id of roomIds())inRoom(id,()=>{let n=0;for(const t of st.tokens)if(t.s===from){t.s=to;n++}if(n&&id!==lib.cur)save()});
+  if(chars[from]&&!chars[to]){chars[to]=chars[from];delete chars[from];saveChars()}
+  if(ini.list.some(e=>e.s===from)){ini.list.forEach(e=>{if(e.s===from)e.s=to});iniChanged()}
+  return true}
 // a free square near the other tokens (or the middle of the map)
 function mpFreeSpot(){const ts=st.tokens,cx=ts.length?ts.reduce((q,t)=>q+t.x,0)/ts.length:W/2,cy=ts.length?ts.reduce((q,t)=>q+t.y,0)/ts.length:H/2;
   const c0=Math.floor(cx/GRID),r0=Math.floor(cy/GRID);
@@ -3344,7 +3356,8 @@ function mpUI(){const b=$('mpbtn');b.replaceChildren();b.classList.toggle('live'
   b.append(mp.role==='dm'?'Live · DM':mp.role==='player'?(!Object.values(mp.sess.assign).includes(mp.me)?(Number.isInteger(mp.pres.pick)?'Joining…':'Pick a token'):TESTPLAYER?'Live · Test player':'Live · Playing'):'Play together');
   const{ids,here}=mpPeople();const pk=ids.join();
   if(mp.user&&pk!==mpProfKey){mpProfKey=pk;mp.user.profiles(ids).then(ps=>{mp.profiles={...mp.profiles,...ps};mpKey='';mpRender()}).catch(()=>{})}
-  const key=JSON.stringify([mp.avail,mp.sess,mp.role,ids,[...here],mp.peers.filter(p=>p.presence&&p.presence.tp).map(p=>p.by),mp.err,st.tokens.map(t=>t.s)]);if(key!==mpKey){mpKey=key;mpRender()}}
+  const key=JSON.stringify([mp.avail,mp.sess,mp.role,ids,[...here],mp.peers.filter(p=>p.presence&&p.presence.tp).map(p=>p.by),mp.err,st.tokens.map(t=>t.s)]);if(key!==mpKey){mpKey=key;mpRender()}
+  if(mp.role==='player')buildMine()}
 function mpSay(t){$('mpmsg').textContent=t||''}
 // anyone who doesn't own this room can start one of their own (and become its DM); the old room stays reachable by its link
 function mpNewRoom(box){if(!mp.fb||mp.owner||TESTPLAYER)return;const a=document.createElement('div');a.className='mpacts';box.append(a);
@@ -3410,7 +3423,7 @@ function mpPicker(box,s,dmHere){const mine=Object.keys(s.assign).find(k=>s.assig
   const sel=Number.isInteger(mp.pickSel)?mp.pickSel:pending?want:mine!==undefined?+mine:null;
   const h=document.createElement('p');h.id='mppickmsg';
   if(pending&&!Number.isInteger(mp.pickSel)){h.innerHTML=dmHere?'Joining as <b></b>…':'<b></b> is picked. It’s yours as soon as the DM’s page is open.';h.querySelector('b').textContent=tokLabel(want)}
-  else if(mine!==undefined){h.innerHTML='You’re playing <b></b>. Pick another to switch.';h.querySelector('b').textContent=tokLabel(+mine)}
+  else if(mine!==undefined){h.innerHTML='You’re playing <b></b>. Pick another look to swap sprites; your token stays where it is.';h.querySelector('b').textContent=tokLabel(+mine)}
   else h.innerHTML='<b>Pick your token</b>, then press Play.';
   box.append(h);
   const grid=document.createElement('div');grid.className='mppick';let grp='';
@@ -3425,7 +3438,7 @@ function mpPicker(box,s,dmHere){const mine=Object.keys(s.assign).find(k=>s.assig
   const a=document.createElement('div');a.className='mpacts';box.append(a);
   const go=document.createElement('button');go.className='btn primary';go.id='mpplay';
   const ready=Number.isInteger(mp.pickSel)&&!(mine!==undefined&&+mine===mp.pickSel);
-  go.textContent=ready?'Play as '+tokLabel(mp.pickSel):pending?'Waiting for the DM…':mine!==undefined?'Playing '+tokLabel(+mine):'Play';
+  go.textContent=ready?(mine!==undefined?'Swap to ':'Play as ')+tokLabel(mp.pickSel):pending?'Waiting for the DM…':mine!==undefined?'Playing '+tokLabel(+mine):'Play';
   go.disabled=!ready;go.onclick=()=>mpPickSend(mp.pickSel);a.append(go)}
 function mpClose(){mpPickFlush();$('mpmodal').hidden=true;mp.autoPick=false}
 $('mpbtn').onclick=()=>{$('mpmodal').hidden=false;mpKey='';mpSay('');mpUI();mpRender()};
