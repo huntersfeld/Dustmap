@@ -2798,7 +2798,7 @@ function syncHint(){if(roomCtx)return;const h=$('hint');h.replaceChildren();
   else if(tool==='measure'&&measure&&measure.follow){pill('Measure');add('Click where it ends')}
   else if(tool==='fog'&&mp.role!=='player'){const once=fogMode==='hide'?'hides':'reveals',twice=fogMode==='hide'?'reveals':'hides';
     if(fogPaint)pill(fogPaint.v==='1'?'Hiding':'Revealing');else pill('Fog');add(`Click or drag ${once} · double-click and drag ${twice}`)}
-  else if(tool==='attack'){const v=ATK_BY[atkCur()].verb;pill(aim?'Aiming':ATK_BY[atkCur()].name);add(`Drag to aim, release to ${v} · click an enemy to ${v} straight at it`)}
+  else if(tool==='attack'){const v=ATK_BY[atkCur()].verb;pill(ATK_BY[atkCur()].name);add(`Double-click where you want to ${v} · click an enemy to ${v} straight at it · drag to look around`)}
   else if(tool!=='select'){}
   else if(mp.role==='player'){const mine=st.tokens.filter(t=>mpMayMove(t,mp.me)).map(t=>tokName(t.s));
     if(mine.length){pill('Playing '+mine.join(' & '));add('Drag, or step with <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> / <kbd>WASD</kbd>');add('Click an enemy to throw at it')}
@@ -4802,18 +4802,20 @@ function killSelbar(bar,add){const i=killSel();if(i<0)return;const t=st.tokens[i
   tb('','Next hit kills: '+(t.kl?'on':'off'),t.kl?'Click so a hit no longer kills it':'The next thing a player throws at it kills it ('+(boom?'explodes':'falls over')+')',!!t.kl,()=>{
     const q=st.tokens[killSel()];if(!q)return;push();if(q.kl)delete q.kl;else q.kl=killStyle==='boom'?'x':'f';save();selKey='';syncUI()},'target')}
 // ---- the players' Attack tool (X) ----
-// Drag a line and release: your token flings something that way. The throw goes the drag's direction and length (2 to 12
-// squares) from your token, and stops at the first townsfolk or enemy token its path crosses; a throw that crosses nobody
-// lands at the end of the line in a puff of dust. A click on a townsfolk or enemy token throws straight at it, as in Move.
+// Double-click where you want it to go: your token flings something at that spot. It flies straight from your token
+// (up to 12 squares; a spot farther away is reached along the same line, cut to 12) and stops at the first townsfolk or
+// enemy token its path crosses; a throw that crosses nobody lands on the spot in a puff of dust. A click (or double-click)
+// on a townsfolk or enemy token throws straight at it, once. While the tool is on, a faint dashed line from your token to the pointer
+// shows where it would go. Dragging moves the view, as everywhere else.
 // Players only (the DM has no token of their own); the throw goes out like any other (th on presence, id '' for a miss).
-const AIM_MIN=2*GRID,AIM_MAX=12*GRID;
-TOOLS.push({id:'attack',name:'Attack',key:'X',sub:'Drag to aim and release to throw. Click an enemy to throw straight at it.',pl:1});
+const AIM_MAX=12*GRID,DBL_MS=400,DBL_PX=12;
+TOOLS.push({id:'attack',name:'Attack',key:'X',sub:'Double-click where you want to throw, or click an enemy. Drag to look around.',pl:1});
 ICON.attack='M4 20l9-9 M13 11l2-6 4-1-1 4-6 2 M6 14l4 4 M4 20l-1 1';
 PLAYER_TOOLS.push('attack');
-let aim=null;
+let aim=null,aimTap=null;
 const myTok=()=>mp.role==='player'&&mp.sess&&mp.sess.live?st.tokens.find(q=>mp.sess.assign[q.s]===mp.me)||null:null;
-// where a drag from a to b flings from token me: the end point, and the first token in the way (or null)
-function aimPath(me,a,b){let dx=b[0]-a[0],dy=b[1]-a[1];const L=Math.hypot(dx,dy);if(L<1)return null;const d=Math.max(AIM_MIN,Math.min(AIM_MAX,L));dx/=L;dy/=L;
+// a throw from token me at map point b: where it ends (at most AIM_MAX away), and the first token in the way (or null)
+function aimPath(me,b){let dx=b[0]-me.x,dy=b[1]-me.y;const L=Math.hypot(dx,dy);if(L<1)return null;const d=Math.min(AIM_MAX,L);dx/=L;dy/=L;
   const ex=Math.max(0,Math.min(W,me.x+dx*d)),ey=Math.max(0,Math.min(H,me.y+dy*d)),sx=me.x,sy=me.y,vx=ex-sx,vy=ey-sy,vv=vx*vx+vy*vy||1;let best=null,bs=2;
   st.tokens.forEach(t=>{if(t===me||!killable(t)||!t.id)return;const cx=t.x,cy=t.y-6,s=Math.max(0,Math.min(1,((cx-sx)*vx+(cy-sy)*vy)/vv));
     if(Math.hypot(sx+vx*s-cx,sy+vy*s-cy)<=10&&s<bs){bs=s;best=t}});
@@ -4821,22 +4823,30 @@ function aimPath(me,a,b){let dx=b[0]-a[0],dy=b[1]-a[1];const L=Math.hypot(dx,dy)
 function throwEmit(me,tx,ty,id){const sd=1+Math.floor(Math.random()*99999),c=atkTake(me),ev={n:++thN,id,fx:Math.round(me.x),fy:Math.round(me.y),tx:Math.round(tx),ty:Math.round(ty),sd,c};if(mp.myRoom)ev.rm=mp.myRoom;
   if(c==='thrown')ev.o=THROW_BY[thObj]?thObj:THROW_OBJ[Math.floor(Math.random()*THROW_OBJ.length)].k;   // what's thrown (Random picks each time)
   thLog.push(ev);if(thLog.length>6)thLog.shift();mp.pres.th=thLog.slice();throwStart(ev.fx,ev.fy,ev.tx,ev.ty,id,sd,false,c,null,ev.o)}
+// a double-click at map point p: at the townsfolk or enemy under it, or toward the spot
+function aimThrow(p){const me=myTok();if(!me)return;const now=performance.now();if(now-thLast<350)return;
+  const h=hit(p);if(h&&h.type==='token'&&st.tokens[h.i]!==me&&throwAt(h.i)){thLast=now;return}
+  const r=aimPath(me,p);if(!r)return;thLast=now;throwEmit(me,r.t?r.t.x:r.ex,r.t?r.t.y:r.ey,r.t?r.t.id:'')}
 cv.addEventListener('pointerdown',e=>{if(tool!=='attack'||mp.role!=='player'||e.button!==0||spaceDown)return;e.stopImmediatePropagation();e.preventDefault();
-  const p=toMap(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}aim={a:p,b:p,id:e.pointerId,sx:e.clientX,sy:e.clientY,far:false};syncUI()},true);
-cv.addEventListener('pointermove',e=>{if(!aim||e.pointerId!==aim.id)return;aim.b=toMap(e);if(Math.hypot(e.clientX-aim.sx,e.clientY-aim.sy)>6)aim.far=true;hover=aim.b},true);
-function aimEnd(e){if(!aim||e.pointerId!==aim.id)return;e.stopImmediatePropagation();const a=aim;aim=null;const me=myTok();
-  if(e.type==='pointerup'&&me){
-    if(!a.far){const h=hit(a.a);if(h&&h.type==='token')throwAt(h.i)}
-    else{const now=performance.now();if(now-thLast>=350){const r=aimPath(me,a.a,a.b);if(r){thLast=now;throwEmit(me,r.t?r.t.x:r.ex,r.t?r.t.y:r.ey,r.t?r.t.id:'')}}}}
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}aim={a:toMap(e),id:e.pointerId,sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y,far:false};syncUI()},true);
+cv.addEventListener('pointermove',e=>{if(!aim||e.pointerId!==aim.id)return;if(Math.hypot(e.clientX-aim.sx,e.clientY-aim.sy)>6)aim.far=true;
+  if(aim.far){cam.x=aim.cx-(e.clientX-aim.sx)/Z;cam.y=aim.cy-(e.clientY-aim.sy)/Z;clampCam();cv.style.cursor='grabbing'}},true);
+function aimEnd(e){if(!aim||e.pointerId!==aim.id)return;e.stopImmediatePropagation();const a=aim;aim=null;cv.style.cursor='';
+  if(e.type==='pointerup'&&!a.far){const now=performance.now(),t=aimTap;
+    if(t&&now-t.t<=DBL_MS&&Math.hypot(a.sx-t.x,a.sy-t.y)<=DBL_PX){aimTap=null;if(!t.threw)aimThrow(t.p)}
+    else{const h=hit(a.a),me=myTok(),threw=!!(h&&h.type==='token'&&me&&st.tokens[h.i]!==me&&throwAt(h.i));aimTap={t:now,x:a.sx,y:a.sy,p:a.a,threw}}}
+  else aimTap=null;
   syncUI()}
 cv.addEventListener('pointerup',aimEnd,true);cv.addEventListener('pointercancel',aimEnd,true);
-// the aim line on the thrower's own screen: dashed from the token to where it lands, a ring on whoever is in the way
-function aimDraw(g){if(!aim||!aim.far)return;const me=myTok();if(!me)return;const r=aimPath(me,aim.a,aim.b);if(!r)return;
-  const ex=r.t?r.t.x:r.ex,ey=r.t?r.t.y:r.ey,ln=()=>{g.beginPath();g.moveTo(me.x,me.y-12);g.lineTo(ex,ey-(r.t?12:0));g.stroke()};g.save();g.lineCap='round';g.lineWidth=2.6;g.strokeStyle='rgba(60,30,30,.55)';ln();g.setLineDash([4,3]);g.lineWidth=1.3;{const c=ATK_BY[atkCur(me)].col;g.strokeStyle=`rgb(${Math.round(c[0]/2+128)},${Math.round(c[1]/2+128)},${Math.round(c[2]/2+128)})`}ln();g.setLineDash([]);
+// the aim line on the thrower's own screen: faint and dashed from the token toward the pointer, a ring on whoever is in the way
+function aimDraw(g){if(tool!=='attack'||(aim&&aim.far)||!hover)return;const me=myTok();if(!me)return;
+  const h=hit(hover),ht=h&&h.type==='token'&&st.tokens[h.i]!==me&&killable(st.tokens[h.i])&&st.tokens[h.i].id?st.tokens[h.i]:null;
+  const r=ht?{t:ht}:aimPath(me,hover);if(!r)return;
+  const ex=r.t?r.t.x:r.ex,ey=r.t?r.t.y:r.ey,ln=()=>{g.beginPath();g.moveTo(me.x,me.y-12);g.lineTo(ex,ey-(r.t?12:0));g.stroke()};g.save();g.globalAlpha=.75;g.lineCap='round';g.lineWidth=2.6;g.strokeStyle='rgba(60,30,30,.55)';ln();g.setLineDash([4,3]);g.lineWidth=1.3;{const c=ATK_BY[atkCur(me)].col;g.strokeStyle=`rgb(${Math.round(c[0]/2+128)},${Math.round(c[1]/2+128)},${Math.round(c[2]/2+128)})`}ln();g.setLineDash([]);
   if(r.t){g.strokeStyle='rgba(230,40,40,.95)';g.lineWidth=1.5;g.beginPath();g.ellipse(r.t.x,r.t.y-1,8,4,0,0,7);g.stroke()}
   else{g.strokeStyle='rgba(255,236,200,.95)';g.beginPath();g.moveTo(ex-3,ey-3);g.lineTo(ex+3,ey+3);g.moveTo(ex+3,ey-3);g.lineTo(ex-3,ey+3);g.stroke()}g.restore()}
 // ---- attack kinds: what a player's attack looks like ----
-// Every attack (a click on an enemy, or an Attack tool drag) plays one of a dozen kinds. Spells are grouped by look, not
+// Every attack (a click on an enemy, or an Attack tool double-click) plays one of a dozen kinds. Spells are grouped by look, not
 // one animation per spell:
 //   thrown     a rock, a bottle or a knife, spinning in an arc (the old throw)
 //   melee      a weapon swing: a white crescent across the target
