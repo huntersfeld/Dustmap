@@ -882,6 +882,8 @@ const ICON={select:'M6 3l13 8-6 1.5-3 6z',
  hide:'M3 3l18 18 M10.6 5.1A10 10 0 0112 5c6 0 10 7 10 7a17 17 0 01-3.2 3.9 M6.6 6.6A17 17 0 002 12s4 7 10 7a9.6 9.6 0 005.4-1.6',
  bld:'M4 11l8-6 8 6 M6 9.5V20h12V9.5 M10 20v-5h4v5',
  bldoff:'M4 11l8-6 8 6 M6 9.5V20h12V9.5 M10 20v-5h4v5 M3 3l18 18',
+ keep:'M4 11l8-6 8 6 M6 9.5V20h12V9.5 M9.5 14.5h5v4h-5z M10.5 14.5v-1a1.5 1.5 0 013 0v1',
+ keepoff:'M4 11l8-6 8 6 M6 9.5V20h12V9.5 M9.5 14.5h5v4h-5z M10.5 14.5v-1a1.5 1.5 0 013 0v1 M3 3l18 18',
  box:'M4 4h4 M12 4h4 M20 4v4 M20 12v4 M20 20h-4 M12 20H8 M4 20v-4 M4 12V8',
  showall:'M3 3h18v18H3z M7 12s2-3 5-3 5 3 5 3-2 3-5 3-5-3-5-3z',
  hideall:'M3 3h18v18H3z M7 9h10 M7 13h10 M7 17h6',
@@ -980,7 +982,7 @@ let pointer=null,draft=[],stroke=null,hover=null,sel=null,drag=null,hist=[],fram
 let dirty=true,objDirty=true,lastR=null,lastGen=[],sculpt=null,lift=null;
 const $=id=>document.getElementById(id);
 let clockOff=0;const netNow=()=>Date.now()+clockOff;   // Firebase's server clock offset, when there is one (dice land in step)
-function push(){if(roomCtx)return;hist.push(JSON.stringify(st));if(hist.length>80)hist.shift();updUndo()}
+function push(){if(roomCtx)return;lockTowns();hist.push(JSON.stringify(st));if(hist.length>80)hist.shift();updUndo()}
 function undo(){if(!hist.length||mp.role==='player')return;signClose();const old=st;st=JSON.parse(hist.pop());redrawChanged(old);
   sel=null;draft=[];save();syncUI();updUndo()}
 // st was just replaced (undo, or a shared map arriving): redraw only what differs from old
@@ -1346,14 +1348,23 @@ function paintMap(img,R,seed,opts={}){
     for(const[x,y,nx,ny]of smp)for(const side of [-3,3])P2(x+nx*side,y+ny*side,C.rail)}
   const cov=new Uint8Array(W*H);drawCastles(R,data,put,cov,seed,opts.noScatter?null:CPARTS);
   if(opts.noScatter)return gen;
-  const emit=(pre,o)=>{const key=`${pre}:${Math.round(o.x+OX)}:${Math.round(o.y+OY)}`;gen.push({key,o:{...o,x:o.x+OX,y:o.y+OY}});if(!skip.has(key))drawObject(data,W,H,o)};
+  const emit=(pre,o,tw)=>{const key=`${pre}:${Math.round(o.x+OX)}:${Math.round(o.y+OY)}`;gen.push({key,o:{...o,x:o.x+OX,y:o.y+OY},...tw?{oi:tw.oi,sg:tw.sg,pre}:{}});if(!skip.has(key))drawObject(data,W,H,o)};
+  // a town or citadel whose layout was kept (op.lk, see Keep buildings in place) puts back the same buildings in the same spots,
+  // leaving out any whose footprint is no longer its ground (painted over with lava, water, a road...), and their props with them
+  const kept=(oi,inT,tw)=>{const op=R.ops[oi];if(!lkOk(op))return false;const[ax,ay]=op.pts[0];let bOk=false;
+    for(const[pre,k,dx,dy,v]of op.lk.b){const x=ax+dx,y=ay+dy;
+      if(pre[0]==='t'||pre[0]==='h'){const[w,h]=SIZE[k],x0=Math.round(x-w/2),y0=Math.round(y-h/2);bOk=true;
+        for(let yy=y0;yy<y0+h&&bOk;yy++)for(let xx=x0;xx<x0+w;xx++)if(xx<0||yy<0||xx>=W||yy>=H||!inT(yy*W+xx)){bOk=false;break}
+        if(bOk)emit(pre,{k,x,y,v},tw)}
+      else if(bOk&&inT((y|0)*W+(x|0)))emit(pre,{k,x,y},tw)}
+    return true};
   const blocked=i=>mW[i]||dWo[i]<=2||mM[i]||cliff[i]||ol[i]||face[i]||mR[i]||dRo[i]<=1||rockTop(i)||rail[i]||mLv[i]||dLvo[i]<=2||mSk[i]||mCi[i]||cov[i]||L[i]===15||L[i]===16;
   // ---- towns: each town shape fills with S/M/L buildings and props ----
   // a town or citadel painted with Auto-buildings off (op.nb) keeps its ground but stays empty
   const nob=oi=>!!(R.ops&&R.ops[oi]&&R.ops[oi].nb);
   const towns=new Set();for(let i=0;i<W*H;i++)if(mT[i]&&!nob(own[i]))towns.add(own[i]);
   towns.forEach(oi=>{
-    const inT=q=>mT[q]&&own[q]===oi&&!face[q]&&!mR[q];
+    const inT=q=>mT[q]&&own[q]===oi&&!face[q]&&!mR[q],tw={oi,sg:lkSig(R.ops[oi])};if(kept(oi,inT,tw))return;
     const Rt=mulberry(seed*17+5+(sid[oi]||0)*13+oi),rects=[],town=[];
     let bx0=W,by0=H,bx1=0,by1=0;for(let i=0;i<W*H;i++)if(mT[i]&&own[i]===oi){const x=i%W,y=(i/W)|0;if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y}
     const S=new Int32Array((W+1)*(H+1));for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){row+=inT(y*W+x)?1:0;S[(y+1)*(W+1)+x+1]=S[y*(W+1)+x+1]+row}}
@@ -1369,15 +1380,15 @@ function paintMap(img,R,seed,opts={}){
       if(big&&bigA+SIZE[kind][0]*SIZE[kind][1]>tA*.34)continue;
       for(const kd of big?[kind]:[kind,'saloon','shack']){const[ww,hh]=SIZE[kd];if(fits(x,y,ww,hh)){rects.push([x,y,ww,hh]);if(big)bigA+=ww*hh;town.push({k:kd,x:x+ww/2,y:y+hh/2,v:Math.floor(Rt()*12)});break}}}
     const sk=sid[oi]||0;
-    town.sort((a,b)=>a.y-b.y).forEach(o=>{emit(`t${sk}:${o.k}`,o);const[w,h]=SIZE[o.k];
+    town.sort((a,b)=>a.y-b.y).forEach(o=>{emit(`t${sk}:${o.k}`,o,tw);const[w,h]=SIZE[o.k];
       const pr=Rt(),px=o.x+w/2+7,py=o.y+h/2-6;const okP=(xx,yy)=>inT((yy|0)*W+(xx|0));
-      if(pr<.35&&okP(px,py))emit(`p${sk}:b`,{k:'barrels',x:px,y:py});
-      else if(pr<.55&&okP(px,py))emit(`p${sk}:c`,{k:'crates',x:px,y:py});
-      else if(pr<.7&&okP(o.x-w/2+12,o.y+h/2+7))emit(`p${sk}:t`,{k:'trough',x:o.x-w/2+12,y:o.y+h/2+7})})});
+      if(pr<.35&&okP(px,py))emit(`p${sk}:b`,{k:'barrels',x:px,y:py},tw);
+      else if(pr<.55&&okP(px,py))emit(`p${sk}:c`,{k:'crates',x:px,y:py},tw);
+      else if(pr<.7&&okP(o.x-w/2+12,o.y+h/2+7))emit(`p${sk}:t`,{k:'trough',x:o.x-w/2+12,y:o.y+h/2+7},tw)})});
   // ---- infernal citadels: like towns, each citadel shape fills with spires and forges, then cages; spikes and bone piles beside them ----
   const cits=new Set();for(let i=0;i<W*H;i++)if(mCi[i]&&!nob(own[i]))cits.add(own[i]);
   cits.forEach(oi=>{
-    const inT=q=>mCi[q]&&own[q]===oi&&!face[q]&&!mR[q]&&!mSk[q];
+    const inT=q=>mCi[q]&&own[q]===oi&&!face[q]&&!mR[q]&&!mSk[q],tw={oi,sg:lkSig(R.ops[oi])};if(kept(oi,inT,tw))return;
     const Rt=mulberry(seed*23+9+(sid[oi]||0)*13+oi),rects=[],town=[];
     let bx0=W,by0=H,bx1=0,by1=0;for(let i=0;i<W*H;i++)if(mCi[i]&&own[i]===oi){const x=i%W,y=(i/W)|0;if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y}
     const S=new Int32Array((W+1)*(H+1));for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){row+=inT(y*W+x)?1:0;S[(y+1)*(W+1)+x+1]=S[y*(W+1)+x+1]+row}}
@@ -1391,10 +1402,10 @@ function paintMap(img,R,seed,opts={}){
       if(big&&bigA+SIZE[kind][0]*SIZE[kind][1]>tA*.3)continue;
       for(const kd of big?[kind]:[kind,'hcage']){const[ww,hh]=SIZE[kd];if(fits(x,y,ww,hh)){rects.push([x,y,ww,hh]);if(big)bigA+=ww*hh;town.push({k:kd,x:x+ww/2,y:y+hh/2,v:Math.floor(Rt()*12)});break}}}
     const sk=sid[oi]||0;
-    town.sort((a,b)=>a.y-b.y).forEach(o=>{emit(`h${sk}:${o.k}`,o);const[w,h]=SIZE[o.k];
+    town.sort((a,b)=>a.y-b.y).forEach(o=>{emit(`h${sk}:${o.k}`,o,tw);const[w,h]=SIZE[o.k];
       const pr=Rt(),px=o.x+w/2+6,py=o.y+h/2-6;const okP=(xx,yy)=>inT((yy|0)*W+(xx|0));
-      if(pr<.35&&okP(px,py))emit(`q${sk}:s`,{k:'spike',x:px,y:py});
-      else if(pr<.55&&okP(px,py))emit(`q${sk}:b`,{k:'bonepile',x:px,y:py+3})})});
+      if(pr<.35&&okP(px,py))emit(`q${sk}:s`,{k:'spike',x:px,y:py},tw);
+      else if(pr<.55&&okP(px,py))emit(`q${sk}:b`,{k:'bonepile',x:px,y:py+3},tw)})});
   // ---- scatter ----
   const free=(x,y,r)=>{if(x-r<0||y-r<0||x+r>=W||y+r>=H)return false;for(let yy=y-r;yy<=y+r;yy++)for(let xx=x-r;xx<=x+r;xx++){const q=yy*W+xx;if(blocked(q)||mT[q])return false}return true};
   const CS=9;
@@ -1636,7 +1647,9 @@ const swCache={};
 function buildPaints(){const box=$('paints');box.replaceChildren();
   if(tab==='ground'){TERR.forEach((t,i)=>{if(t.hidden)return;if(t.sep)box.append(tsep());swCache['g'+i]=swCache['g'+i]||groundSwatch(i);box.append(itemBtn('p-g'+i,swCache['g'+i],t.name,t.sub,t.key,()=>pickPaint({layer:'ground',t:i})))});
     // Town and Infernal citadel: Auto-buildings on/off (for the new paint, or the selected shape)
-    const sp=tsep();sp.id='bld-sep';const b=document.createElement('button');b.className='sw';b.id='p-bld';b.onclick=toggleBld;box.append(sp,b)}
+    const sp=tsep();sp.id='bld-sep';const b=document.createElement('button');b.className='sw';b.id='p-bld';b.onclick=toggleBld;box.append(sp,b);
+    // any ground: Keep buildings in place on/off (painting near a town or citadel leaves its buildings where they are)
+    const kp=tsep();kp.id='keep-sep';const k=document.createElement('button');k.className='sw';k.id='p-keep';k.onclick=toggleKeepBld;box.append(kp,k)}
   else{HSTYLE.forEach((e,i)=>{const k='hs'+i;swCache[k]=swCache[k]||elevSwatch({h:1,s:e.s});box.append(itemBtn('p-hs'+i,swCache[k],e.name,e.sub,String(i+1),()=>pickHillStyle(e.s)))});
     // the selected hill or cliff: one level down / up (also ↓ ↑, or drag it)
     const lv=document.createElement('div');lv.className='seg walkr';lv.id='hlevel';lv.setAttribute('role','group');lv.setAttribute('aria-label','Height of the selected hill or cliff');
@@ -1836,6 +1849,29 @@ function toggleBld(){const op=bldSel();
   if(op){push();if(op.nb)delete op.nb;else op.nb=1;markOp(op);save()}
   else{autoBld=!autoBld;try{localStorage.setItem('dustmap-autobld',autoBld?'1':'0')}catch(e){}}
   syncUI()}
+// ---- keep buildings in place ----
+// A town or citadel lays its buildings out from scratch whenever its ground changes, so painting lava, water or a road across
+// (or next to) one used to reshuffle every building in it. With Keep buildings in place on (the default, remembered per browser
+// in dustmap-keepbld), every edit first stores each town's current layout on its op: op.lk = {s, b:[[prefix, kind, dx, dy, v]...]},
+// positions relative to the op's first point. paintMap then puts back exactly those buildings and props, dropping only the ones
+// whose footprint is no longer that town's ground (they come back if the paint over them is removed). The layout belongs to the
+// town's outline (s, lkSig): reshaping the town, brushing more onto it or Reroll lay it out fresh. Turning it off clears the
+// kept layouts at the next edit, so towns lay themselves out again around whatever is painted. It rides with the map, so every
+// page in a live session draws the same buildings.
+let keepBld=true;try{keepBld=localStorage.getItem('dustmap-keepbld')!=='0'}catch(e){}
+function lkSig(op){if(!op||!op.pts||!op.pts.length)return'';const[ax,ay]=op.pts[0];
+  const j=JSON.stringify([op.t,op.kind,op.r||0,op.br||0,op.rs||0,op.sid||0,op.pts.map(q=>[q[0]-ax,q[1]-ay])]);let h=2166136261;
+  for(let i=0;i<j.length;i++){h^=j.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+'.'+op.pts.length}
+function lkOk(op){return!!(op&&op.lk&&op.lk.s===lkSig(op))}
+function lockTowns(){
+  if(!keepBld){st.ops.forEach(o=>{delete o.lk});return}
+  if(!lastR)return;const by=new Map();
+  for(const g of lastGen)if(g.oi!==undefined){if(!by.has(g.oi))by.set(g.oi,[]);by.get(g.oi).push(g)}
+  by.forEach((list,oi)=>{const op=st.ops[oi];if(!op||op.layer!=='ground'||!BLDT.includes(op.t)||op.nb||lkOk(op))return;const s=lkSig(op);
+    if(list.some(g=>g.sg!==s))return;   // drawn from an older outline (a redraw is still pending): leave it
+    const[ax,ay]=op.pts[0],r2=v=>Math.round(v*100)/100;
+    op.lk={s,b:list.map(g=>{const e=[g.pre,g.o.k,r2(g.o.x-ax),r2(g.o.y-ay)];if(g.o.v!==undefined)e.push(g.o.v);return e})}})}
+function toggleKeepBld(){keepBld=!keepBld;try{localStorage.setItem('dustmap-keepbld',keepBld?'1':'0')}catch(e){}syncUI()}
 function hSel(){if(!sel||sel.type!=='op')return null;const op=st.ops[sel.i];return op&&op.layer==='height'&&(tool==='select'||railOf()==='height')?op:null}
 // Hill or Cliff: the style for new strokes and shapes, and for the selected one if it is raised
 function pickHillStyle(s){hillStyle=s;heightPaint={...heightPaint,s};const op=hSel();
@@ -2757,6 +2793,11 @@ function syncUI(){if(roomCtx)return;
      const nm='Auto-buildings: '+(on?'on':'off');b.dataset.tip=nm;b.setAttribute('aria-label',nm);
      b.dataset.sub=op?(on?'This shape fills with '+what+'. Click to clear them and keep just the ground':'This shape is just ground. Click to fill it with '+what):
        (on?'New '+TERR[paint.t].name.toLowerCase()+' fills with '+what+'. Click to paint just the ground':'Paints just the ground, no '+what+'. Click to turn them back on')}}}
+  {const b=$('p-keep');if(b){const show=tab==='ground'&&paint.layer==='ground'&&tool!=='select'&&mp.role!=='player';b.hidden=$('keep-sep').hidden=!show;
+     if(show){b.setAttribute('aria-pressed',String(keepBld));if(b.dataset.on!==String(keepBld)){b.dataset.on=String(keepBld);b.innerHTML=svgI(keepBld?'keep':'keepoff',2)}
+       const nm='Keep buildings in place: '+(keepBld?'on':'off');b.dataset.tip=nm;b.setAttribute('aria-label',nm);
+       b.dataset.sub=keepBld?'Painting over or next to a town or citadel leaves its buildings where they are; only ones painted over go. Click to let towns lay out again':
+         'Towns and citadels lay their buildings out again whenever ground around them changes. Click to keep them in place'}}}
   {const ho=hSel(),sty=ho&&ho.h>0?ho.s:ho&&ho.h<0?-1:hillStyle;HSTYLE.forEach((e,i)=>{const b=$('p-hs'+i);if(b)b.setAttribute('aria-pressed',String(sty===e.s))});
    const lv=$('hlevel');if(lv){lv.hidden=$('hl-sep').hidden=!ho;if(ho){$('hl-v').textContent=ho.h>0?'+'+ho.h:ho.h<0?'−'+-ho.h:'Flat';$('hl-v').title=elevName(ho.h,ho.s);$('hl-dn').disabled=ho.h<=HMIN;$('hl-up').disabled=ho.h>=HMAX}}}
   {if(!objMix&&!objKind.startsWith('tok:')&&(objCatOf(objKind)!==objCat||objCat==='decor'&&decorSubOf(objKind)!==objSub)){objCat=objCatOf(objKind);if(objCat==='decor')objSub=decorSubOf(objKind);showObjCat()}const mix=objMix&&!objKind.startsWith('stamp:');OBJ.forEach(o=>$('o-'+o.k).setAttribute('aria-pressed',String(mix?mixKinds.has(o.k):objKind===o.k)))}
@@ -2941,7 +2982,10 @@ function libClean(s){s=migrate(s&&typeof s==='object'?s:null);if(!s||!Array.isAr
     &&(o.layer==='ground'?Number.isInteger(o.t)&&o.t>=0&&o.t<TERR.length:Number.isFinite(o.h)));
   s.ops.forEach(o=>{   // merged brush strokes: part starts must be increasing indices inside pts, one radius per part
     if(o.br!==undefined&&!(o.kind==='stroke'&&Array.isArray(o.br)&&o.br.length&&o.br.every((v,k)=>Number.isInteger(v)&&v>0&&v<o.pts.length&&(!k||v>o.br[k-1]))))delete o.br;
-    if(o.rs!==undefined&&!(o.br&&Array.isArray(o.rs)&&o.rs.length===o.br.length+1&&o.rs.every(v=>Number.isFinite(v)&&v>0)))delete o.rs});
+    if(o.rs!==undefined&&!(o.br&&Array.isArray(o.rs)&&o.rs.length===o.br.length+1&&o.rs.every(v=>Number.isFinite(v)&&v>0)))delete o.rs;
+    // a kept town layout (Keep buildings in place): [prefix, kind, dx, dy, look?] entries of known kinds
+    if(o.lk!==undefined&&!(o.lk&&typeof o.lk.s==='string'&&Array.isArray(o.lk.b)&&o.lk.b.length<=2000&&o.lk.b.every(e=>Array.isArray(e)&&typeof e[0]==='string'&&/^[thpq]\d*:/.test(e[0])
+      &&SIZE[e[1]]&&Number.isFinite(e[2])&&Number.isFinite(e[3])&&(e[4]===undefined||Number.isInteger(e[4])&&e[4]>=0&&e[4]<12))))delete o.lk});
   s.objects=(Array.isArray(s.objects)?s.objects:[]).filter(o=>o&&OBJ.some(q=>q.k===o.k)&&Number.isFinite(o.x)&&Number.isFinite(o.y));
   s.tokens=(Array.isArray(s.tokens)?s.tokens:[]).filter(t=>t&&Number.isInteger(t.s)&&t.s>=0&&t.s<SHEETS.length&&Number.isFinite(t.x)&&Number.isFinite(t.y));
   s.skip=(Array.isArray(s.skip)?s.skip:[]).filter(k=>typeof k==='string');
