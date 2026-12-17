@@ -3085,7 +3085,7 @@ $('libpaste').onclick=()=>{const t=$('libtext').value.trim();if(!t)return libSay
 // ================= play together (Phase 4) =================
 // Live sessions use the page's claude.ai capabilities; with none (a plain file) the editor is single-player as before.
 // db holds what someone arriving late needs; only the DM's page writes it (rules make it Editor/owner-only):
-//   live/session      { live, dm: user id, assign: { <token sheet>: user id } }
+//   live/session      { live, dm: user id, assign: { <token sheet>: user id }, pc: players' cursors show (default off) }
 //   live/map          { rev, n, name }  +  live/map/parts/p0..p(n-1) { rev, s }   the map minus tokens, as JSON text in chunks
 //   live/tokens       { rev, list: [{ id, s, x, y, o, r }] }   r = the tokens rev when that token last moved
 // Players never write db. What they do travels in room presence, which anyone may set:
@@ -3172,7 +3172,10 @@ const roomSees=rm=>!roomOk(rm)||(mp.role==='dm'?rm===lib.cur:mp.role==='player'?
 const CHUNK=150000,fin=v=>Number.isFinite(+v)&&v!==null&&v!=='';
 function mpCleanSess(d){if(!d||typeof d!=='object')return null;const assign={};
   if(d.assign&&typeof d.assign==='object')for(const[k,v]of Object.entries(d.assign))if(/^\d+$/.test(k)&&typeof v==='string')assign[k]=v;
-  return{live:!!d.live,dm:typeof d.dm==='string'?d.dm:null,assign}}
+  return{live:!!d.live,dm:typeof d.dm==='string'?d.dm:null,assign,pc:!!d.pc}}
+// players' mouse cursors stay private unless the DM turns on Show players' cursors (live/session pc). Pings, pointing and measuring always show.
+const curShared=()=>mp.role==='dm'?!curHide:!!(mp.sess&&mp.sess.pc);
+const peerCurOk=by=>!!(mp.sess&&(mp.sess.pc||by===mp.sess.dm));
 
 // ---- Firebase: the same db / room / user shapes, for the page hosted outside claude.ai ----
 // Set by build_dustmap.py from app/firebase_config.json (public web config; access is enforced by firebase/database.rules.json).
@@ -3351,7 +3354,7 @@ function mpPinged(x,y){if(mp.role!=='off')mp.pres.ping={x:Math.round(x),y:Math.r
 function mpTick(){if(!mp.room)return;let pr;
   if(mp.role==='off'){if(!mp.sent)return;pr={rm:null,cur:null,ptr:null,meas:null,drag:null,ping:null,mv:null,pick:null,ch:null,go:null,tp:null,ks:null,th:null,rl:null}}
   else{const tk=drag&&drag.kind==='token'?st.tokens[drag.i]:null,hd=pointer&&pointer.down?pointer.trail[pointer.trail.length-1]:null;
-    pr={rm:mp.role==='dm'?lib.cur:mp.myRoom||null,cur:!(mp.role==='dm'&&curHide)&&hover&&hover[0]>=0&&hover[1]>=0&&hover[0]<=W&&hover[1]<=H?[Math.round(hover[0]),Math.round(hover[1])]:null,
+    pr={rm:mp.role==='dm'?lib.cur:mp.myRoom||null,cur:curShared()&&hover&&hover[0]>=0&&hover[1]>=0&&hover[0]<=W&&hover[1]<=H?[Math.round(hover[0]),Math.round(hover[1])]:null,
       ptr:hd?[Math.round(hd.x),Math.round(hd.y)]:null,meas:measure?{a:measure.a,b:measure.b}:null,
       drag:tk&&tk.id?{id:tk.id,x:Math.round(tk.x),y:Math.round(tk.y)}:null,ping:mp.pres.ping||null,mv:mp.pres.mv||null,pick:Number.isInteger(mp.pres.pick)?mp.pres.pick:null,ch:mp.role==='player'&&myChar?{c:myChar,n:myCharN}:null,go:mp.role==='player'&&mp.pres.go||null,bm:mp.role==='dm'&&mp.pres.bm||null,ini:mp.role==='dm'?iniPres():null,tp:TESTPLAYER?1:null,ks:kPres(),th:mp.role==='player'&&mp.pres.th||null,rl:mp.pres.rl||null}}
   const j=JSON.stringify(pr);if(j===mp.sent)return;mp.sent=mp.role==='off'?'':j;mp.room.presence(pr).catch(()=>{})}
@@ -3435,7 +3438,7 @@ function mpDraw(){if(mp.role==='off'||!mp.peers.length)return;const now=performa
       const sig=ks.id+':'+ks.n;let s=mp.ksSeen.get(p.peer);if(!s||s.sig!==sig){s={sig,t:now};mp.ksSeen.set(p.peer,s)}
       const al=Math.min(1,1-(now-s.t-KFADE)/2000);if(al>0)drawSteps(ks.p.map(q=>q.map(Number)),Math.max(0,Math.round(+ks.n)),rgb,who,al)}
     const tr=mp.trails.get(p.peer);if(tr){if(!tr.down&&now-tr.end>TAIL)mp.trails.delete(p.peer);else drawTrail(tr.pts,tr.down,rgb,now)}
-    if(ptOk(pr.cur)&&!(tr&&tr.down)){const x=+pr.cur[0]*Z,y=+pr.cur[1]*Z;
+    if(ptOk(pr.cur)&&!(tr&&tr.down)&&peerCurOk(p.by)){const x=+pr.cur[0]*Z,y=+pr.cur[1]*Z;
       ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+12,y+5);ctx.lineTo(x+5,y+12);ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.strokeStyle='#1d1b22';ctx.lineWidth=1.5;ctx.stroke();
       ctx.font='600 12px "Work Sans", system-ui, sans-serif';const tw=ctx.measureText(who).width;
       ctx.fillStyle='rgba(29,27,34,.88)';ctx.beginPath();ctx.roundRect(x+12,y+12,tw+12,20,5);ctx.fill();ctx.fillStyle=col;ctx.fillText(who,x+18,y+26)}}}
@@ -3504,6 +3507,9 @@ function mpRender(){if($('mpmodal').hidden)return;const box=$('mpbody');box.repl
     if(TESTPLAYER)button('Close test player','',()=>{try{window.name=''}catch(e){}window.close();setTimeout(()=>{location.href=location.pathname+location.search+location.hash},300)},a).title='Back to your own view';
     else button('Copy room link',amDM?'primary':'',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(link);b.textContent='Copied'}catch(err){mpSay('Copy this link: '+link)}setTimeout(()=>b.textContent='Copy room link',1500)},a)}
   // running the session is the DM's job: players (the room's owner included, while someone else is DM) don't get End session
+  if(amDM){const a=document.createElement('div');a.className='mpacts';box.append(a);
+    const c=button(s.pc?'Hide players’ cursors':'Show players’ cursors','',()=>mpWrite({...s,pc:!s.pc}),a);c.id='mppc';c.setAttribute('aria-pressed',String(!!s.pc));
+    para(s.pc?'Everyone sees where each player’s mouse is.':'Players’ mouse cursors are hidden from everyone. Their pings, pointing and measuring still show.','note')}
   if(amDM){const a=document.createElement('div');a.className='mpacts';box.append(a);button('End session','warn',()=>mpWrite({...s,live:false}),a)}
   if(amDM)para(invite,'note')}
 // players: choose your token, one each; taken ones show who has them. A click selects it, "Play as …" (or a double click)
