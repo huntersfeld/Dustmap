@@ -25,6 +25,7 @@ try{
   const S=p=>p.evaluate(()=>window.__dustmap());
   const scr=async(p,x,y)=>{const d=await S(p),box=await (await p.$('#map')).boundingBox();return[box.x+(x-d.cam.x)*d.Z,box.y+(y-d.cam.y)*d.Z]};
   const clickMap=async(p,x,y)=>{await p.mouse.click(...await scr(p,x,y));await p.waitForTimeout(200)};
+  const dblMap=async(p,x,y)=>{await p.mouse.dblclick(...await scr(p,x,y));await p.waitForTimeout(300)};
   const dragMap=async(p,from,to)=>{const a=await scr(p,...from),c=await scr(p,...to);await p.mouse.move(...a);await p.mouse.down();
     for(let k=1;k<=8;k++){await p.mouse.move(a[0]+(c[0]-a[0])*k/8,a[1]+(c[1]-a[1])*k/8);await p.waitForTimeout(30)}await p.mouse.up();await p.waitForTimeout(300)};
   const lib=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('dustmap-library')));
@@ -60,18 +61,26 @@ try{
   // clicking your own token still drags it, never throws
   const th0=(await S(p1)).throws;await clickMap(p1,mine.x,mine.y-6);if((await S(p1)).throws!==th0)fail('clicking your own token should not throw');
 
-  // the Attack tool: players have it, the DM doesn't. A drag toward the snake flings at it; a drag away lands in the dirt.
+  // the Attack tool: players have it, the DM doesn't. A double-click on the snake flings at it; one on open ground lands in the dirt there;
+  // a click on an enemy throws once, even as a double-click; a single click on open ground or a drag throws nothing (a drag moves the view).
   if(!(await p1.isVisible('#t-attack')))fail('players should have the Attack tool');if(await dm.isVisible('#t-attack'))fail('the DM should not have the Attack tool');
   await p1.click('#t-attack');if((await S(p1)).tool!=='attack')fail('Attack tool should be picked');
   const thrown=()=>p1.evaluate(()=>window.__dustmap().th);
-  {const a=await scr(p1,mine.x,mine.y-6),c=await scr(p1,snake.x,snake.y-6);await p1.mouse.move(...a);await p1.mouse.down();
-    for(let k=1;k<=8;k++){await p1.mouse.move(a[0]+(c[0]-a[0])*k/8,a[1]+(c[1]-a[1])*k/8);await p1.waitForTimeout(30)}
-    await wait(100);await p1.screenshot({path:path.join(OUT,'kill_mp_attack_aim.png')});await p1.mouse.up();await wait(300)}
+  const nTh=async()=>{const t=await thrown();return t.length?t[t.length-1].n:0};   // the log keeps the last few, so count by n
+  {const n=await nTh();await clickMap(p1,mine.x-60,mine.y-30);await wait(450);if(await nTh()!==n)fail('a single click on open ground should not throw')}
+  await p1.mouse.move(...await scr(p1,mine.x,mine.y));for(let i=0;i<4;i++){await p1.mouse.wheel(0,-120);await wait(80)}await wait(200);
+  {const n=await nTh(),c0=(await S(p1)).cam;await dragMap(p1,[mine.x-20,mine.y-30],[mine.x+10,mine.y-40]);const c1=(await S(p1)).cam;
+    if(await nTh()!==n)fail('a drag should not throw');if(Math.abs(c1.x-c0.x)<10)fail('a drag should move the view: '+JSON.stringify([c0,c1]));
+    await dragMap(p1,[mine.x+10,mine.y-40],[mine.x-20,mine.y-30]);for(let i=0;i<4;i++){await p1.mouse.wheel(0,120);await wait(80)}await wait(200)}
+  await p1.mouse.move(...await scr(p1,snake.x,snake.y-6),{steps:4});await wait(150);await p1.screenshot({path:path.join(OUT,'kill_mp_attack_aim.png')});
+  {const n=await nTh();await dblMap(p1,snake.x,snake.y-6);if(await nTh()!==n+1)fail('a double-click on the snake should throw once')}
   let th=await thrown();
-  if(!th.length||th[th.length-1].id!==snake.id)fail('a drag toward the snake should throw at it: '+JSON.stringify(th));
-  await wait(150);await p1.screenshot({path:path.join(OUT,'kill_mp_attack_drag.png')});await wait(400);
-  await dragMap(p1,[mine.x,mine.y-6],[mine.x-60,mine.y-30]);th=await thrown();
-  if(th[th.length-1].id!==''||th[th.length-1].tx>=mine.x)fail('a drag away should miss and land to the left: '+JSON.stringify(th[th.length-1]));
+  if(!th.length||th[th.length-1].id!==snake.id)fail('a double-click on the snake should throw at it: '+JSON.stringify(th));
+  await wait(150);await p1.screenshot({path:path.join(OUT,'kill_mp_attack_dbl.png')});await wait(400);
+  {const sx=mine.x-60,sy=mine.y-30;await dblMap(p1,sx,sy);th=await thrown();const e=th[th.length-1];
+    if(e.id!==''||Math.abs(e.tx-sx)>2||Math.abs(e.ty-sy)>2)fail('a double-click on open ground should land on that spot: '+JSON.stringify(e))}
+  await wait(400);{const sx=mine.x-400,sy=mine.y;await dblMap(p1,Math.max(4,sx),sy);th=await thrown();const e=th[th.length-1];
+    if(Math.hypot(e.tx-e.fx,e.ty-e.fy)>12*16+2)fail('a far double-click should be cut to 12 squares: '+JSON.stringify(e))}
   await until(async()=>(await S(dm)).throws>0||(await S(dm)).hits>0,'the DM sees the drag throws');
   if(!(await S(p1)).st.tokens.some(t=>t.s===44))fail('an unmarked snake should survive');
 
@@ -86,7 +95,7 @@ try{
   if((await S(p1)).st.tokens.find(t=>t.s===44).kl)fail('players should not get the killable mark');
 
   // the player throws again: the DM's page kills it, everyone sees it explode, and the gore reaches the player
-  await wait(400);await dragMap(p1,[mine.x-20,mine.y-6],[snake.x-20,snake.y-6]);   // the Attack tool, aimed from beside the token
+  await wait(400);await dblMap(p1,snake.x,snake.y-6);   // the Attack tool
   await until(async()=>(await S(p1)).kills>0,'player plays the death');
   await wait(200);await p1.screenshot({path:path.join(OUT,'kill_mp_explode.png')});
   await until(async()=>(await S(p1)).st.tokens.every(t=>t.s!==44),'the rattlesnake leaves the player map');
