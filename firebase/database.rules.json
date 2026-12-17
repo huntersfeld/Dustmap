@@ -2,7 +2,7 @@
   "rules": {
     "rooms": {
       "$room": {
-        ".read": "auth != null",
+        ".read": "auth != null && !data.child('banned').child(auth.uid).exists()",
         "owner": {
           ".write": "auth != null && !data.exists() && newData.val() === auth.uid"
         },
@@ -12,9 +12,16 @@
         "d": {
           ".write": "auth != null && (root.child('rooms').child($room).child('owner').val() === auth.uid || root.child('rooms').child($room).child('dm').val() === auth.uid)"
         },
+        "banned": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && (root.child('rooms').child($room).child('owner').val() === auth.uid || root.child('rooms').child($room).child('dm').val() === auth.uid) && $uid !== root.child('rooms').child($room).child('owner').val() && $uid !== auth.uid",
+            ".validate": "!newData.exists() || newData.val() === true"
+          }
+        },
         "people": {
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || !root.child('rooms').child($room).child('banned').child(auth.uid).exists())",
             ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length <= 40"
           }
         },
@@ -32,7 +39,7 @@
         },
         "presence": {
           "$tab": {
-            ".write": "auth != null && $tab.beginsWith(auth.uid + '_')",
+            ".write": "auth != null && $tab.beginsWith(auth.uid + '_') && (!newData.exists() || !root.child('rooms').child($room).child('banned').child(auth.uid).exists())",
             ".validate": "!newData.exists() || (newData.child('by').val() === auth.uid && newData.child('p').isString() && newData.child('p').val().length <= 4096)"
           }
         }
