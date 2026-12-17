@@ -26,6 +26,7 @@ try{
   const S=p=>p.evaluate(()=>window.__dustmap());
   const scr=async(p,x,y)=>{const d=await S(p),box=await (await p.$('#map')).boundingBox();return[box.x+(x-d.cam.x)*d.Z,box.y+(y-d.cam.y)*d.Z]};
   const clickMap=async(p,x,y)=>{await p.mouse.click(...await scr(p,x,y));await p.waitForTimeout(120)};
+  const dblMap=async(p,x,y)=>{await p.mouse.dblclick(...await scr(p,x,y));await p.waitForTimeout(120)};
 
   const dm=await open('u_dm',{owner:true,admin:true});
   const kinds=await dm.evaluate(()=>window.dustmapAttack.kinds.map(k=>k.k));if(!kinds.includes('lasso'))fail('lasso should be a kind');
@@ -58,7 +59,7 @@ try{
 
   // a hit
   const shots=[];const at=[60,200,330,480,640,800,1000,1500];let t0=Date.now();
-  await clickMap(p1,foe.x,foe.y-6);t0=Date.now()-120;
+  await dblMap(p1,foe.x,foe.y-6);t0=Date.now()-120;
   if((await last()).c!=='lasso'||(await last()).id!==foe.id)fail('should rope the enemy: '+JSON.stringify(await last()));
   for(const ms of at){const w=ms-(Date.now()-t0);if(w>0)await wait(w);shots.push(['hit',ms,await clip(p1)])}
   await until(async()=>{const t=(await S(dm)).st.tokens.find(t=>t.id===foe.id);return t&&t.tb===1},'DM page ties it');
@@ -66,10 +67,10 @@ try{
   await until(async()=>{const t=(await S(p1)).st.tokens.find(t=>t.id===foe.id);return t&&t.tb===1},'player sees it tied');
   await wait(600);shots.push(['tied (player)','',await clip(p1)]);shots.push(['tied (DM)','',await clip(dm)]);
 
-  // a miss: drag up and right, over the enemy's head
-  await wait(400);{const a=await scr(p1,mine.x,mine.y-8),z=await scr(p1,mine.x+44,mine.y-44);await p1.mouse.move(...a);await p1.mouse.down();await p1.mouse.move(a[0]+10,a[1]-10,{steps:3});await p1.mouse.move(...z,{steps:4});
-    shots.push(['aim','',await clip(p1)]);await p1.mouse.up();t0=Date.now()}
-  if((await last()).id!=='')fail('drag should miss: '+JSON.stringify(await last()));
+  // a miss: double-click up and right, over the enemy's head
+  await wait(400);{const z=await scr(p1,mine.x+44,mine.y-44);await p1.mouse.move(...z,{steps:4});await wait(80);
+    shots.push(['aim','',await clip(p1)]);await p1.mouse.dblclick(...z);t0=Date.now()}
+  if((await last()).id!=='')fail('double-click over its head should miss: '+JSON.stringify(await last()));
   for(const ms of[300,600,900,1200,1600]){const w=ms-(Date.now()-t0);if(w>0)await wait(w);shots.push(['miss',ms,await clip(p1)])}
 
   // untie: the DM selects it and presses Untie

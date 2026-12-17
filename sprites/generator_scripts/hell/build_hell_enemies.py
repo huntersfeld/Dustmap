@@ -191,6 +191,41 @@ def _horned():
     return dict(parts=ps, fx=fx)
 
 
+def _golem():
+    g = HE.E['golem']['grid']
+    ps = [part('head', lambda x, y, c: y <= 9 and 14 <= x <= 29, Z0, HAT, z=5),
+          part('fists', lambda x, y, c: y >= 25 and (x <= 9 or x >= 34), Z0, LATE, z=4),
+          part('body', lambda x, y, c: y <= 26, Z0, B, z=3),
+          part('legs', lambda x, y, c: True, z=2)]
+
+    def patch(f):   # magma seams shimmer pixel by pixel; the chest core flares white on the in-breath
+        out = []
+        for y, r in enumerate(g):
+            for x, ch in enumerate(r):
+                if ch in 'Ll':
+                    h = (x * 73 + y * 151 + f * 29) % 9
+                    if h < 2:
+                        out.append((x, y, 'l' if ch == 'L' else 'c'))
+                    elif h == 2:
+                        out.append((x, y, 'L' if ch == 'l' else 'o'))
+                    elif ch == 'l' and 12 <= y <= 17 and f in (3, 4):
+                        out.append((x, y, 'c'))
+        return out
+
+    def fx(f, a, off):   # lava drips off the knuckles; sparks rise off the shoulders; the chest core glows
+        bx, by = off['body']; fx_, fy = off['fists']
+        for x, ph in ((3, 0), (40, 4)):
+            k = (f + ph) % 8
+            if k < 4:
+                put(a, x + fx_, 33 + fy + k, (255, 150 + 20 * (3 - k), 50, 240 - 40 * k))
+        for i, (x, y) in enumerate([(6, 4), (37, 4), (12, 5)]):
+            k = (f + i * 3) % 8
+            if k < 5:
+                put(a, x + bx + (k % 2), y + by - k, (255, 170, 70, 220 - 40 * k))
+        glow(a, 21 + bx, 14 + by, (255, 170, 80), r=3, al=70 if f in (2, 3, 4) else 40)
+    return dict(parts=ps, patch=patch, fx=fx)
+
+
 for k in HE.ORDER:
     S[k] = globals()['_' + k]
 
@@ -292,7 +327,7 @@ def lineup(items, cols, Z, title, sub, gif):
 
 
 base = [(name, frs) for k, name, v, frs in entries if v is None]
-fr = lineup(base, 6, 6, 'Hell enemies', 'brimstone set, 32x32 tokens at 6x (horned devil and pit fiend are Large, 64x64)', False)
+fr = lineup(base, 6, 6, 'Hell enemies', 'brimstone set, 32x32 tokens at 6x (horned devil, pit fiend and lava golem are Large, 64x64)', False)
 fr[0].save(os.path.join(OUT, 'hell_enemies_lineup.png'))
 fr = lineup(base, 6, 5, 'Hell enemies - idle', '', True)
 fr[0].save(os.path.join(OUT, 'hell_enemies_idle_lineup.gif'), save_all=True, append_images=fr[1:], duration=150, loop=0)

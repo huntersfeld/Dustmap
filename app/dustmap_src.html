@@ -794,7 +794,7 @@ OBJ.push(
  {k:'hcage',name:'Soul cage',sub:'Iron cage with a prisoner, 2×2 squares',g:'Hell'},{k:'bonepile',name:'Bone pile',sub:'Bones and skulls, about 1 square',g:'Hell'},
  {k:'spike',name:'Impaling spike',sub:'A skull on an iron spike',g:'Hell'},{k:'hchains',name:'Hanging chains',sub:'Chains on a frame',g:'Hell'},
  {k:'gibbet',name:'Gibbet cage',sub:'A hanging cage with a skeleton',g:'Hell'},{k:'obsidian',name:'Obsidian shards',sub:'Glassy black rock spikes',g:'Hell'},
- {k:'vent',name:'Sulfur vent',sub:'A crusted yellow vent',g:'Hell'},{k:'dstatue',name:'Demon statue',sub:'Winged stone demon on a plinth',g:'Hell'},
+ {k:'vent',name:'Sulfur vent',sub:'A crusted yellow vent · sulfur vapor rises from it',g:'Hell'},{k:'dstatue',name:'Demon statue',sub:'Winged stone demon on a plinth',g:'Hell'},
  {k:'throne',name:'Infernal throne',sub:'Obsidian and bone',g:'Hell'},{k:'anvil',name:'Hell-forge anvil',sub:'Glows red-hot',g:'Hell'},
  {k:'sigil',name:'Floor sigil',sub:'A glowing rune circle on the floor',g:'Hell'},
  {k:'brazier',name:'Hellfire brazier',sub:'Iron fire bowl · flickers and glows',g:'Hell'},{k:'fissure',name:'Lava fissure',sub:'A glowing crack in the ground',g:'Hell'},
@@ -882,6 +882,8 @@ const ICON={select:'M6 3l13 8-6 1.5-3 6z',
  hide:'M3 3l18 18 M10.6 5.1A10 10 0 0112 5c6 0 10 7 10 7a17 17 0 01-3.2 3.9 M6.6 6.6A17 17 0 002 12s4 7 10 7a9.6 9.6 0 005.4-1.6',
  bld:'M4 11l8-6 8 6 M6 9.5V20h12V9.5 M10 20v-5h4v5',
  bldoff:'M4 11l8-6 8 6 M6 9.5V20h12V9.5 M10 20v-5h4v5 M3 3l18 18',
+ keep:'M4 11l8-6 8 6 M6 9.5V20h12V9.5 M9.5 14.5h5v4h-5z M10.5 14.5v-1a1.5 1.5 0 013 0v1',
+ keepoff:'M4 11l8-6 8 6 M6 9.5V20h12V9.5 M9.5 14.5h5v4h-5z M10.5 14.5v-1a1.5 1.5 0 013 0v1 M3 3l18 18',
  box:'M4 4h4 M12 4h4 M20 4v4 M20 12v4 M20 20h-4 M12 20H8 M4 20v-4 M4 12V8',
  showall:'M3 3h18v18H3z M7 12s2-3 5-3 5 3 5 3-2 3-5 3-5-3-5-3z',
  hideall:'M3 3h18v18H3z M7 9h10 M7 13h10 M7 17h6',
@@ -980,7 +982,7 @@ let pointer=null,draft=[],stroke=null,hover=null,sel=null,drag=null,hist=[],fram
 let dirty=true,objDirty=true,lastR=null,lastGen=[],sculpt=null,lift=null;
 const $=id=>document.getElementById(id);
 let clockOff=0;const netNow=()=>Date.now()+clockOff;   // Firebase's server clock offset, when there is one (dice land in step)
-function push(){if(roomCtx)return;hist.push(JSON.stringify(st));if(hist.length>80)hist.shift();updUndo()}
+function push(){if(roomCtx)return;lockTowns();hist.push(JSON.stringify(st));if(hist.length>80)hist.shift();updUndo()}
 function undo(){if(!hist.length||mp.role==='player')return;signClose();const old=st;st=JSON.parse(hist.pop());redrawChanged(old);
   sel=null;draft=[];save();syncUI();updUndo()}
 // st was just replaced (undo, or a shared map arriving): redraw only what differs from old
@@ -1120,7 +1122,7 @@ PATTERNS.cinder=[['.oo..','orro.','orrdo','.sss.'],{r:'cinder',o:'out',d:'cinder
 const SHADOW=[50,24,34,72];
 const SPR=new Map();
 function sprite(k,v,sz){v=(v||0)%12;const key=k+':'+v+(sz?':'+sz[0]+'x'+sz[1]:'');if(SPR.has(key))return SPR.get(key);
-  const[w,h]=sz||SIZE[k],gl=(k==='lantern'||k==='crystals')?14:HGLOW[k]?HGLOW[k][2]:0,sw=w+6+gl*2,sh=h+5+gl*2,px=new Uint8ClampedArray(sw*sh*4),body=new Uint8Array(sw*sh);
+  const[w,h]=sz||SIZE[k],gl=(k==='lantern'||k==='crystals')?14:k==='hellgate'&&sz?hellgateGlow(w,h)[2]:HGLOW[k]?HGLOW[k][2]:0,sw=w+6+gl*2,sh=h+5+gl*2,px=new Uint8ClampedArray(sw*sh*4),body=new Uint8Array(sw*sh);
   const put=(x,y,c)=>{x=Math.round(x)+1+gl;y=Math.round(y)+1+gl;if(x<0||y<0||x>=sw||y>=sh)return;const i=y*sw+x;px[i*4]=c[0];px[i*4+1]=c[1];px[i*4+2]=c[2];px[i*4+3]=255;body[i]=1};
   const R=(x,y,ww,hh,c)=>{for(let j=0;j<hh;j++)for(let i=0;i<ww;i++)put(x+i,y+j,typeof c==='function'?c(x+i,y+j):c)};
   const E=(cx,cy,rx,ry,c)=>{for(let y=Math.floor(cy-ry)-1;y<=Math.ceil(cy+ry);y++)for(let x=Math.floor(cx-rx)-1;x<=Math.ceil(cx+rx);x++){const dx=(x+.5-cx)/rx,dy=(y+.5-cy)/ry;if(dx*dx+dy*dy<=1)put(x,y,typeof c==='function'?c(x,y):c)}};
@@ -1169,6 +1171,7 @@ function sprite(k,v,sz){v=(v||0)%12;const key=k+':'+v+(sz?':'+sz[0]+'x'+sz[1]:''
   else if(k==='rubble'){for(const[cx,cy,rx,ry]of[[4,7,4,3.5],[10,8,5,3.5],[7,4,3.5,3],[13,4,2.5,2.2],[2,3,2,1.8]])E(cx,cy,rx,ry,(x,y)=>x+y<cx+cy-1?C.rockl:x+y>cx+cy+1?C.rockd:C.rock)}
   else if(k==='crystals'){glow(6,7,10,[170,150,255]);const sh=(x0,y0,x1,y1,wd)=>{for(let t=0;t<=1;t+=.05){const x=x0+(x1-x0)*t,y=y0+(y1-y0)*t,ww=wd*(1-t*.7);for(let k=-ww;k<=ww;k+=.5)put(x+k,y,t>.75?C.crystl:k<0?C.cryst:C.crystd)}};
     sh(6,11,6,0,2.2);sh(3,11,1,4,1.6);sh(9,11,11,5,1.6)}
+  else if(k==='hellgate'&&sz)hellgateBig(put,LN,glow,w,h);   // a resized hellgate: drawn at its size, not scaled
   else if(HPAT[k]){if(HGLOW[k]){const[gx,gy,gr,gc]=HGLOW[k];glow(gx,gy,gr,gc)}own=HFLAT.has(k);const[rows,map]=HPAT[k];
     rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch!=='.'&&map[ch])put(i,j,map[ch])}))}
   else if(k==='spire'){glow(...HGLOW.spire.slice(0,3),HGLOW.spire[3]);const rh=h-12,px=w>>1,py=rh>>1;
@@ -1345,14 +1348,23 @@ function paintMap(img,R,seed,opts={}){
     for(const[x,y,nx,ny]of smp)for(const side of [-3,3])P2(x+nx*side,y+ny*side,C.rail)}
   const cov=new Uint8Array(W*H);drawCastles(R,data,put,cov,seed,opts.noScatter?null:CPARTS);
   if(opts.noScatter)return gen;
-  const emit=(pre,o)=>{const key=`${pre}:${Math.round(o.x+OX)}:${Math.round(o.y+OY)}`;gen.push({key,o:{...o,x:o.x+OX,y:o.y+OY}});if(!skip.has(key))drawObject(data,W,H,o)};
+  const emit=(pre,o,tw)=>{const key=`${pre}:${Math.round(o.x+OX)}:${Math.round(o.y+OY)}`;gen.push({key,o:{...o,x:o.x+OX,y:o.y+OY},...tw?{oi:tw.oi,sg:tw.sg,pre}:{}});if(!skip.has(key))drawObject(data,W,H,o)};
+  // a town or citadel whose layout was kept (op.lk, see Keep buildings in place) puts back the same buildings in the same spots,
+  // leaving out any whose footprint is no longer its ground (painted over with lava, water, a road...), and their props with them
+  const kept=(oi,inT,tw)=>{const op=R.ops[oi];if(!lkOk(op))return false;const[ax,ay]=op.pts[0];let bOk=false;
+    for(const[pre,k,dx,dy,v]of op.lk.b){const x=ax+dx,y=ay+dy;
+      if(pre[0]==='t'||pre[0]==='h'){const[w,h]=SIZE[k],x0=Math.round(x-w/2),y0=Math.round(y-h/2);bOk=true;
+        for(let yy=y0;yy<y0+h&&bOk;yy++)for(let xx=x0;xx<x0+w;xx++)if(xx<0||yy<0||xx>=W||yy>=H||!inT(yy*W+xx)){bOk=false;break}
+        if(bOk)emit(pre,{k,x,y,v},tw)}
+      else if(bOk&&inT((y|0)*W+(x|0)))emit(pre,{k,x,y},tw)}
+    return true};
   const blocked=i=>mW[i]||dWo[i]<=2||mM[i]||cliff[i]||ol[i]||face[i]||mR[i]||dRo[i]<=1||rockTop(i)||rail[i]||mLv[i]||dLvo[i]<=2||mSk[i]||mCi[i]||cov[i]||L[i]===15||L[i]===16;
   // ---- towns: each town shape fills with S/M/L buildings and props ----
   // a town or citadel painted with Auto-buildings off (op.nb) keeps its ground but stays empty
   const nob=oi=>!!(R.ops&&R.ops[oi]&&R.ops[oi].nb);
   const towns=new Set();for(let i=0;i<W*H;i++)if(mT[i]&&!nob(own[i]))towns.add(own[i]);
   towns.forEach(oi=>{
-    const inT=q=>mT[q]&&own[q]===oi&&!face[q]&&!mR[q];
+    const inT=q=>mT[q]&&own[q]===oi&&!face[q]&&!mR[q],tw={oi,sg:lkSig(R.ops[oi])};if(kept(oi,inT,tw))return;
     const Rt=mulberry(seed*17+5+(sid[oi]||0)*13+oi),rects=[],town=[];
     let bx0=W,by0=H,bx1=0,by1=0;for(let i=0;i<W*H;i++)if(mT[i]&&own[i]===oi){const x=i%W,y=(i/W)|0;if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y}
     const S=new Int32Array((W+1)*(H+1));for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){row+=inT(y*W+x)?1:0;S[(y+1)*(W+1)+x+1]=S[y*(W+1)+x+1]+row}}
@@ -1368,15 +1380,15 @@ function paintMap(img,R,seed,opts={}){
       if(big&&bigA+SIZE[kind][0]*SIZE[kind][1]>tA*.34)continue;
       for(const kd of big?[kind]:[kind,'saloon','shack']){const[ww,hh]=SIZE[kd];if(fits(x,y,ww,hh)){rects.push([x,y,ww,hh]);if(big)bigA+=ww*hh;town.push({k:kd,x:x+ww/2,y:y+hh/2,v:Math.floor(Rt()*12)});break}}}
     const sk=sid[oi]||0;
-    town.sort((a,b)=>a.y-b.y).forEach(o=>{emit(`t${sk}:${o.k}`,o);const[w,h]=SIZE[o.k];
+    town.sort((a,b)=>a.y-b.y).forEach(o=>{emit(`t${sk}:${o.k}`,o,tw);const[w,h]=SIZE[o.k];
       const pr=Rt(),px=o.x+w/2+7,py=o.y+h/2-6;const okP=(xx,yy)=>inT((yy|0)*W+(xx|0));
-      if(pr<.35&&okP(px,py))emit(`p${sk}:b`,{k:'barrels',x:px,y:py});
-      else if(pr<.55&&okP(px,py))emit(`p${sk}:c`,{k:'crates',x:px,y:py});
-      else if(pr<.7&&okP(o.x-w/2+12,o.y+h/2+7))emit(`p${sk}:t`,{k:'trough',x:o.x-w/2+12,y:o.y+h/2+7})})});
+      if(pr<.35&&okP(px,py))emit(`p${sk}:b`,{k:'barrels',x:px,y:py},tw);
+      else if(pr<.55&&okP(px,py))emit(`p${sk}:c`,{k:'crates',x:px,y:py},tw);
+      else if(pr<.7&&okP(o.x-w/2+12,o.y+h/2+7))emit(`p${sk}:t`,{k:'trough',x:o.x-w/2+12,y:o.y+h/2+7},tw)})});
   // ---- infernal citadels: like towns, each citadel shape fills with spires and forges, then cages; spikes and bone piles beside them ----
   const cits=new Set();for(let i=0;i<W*H;i++)if(mCi[i]&&!nob(own[i]))cits.add(own[i]);
   cits.forEach(oi=>{
-    const inT=q=>mCi[q]&&own[q]===oi&&!face[q]&&!mR[q]&&!mSk[q];
+    const inT=q=>mCi[q]&&own[q]===oi&&!face[q]&&!mR[q]&&!mSk[q],tw={oi,sg:lkSig(R.ops[oi])};if(kept(oi,inT,tw))return;
     const Rt=mulberry(seed*23+9+(sid[oi]||0)*13+oi),rects=[],town=[];
     let bx0=W,by0=H,bx1=0,by1=0;for(let i=0;i<W*H;i++)if(mCi[i]&&own[i]===oi){const x=i%W,y=(i/W)|0;if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y}
     const S=new Int32Array((W+1)*(H+1));for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){row+=inT(y*W+x)?1:0;S[(y+1)*(W+1)+x+1]=S[y*(W+1)+x+1]+row}}
@@ -1390,10 +1402,10 @@ function paintMap(img,R,seed,opts={}){
       if(big&&bigA+SIZE[kind][0]*SIZE[kind][1]>tA*.3)continue;
       for(const kd of big?[kind]:[kind,'hcage']){const[ww,hh]=SIZE[kd];if(fits(x,y,ww,hh)){rects.push([x,y,ww,hh]);if(big)bigA+=ww*hh;town.push({k:kd,x:x+ww/2,y:y+hh/2,v:Math.floor(Rt()*12)});break}}}
     const sk=sid[oi]||0;
-    town.sort((a,b)=>a.y-b.y).forEach(o=>{emit(`h${sk}:${o.k}`,o);const[w,h]=SIZE[o.k];
+    town.sort((a,b)=>a.y-b.y).forEach(o=>{emit(`h${sk}:${o.k}`,o,tw);const[w,h]=SIZE[o.k];
       const pr=Rt(),px=o.x+w/2+6,py=o.y+h/2-6;const okP=(xx,yy)=>inT((yy|0)*W+(xx|0));
-      if(pr<.35&&okP(px,py))emit(`q${sk}:s`,{k:'spike',x:px,y:py});
-      else if(pr<.55&&okP(px,py))emit(`q${sk}:b`,{k:'bonepile',x:px,y:py+3})})});
+      if(pr<.35&&okP(px,py))emit(`q${sk}:s`,{k:'spike',x:px,y:py},tw);
+      else if(pr<.55&&okP(px,py))emit(`q${sk}:b`,{k:'bonepile',x:px,y:py+3},tw)})});
   // ---- scatter ----
   const free=(x,y,r)=>{if(x-r<0||y-r<0||x+r>=W||y+r>=H)return false;for(let yy=y-r;yy<=y+r;yy++)for(let xx=x-r;xx<=x+r;xx++){const q=yy*W+xx;if(blocked(q)||mT[q])return false}return true};
   const CS=9;
@@ -1635,7 +1647,9 @@ const swCache={};
 function buildPaints(){const box=$('paints');box.replaceChildren();
   if(tab==='ground'){TERR.forEach((t,i)=>{if(t.hidden)return;if(t.sep)box.append(tsep());swCache['g'+i]=swCache['g'+i]||groundSwatch(i);box.append(itemBtn('p-g'+i,swCache['g'+i],t.name,t.sub,t.key,()=>pickPaint({layer:'ground',t:i})))});
     // Town and Infernal citadel: Auto-buildings on/off (for the new paint, or the selected shape)
-    const sp=tsep();sp.id='bld-sep';const b=document.createElement('button');b.className='sw';b.id='p-bld';b.onclick=toggleBld;box.append(sp,b)}
+    const sp=tsep();sp.id='bld-sep';const b=document.createElement('button');b.className='sw';b.id='p-bld';b.onclick=toggleBld;box.append(sp,b);
+    // any ground: Keep buildings in place on/off (painting near a town or citadel leaves its buildings where they are)
+    const kp=tsep();kp.id='keep-sep';const k=document.createElement('button');k.className='sw';k.id='p-keep';k.onclick=toggleKeepBld;box.append(kp,k)}
   else{HSTYLE.forEach((e,i)=>{const k='hs'+i;swCache[k]=swCache[k]||elevSwatch({h:1,s:e.s});box.append(itemBtn('p-hs'+i,swCache[k],e.name,e.sub,String(i+1),()=>pickHillStyle(e.s)))});
     // the selected hill or cliff: one level down / up (also ↓ ↑, or drag it)
     const lv=document.createElement('div');lv.className='seg walkr';lv.id='hlevel';lv.setAttribute('role','group');lv.setAttribute('aria-label','Height of the selected hill or cliff');
@@ -1673,7 +1687,7 @@ function placementItems(cx,cy){
     // pitch fits the biggest object in the mix so neighbours rarely overlap
     const w=Math.max(...kinds.map(k=>SIZE[k][0])),h=Math.max(...kinds.map(k=>SIZE[k][1])),sx=w+objGap,sy=h+objGap,x0=cx-(b.c*sx-objGap)/2+w/2,y0=cy-(b.r*sy-objGap)/2+h/2;
     return scatterPlan(cells,kinds).map(q=>({k:q.k,v:lookV(q.k,q.v),x:Math.round(x0+(q.c-b.c0)*sx+q.jx*(sx-SIZE[q.k][0]*.5)),y:Math.round(y0+(q.r-b.r0)*sy+q.jy*(sy-SIZE[q.k][1]*.5))}))}
-  if(isPortalK(objKind)){const[pw,ph]=portSzFor(objKind);if(pw>1||ph>1){const it={k:objKind,v:0,w:pw,h:ph,x:cx,y:cy};portSnap(it);return[it]}}
+  if(isPortalK(objKind)){const[pw,ph]=portSzFor(objKind),it={k:objKind,v:0,w:pw,h:ph,x:cx,y:cy};if(portBig(it)){portSnap(it);return[it]}}
   const[w,h]=SIZE[objKind],sx=w+objGap,sy=h+objGap,x0=cx-(b.c*sx-objGap)/2+w/2,y0=cy-(b.r*sy-objGap)/2+h/2;
   return cells.map(([c,r])=>({k:objKind,x:Math.round(x0+(c-b.c0)*sx),y:Math.round(y0+(r-b.r0)*sy),v:lookV(objKind,Math.floor(Math.random()*12))}))}
 // right-click / R in the Objects tool: turn the placement a quarter turn clockwise (screen y points down, so (x,y) -> (-y,x))
@@ -1835,6 +1849,29 @@ function toggleBld(){const op=bldSel();
   if(op){push();if(op.nb)delete op.nb;else op.nb=1;markOp(op);save()}
   else{autoBld=!autoBld;try{localStorage.setItem('dustmap-autobld',autoBld?'1':'0')}catch(e){}}
   syncUI()}
+// ---- keep buildings in place ----
+// A town or citadel lays its buildings out from scratch whenever its ground changes, so painting lava, water or a road across
+// (or next to) one used to reshuffle every building in it. With Keep buildings in place on (the default, remembered per browser
+// in dustmap-keepbld), every edit first stores each town's current layout on its op: op.lk = {s, b:[[prefix, kind, dx, dy, v]...]},
+// positions relative to the op's first point. paintMap then puts back exactly those buildings and props, dropping only the ones
+// whose footprint is no longer that town's ground (they come back if the paint over them is removed). The layout belongs to the
+// town's outline (s, lkSig): reshaping the town, brushing more onto it or Reroll lay it out fresh. Turning it off clears the
+// kept layouts at the next edit, so towns lay themselves out again around whatever is painted. It rides with the map, so every
+// page in a live session draws the same buildings.
+let keepBld=true;try{keepBld=localStorage.getItem('dustmap-keepbld')!=='0'}catch(e){}
+function lkSig(op){if(!op||!op.pts||!op.pts.length)return'';const[ax,ay]=op.pts[0];
+  const j=JSON.stringify([op.t,op.kind,op.r||0,op.br||0,op.rs||0,op.sid||0,op.pts.map(q=>[q[0]-ax,q[1]-ay])]);let h=2166136261;
+  for(let i=0;i<j.length;i++){h^=j.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+'.'+op.pts.length}
+function lkOk(op){return!!(op&&op.lk&&op.lk.s===lkSig(op))}
+function lockTowns(){
+  if(!keepBld){st.ops.forEach(o=>{delete o.lk});return}
+  if(!lastR)return;const by=new Map();
+  for(const g of lastGen)if(g.oi!==undefined){if(!by.has(g.oi))by.set(g.oi,[]);by.get(g.oi).push(g)}
+  by.forEach((list,oi)=>{const op=st.ops[oi];if(!op||op.layer!=='ground'||!BLDT.includes(op.t)||op.nb||lkOk(op))return;const s=lkSig(op);
+    if(list.some(g=>g.sg!==s))return;   // drawn from an older outline (a redraw is still pending): leave it
+    const[ax,ay]=op.pts[0],r2=v=>Math.round(v*100)/100;
+    op.lk={s,b:list.map(g=>{const e=[g.pre,g.o.k,r2(g.o.x-ax),r2(g.o.y-ay)];if(g.o.v!==undefined)e.push(g.o.v);return e})}})}
+function toggleKeepBld(){keepBld=!keepBld;try{localStorage.setItem('dustmap-keepbld',keepBld?'1':'0')}catch(e){}syncUI()}
 function hSel(){if(!sel||sel.type!=='op')return null;const op=st.ops[sel.i];return op&&op.layer==='height'&&(tool==='select'||railOf()==='height')?op:null}
 // Hill or Cliff: the style for new strokes and shapes, and for the selected one if it is raised
 function pickHillStyle(s){hillStyle=s;heightPaint={...heightPaint,s};const op=hSel();
@@ -2010,6 +2047,27 @@ function drawFires(g,ts,fv){const list=litFires(fv);if(!list.length)return;const
   g.restore();
   list.forEach((o,i)=>{const F=FIRE[o.k],fr=flameFrames(o.k)[still?2:(Math.floor(t/105)+i*3)%8];
     g.drawImage(fr,Math.round(o.x-F.w/2),Math.round(flameTop(o)))})}
+// ---- sulfur vapor: every sulfur vent breathes pale yellow fumes that rise from its mouth, swell, drift and thin out.
+// Screen only, drawn every frame between the objects and the fog (fog hides it), worked out from the clock so every
+// page shows the same thing without syncing. Puffs are pixel discs (a pale core in a darker rim), not smooth blurs.
+const VAPOR={n:10,life:3600,rise:34};let ventsShown=0;
+function vaporPuffs(o,i,t){const out=[],R0=mulberry(Math.round(o.x*7+o.y*13)),ph=R0()*VAPOR.life,lean=(R0()-.5)*1.4;
+  for(let n=0;n<VAPOR.n;n++){const age=t+ph+n*VAPOR.life/VAPOR.n,cyc=Math.floor(age/VAPOR.life),p=(age%VAPOR.life)/VAPOR.life,R=mulberry(n*977+cyc*131+i*29+Math.round(o.x));
+    const wob=R()*6.28,dr=(R()-.5)*1.6+lean,ease=1-Math.pow(1-p,1.6);
+    out.push({x:o.x+Math.sin(p*4+wob)*(1+p*3)+dr*p*9,y:o.y-.5-ease*VAPOR.rise,r:1.2+p*5.6+R()*.8,a:Math.min(1,p*6)*Math.pow(1-p,1.3)})}
+  return out.sort((a,b)=>b.y-a.y)}
+function vaporDisc(g,cx,cy,r){const R=Math.max(1,Math.round(r)),x0=Math.round(cx),y0=Math.round(cy);
+  for(let dy=-R;dy<=R;dy++){const hw=Math.round(Math.sqrt(Math.max(0,R*R-dy*dy)-.01)+.15);if(hw<0)continue;g.fillRect(x0-hw,y0+dy,hw*2+1,1)}}
+function drawVents(g,ts,fv){const list=st.objects.filter(o=>o.k==='vent'&&!fogAt(fv,o.x,o.y));if(g===ctx)ventsShown=list.length;if(!list.length)return;const still=!$('anim').checked||reduce.matches,t=still?1100:ts||0;
+  g.save();
+  list.forEach((o,i)=>{
+    // a faint sickly glow sitting over the mouth
+    const gr=g.createRadialGradient(o.x,o.y,1,o.x,o.y,9);gr.addColorStop(0,'rgba(236,224,110,.28)');gr.addColorStop(1,'rgba(236,224,110,0)');g.fillStyle=gr;g.fillRect(o.x-9,o.y-9,18,18);
+    vaporPuffs(o,i,t).forEach(q=>{if(q.a<=.02)return;
+      g.globalAlpha=q.a*.34;g.fillStyle='rgb(214,202,104)';vaporDisc(g,q.x,q.y,q.r);
+      g.globalAlpha=q.a*.42;g.fillStyle='rgb(250,242,172)';vaporDisc(g,q.x-.4,q.y-.6,q.r*.62)});
+    g.globalAlpha=1});
+  g.restore()}
 // ---- burning: a token that steps onto lava bursts into flames (a quick flare, then steady flames and rising embers)
 // and keeps burning for BURN_OUT ms after it steps off, dying down as it goes. It's only a look, worked out on each
 // screen from where the token stands, so every player in a live session sees it without anything being synced.
@@ -2050,7 +2108,7 @@ function burnDraw(g,t,B,im,f,x,y,ts){const n=tsz(t.s),sc=n/32,still=!$('anim').c
   if(!still){g.fillStyle='rgb(255,200,90)';for(let e=0;e<5+fl*6;e++){const life=900,p=((tt+e*397+B.i*13)%life)/life,R=mulberry(B.i*31+e+Math.floor((tt+e*397+B.i*13)/life)*7);
     g.globalAlpha=(1-p)*k;g.fillRect(Math.round(x+(R()-.5)*14*sc+Math.sin(p*6+e)*2),Math.round(y-bh*(.2+R()*.5)-p*(14+10*fl)*sc),1,1)}g.globalAlpha=1}}
 function drawWorld(g,s,ts){ // draw terrain, objects, tokens and grid in map units (transform already set)
-  g.imageSmoothingEnabled=false;g.drawImage(tcan,0,0);g.drawImage(ocan,0,0);const fv=fogView();drawFires(g,ts===undefined?performance.now():ts,fv);drawLamps(g,ts===undefined?performance.now():ts,fv);if(g===ctx){drawBlasts(g,fv);killUnder(g,fv)}
+  g.imageSmoothingEnabled=false;g.drawImage(tcan,0,0);g.drawImage(ocan,0,0);const fv=fogView();drawFires(g,ts===undefined?performance.now():ts,fv);drawLamps(g,ts===undefined?performance.now():ts,fv);drawVents(g,ts===undefined?performance.now():ts,fv);if(g===ctx){drawBlasts(g,fv);killUnder(g,fv)}
   drawFogSolid(g,fv);
   const scr=g===ctx;if(scr)entPrune();
   const tl=st.tokens.filter(t=>scr?tokSeen(fv,t):tokShown(fv,t)).map(t=>{const gh=t.id&&mp.ghost.get(t.id);return gh?{...t,x:gh[0],y:gh[1],ref:t}:t}).sort((a,b)=>a.y-b.y),now=ts===undefined?performance.now():ts,burn=scr?burnTick(tl,now):null;
@@ -2735,6 +2793,11 @@ function syncUI(){if(roomCtx)return;
      const nm='Auto-buildings: '+(on?'on':'off');b.dataset.tip=nm;b.setAttribute('aria-label',nm);
      b.dataset.sub=op?(on?'This shape fills with '+what+'. Click to clear them and keep just the ground':'This shape is just ground. Click to fill it with '+what):
        (on?'New '+TERR[paint.t].name.toLowerCase()+' fills with '+what+'. Click to paint just the ground':'Paints just the ground, no '+what+'. Click to turn them back on')}}}
+  {const b=$('p-keep');if(b){const show=tab==='ground'&&paint.layer==='ground'&&tool!=='select'&&mp.role!=='player';b.hidden=$('keep-sep').hidden=!show;
+     if(show){b.setAttribute('aria-pressed',String(keepBld));if(b.dataset.on!==String(keepBld)){b.dataset.on=String(keepBld);b.innerHTML=svgI(keepBld?'keep':'keepoff',2)}
+       const nm='Keep buildings in place: '+(keepBld?'on':'off');b.dataset.tip=nm;b.setAttribute('aria-label',nm);
+       b.dataset.sub=keepBld?'Painting over or next to a town or citadel leaves its buildings where they are; only ones painted over go. Click to let towns lay out again':
+         'Towns and citadels lay their buildings out again whenever ground around them changes. Click to keep them in place'}}}
   {const ho=hSel(),sty=ho&&ho.h>0?ho.s:ho&&ho.h<0?-1:hillStyle;HSTYLE.forEach((e,i)=>{const b=$('p-hs'+i);if(b)b.setAttribute('aria-pressed',String(sty===e.s))});
    const lv=$('hlevel');if(lv){lv.hidden=$('hl-sep').hidden=!ho;if(ho){$('hl-v').textContent=ho.h>0?'+'+ho.h:ho.h<0?'−'+-ho.h:'Flat';$('hl-v').title=elevName(ho.h,ho.s);$('hl-dn').disabled=ho.h<=HMIN;$('hl-up').disabled=ho.h>=HMAX}}}
   {if(!objMix&&!objKind.startsWith('tok:')&&(objCatOf(objKind)!==objCat||objCat==='decor'&&decorSubOf(objKind)!==objSub)){objCat=objCatOf(objKind);if(objCat==='decor')objSub=decorSubOf(objKind);showObjCat()}const mix=objMix&&!objKind.startsWith('stamp:');OBJ.forEach(o=>$('o-'+o.k).setAttribute('aria-pressed',String(mix?mixKinds.has(o.k):objKind===o.k)))}
@@ -2798,7 +2861,7 @@ function syncHint(){if(roomCtx)return;const h=$('hint');h.replaceChildren();
   else if(tool==='measure'&&measure&&measure.follow){pill('Measure');add('Click where it ends')}
   else if(tool==='fog'&&mp.role!=='player'){const once=fogMode==='hide'?'hides':'reveals',twice=fogMode==='hide'?'reveals':'hides';
     if(fogPaint)pill(fogPaint.v==='1'?'Hiding':'Revealing');else pill('Fog');add(`Click or drag ${once} · double-click and drag ${twice}`)}
-  else if(tool==='attack'){const v=ATK_BY[atkCur()].verb;pill(aim?'Aiming':ATK_BY[atkCur()].name);add(`Drag to aim, release to ${v} · click an enemy to ${v} straight at it`)}
+  else if(tool==='attack'){const v=ATK_BY[atkCur()].verb;pill(ATK_BY[atkCur()].name);add(`Double-click where you want to ${v} · click an enemy to ${v} straight at it · drag to look around`)}
   else if(tool!=='select'){}
   else if(mp.role==='player'){const mine=st.tokens.filter(t=>mpMayMove(t,mp.me)).map(t=>tokName(t.s));
     if(mine.length){pill('Playing '+mine.join(' & '));add('Drag, or step with <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> / <kbd>WASD</kbd>');add('Click an enemy to throw at it')}
@@ -2919,7 +2982,10 @@ function libClean(s){s=migrate(s&&typeof s==='object'?s:null);if(!s||!Array.isAr
     &&(o.layer==='ground'?Number.isInteger(o.t)&&o.t>=0&&o.t<TERR.length:Number.isFinite(o.h)));
   s.ops.forEach(o=>{   // merged brush strokes: part starts must be increasing indices inside pts, one radius per part
     if(o.br!==undefined&&!(o.kind==='stroke'&&Array.isArray(o.br)&&o.br.length&&o.br.every((v,k)=>Number.isInteger(v)&&v>0&&v<o.pts.length&&(!k||v>o.br[k-1]))))delete o.br;
-    if(o.rs!==undefined&&!(o.br&&Array.isArray(o.rs)&&o.rs.length===o.br.length+1&&o.rs.every(v=>Number.isFinite(v)&&v>0)))delete o.rs});
+    if(o.rs!==undefined&&!(o.br&&Array.isArray(o.rs)&&o.rs.length===o.br.length+1&&o.rs.every(v=>Number.isFinite(v)&&v>0)))delete o.rs;
+    // a kept town layout (Keep buildings in place): [prefix, kind, dx, dy, look?] entries of known kinds
+    if(o.lk!==undefined&&!(o.lk&&typeof o.lk.s==='string'&&Array.isArray(o.lk.b)&&o.lk.b.length<=2000&&o.lk.b.every(e=>Array.isArray(e)&&typeof e[0]==='string'&&/^[thpq]\d*:/.test(e[0])
+      &&SIZE[e[1]]&&Number.isFinite(e[2])&&Number.isFinite(e[3])&&(e[4]===undefined||Number.isInteger(e[4])&&e[4]>=0&&e[4]<12))))delete o.lk});
   s.objects=(Array.isArray(s.objects)?s.objects:[]).filter(o=>o&&OBJ.some(q=>q.k===o.k)&&Number.isFinite(o.x)&&Number.isFinite(o.y));
   s.tokens=(Array.isArray(s.tokens)?s.tokens:[]).filter(t=>t&&Number.isInteger(t.s)&&t.s>=0&&t.s<SHEETS.length&&Number.isFinite(t.x)&&Number.isFinite(t.y));
   s.skip=(Array.isArray(s.skip)?s.skip:[]).filter(k=>typeof k==='string');
@@ -3085,7 +3151,7 @@ $('libpaste').onclick=()=>{const t=$('libtext').value.trim();if(!t)return libSay
 // ================= play together (Phase 4) =================
 // Live sessions use the page's claude.ai capabilities; with none (a plain file) the editor is single-player as before.
 // db holds what someone arriving late needs; only the DM's page writes it (rules make it Editor/owner-only):
-//   live/session      { live, dm: user id, assign: { <token sheet>: user id } }
+//   live/session      { live, dm: user id, assign: { <token sheet>: user id }, pc: players' cursors show (default off) }
 //   live/map          { rev, n, name }  +  live/map/parts/p0..p(n-1) { rev, s }   the map minus tokens, as JSON text in chunks
 //   live/tokens       { rev, list: [{ id, s, x, y, o, r }] }   r = the tokens rev when that token last moved
 // Players never write db. What they do travels in room presence, which anyone may set:
@@ -3172,7 +3238,10 @@ const roomSees=rm=>!roomOk(rm)||(mp.role==='dm'?rm===lib.cur:mp.role==='player'?
 const CHUNK=150000,fin=v=>Number.isFinite(+v)&&v!==null&&v!=='';
 function mpCleanSess(d){if(!d||typeof d!=='object')return null;const assign={};
   if(d.assign&&typeof d.assign==='object')for(const[k,v]of Object.entries(d.assign))if(/^\d+$/.test(k)&&typeof v==='string')assign[k]=v;
-  return{live:!!d.live,dm:typeof d.dm==='string'?d.dm:null,assign}}
+  return{live:!!d.live,dm:typeof d.dm==='string'?d.dm:null,assign,pc:!!d.pc}}
+// players' mouse cursors stay private unless the DM turns on Show players' cursors (live/session pc). Pings, pointing and measuring always show.
+const curShared=()=>mp.role==='dm'?!curHide:!!(mp.sess&&mp.sess.pc);
+const peerCurOk=by=>!!(mp.sess&&(mp.sess.pc||by===mp.sess.dm));
 
 // ---- Firebase: the same db / room / user shapes, for the page hosted outside claude.ai ----
 // Set by build_dustmap.py from app/firebase_config.json (public web config; access is enforced by firebase/database.rules.json).
@@ -3202,8 +3271,8 @@ async function fbRuntime(cfg){
       if(!o||o===me){room=c;break}}
     if(!room){room=Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,8);lset('dustmap-own-room',room)}}
   history.replaceState(null,'','#room='+room);lset('dustmap-room',room);
-  const R=fdb.ref('rooms/'+room);let owner=(await R.child('owner').get()).val();
-  R.child('owner').on('value',s=>{owner=s.val();if(owner===me)lset('dustmap-own-room',room)});
+  const R=fdb.ref('rooms/'+room);let owner=null;try{owner=(await R.child('owner').get()).val()}catch(e){}   // someone removed from the room can't read it
+  R.child('owner').on('value',s=>{owner=s.val();if(owner===me)lset('dustmap-own-room',room)},()=>{});
   const err=e=>({code:/permission/i.test(String(e&&(e.code||e.message)))?'invalid_argument':'unavailable',message:String(e&&e.message||e)});
   const snapOf=(id,v)=>({id,exists:!!(v&&typeof v.j==='string'),data:()=>{try{return JSON.parse(v.j)}catch(e){return undefined}},metadata:{fromCache:false,hasPendingWrites:false}});
   // RTDB nests children inside their parent, so writing live/map would wipe live/map/parts: keep every
@@ -3223,27 +3292,36 @@ async function fbRuntime(cfg){
   // presence: one node per open tab, removed by the server when the tab goes away
   try{fdb.ref('.info/serverTimeOffset').on('value',s=>{const v=+s.val();if(Number.isFinite(v))clockOff=v})}catch(e){}   // so dice land at the same moment on every screen
   const tab=me+'_'+Math.random().toString(36).slice(2,8),P=R.child('presence/'+tab);P.onDisconnect().remove();
-  let mine=TESTPLAYER?{tp:1}:{},ptimer=0,peers=Object.freeze([]);const peerL=[];
-  const flush=()=>{ptimer=0;P.set({by:me,p:JSON.stringify(mine)}).catch(()=>{})};
-  R.child('presence').on('value',s=>{const old=new Map(peers.map(p=>[p.peer,p])),list=[];
-    s.forEach(ch=>{const v=ch.val()||{};let pr={};try{pr=JSON.parse(v.p)||{}}catch(e){}const o=old.get(ch.key);
-      list.push(o&&JSON.stringify(o.presence)===v.p?o:Object.freeze({peer:ch.key,by:typeof v.by==='string'?v.by:null,isMe:v.by===me,sameTab:ch.key===tab,kind:'viewer',guest:false,presence:Object.freeze(pr),updatedAt:Date.now()}))});
+  let mine=TESTPLAYER?{tp:1}:{},ptimer=0,peers=Object.freeze([]),raw=[],kicked=false;const peerL=[];
+  const flush=()=>{ptimer=0;if(!kicked)P.set({by:me,p:JSON.stringify(mine)}).catch(()=>{})};
+  // removed players: banned/<uid> (written by the owner or DM). Everyone else stops seeing them at once, even before their
+  // tab notices; the rules stop them reading the room and writing presence or a name.
+  let banned={};const banL=[],kickL=[];
+  const peersOut=()=>{const old=new Map(peers.map(p=>[p.peer,p])),list=[];
+    raw.forEach(([key,v])=>{if(typeof v.by==='string'&&banned[v.by])return;let pr={};try{pr=JSON.parse(v.p)||{}}catch(e){}const o=old.get(key);
+      list.push(o&&JSON.stringify(o.presence)===v.p?o:Object.freeze({peer:key,by:typeof v.by==='string'?v.by:null,isMe:v.by===me,sameTab:key===tab,kind:'viewer',guest:false,presence:Object.freeze(pr),updatedAt:Date.now()}))});
     const keys=new Set(list.map(p=>p.peer)),joinedP=list.filter(p=>!old.has(p.peer)),left=[...old.values()].filter(p=>!keys.has(p.peer));
-    peers=Object.freeze(list);peerL.forEach(f=>f({peers,joined:joinedP,left,updated:list.filter(p=>old.has(p.peer)&&old.get(p.peer)!==p)}))});
+    peers=Object.freeze(list);peerL.forEach(f=>f({peers,joined:joinedP,left,updated:list.filter(p=>old.has(p.peer)&&old.get(p.peer)!==p)}))};
+  R.child('presence').on('value',s=>{raw=[];s.forEach(ch=>{raw.push([ch.key,ch.val()||{}])});peersOut()},()=>{});
+  R.child('banned').on('value',s=>{const v=s.val();banned=v&&typeof v==='object'?v:{};peersOut();banL.forEach(f=>f())},()=>{});   // the owner's and DM's list of who they removed
+  R.child('banned/'+me).on('value',s=>{if(!s.val()||kicked)return;kicked=true;clearTimeout(ptimer);P.onDisconnect().cancel().catch(()=>{});P.remove().catch(()=>{});kickL.forEach(f=>f())},()=>{});
   const roomNs={presence:async patch=>{for(const[k,v]of Object.entries(patch)){if(v===null)delete mine[k];else mine[k]=v}if(!ptimer)ptimer=setTimeout(flush,60)},
     onPeers:f=>{peerL.push(f);setTimeout(()=>f({peers,joined:peers,left:[],updated:[]}),0);return()=>{}},peers:()=>peers,emit:async()=>{},on:()=>()=>{},connected:()=>true};
   flush();
   // names: everyone writes their own under people/<uid>
-  let people={};const nameL=[];R.child('people').on('value',s=>{people=s.val()||{};nameL.forEach(f=>f())});
+  let people={};const nameL=[];R.child('people').on('value',s=>{people=s.val()||{};nameL.forEach(f=>f())},()=>{});
   const setName=n=>{n=String(n||'').replace(/\s+/g,' ').trim().slice(0,40);if(!n)return;try{localStorage.setItem('dustmap-name',n)}catch(e){}mpName0=n;R.child('people/'+me).set({name:n}).catch(()=>{})};
   if(mpName0)setName(mpName0);
   const user={id:async()=>me,isOwner:async()=>!owner||owner===me,canEdit:async()=>!owner||owner===me,can:async()=>null,
     profiles:async ids=>{const r={};(Array.isArray(ids)?ids:[ids]).forEach(i=>{const n=people[i]&&people[i].name;r[i]={id:i,name:typeof n==='string'?n:'',avatarUrl:'',color:'',email:null,isMe:i===me,guest:false}});return r},
-    setName,onNames:f=>nameL.push(f),joined,link:()=>location.href.split('#')[0]+'#room='+room};
+    setName,onNames:f=>nameL.push(f),joined,link:()=>location.href.split('#')[0]+'#room='+room,
+    // the DM (or owner) removes someone from the room, or lets them back in; the owner can't be removed
+    ownerId:()=>owner,banned:()=>Object.keys(banned).filter(k=>banned[k]),onBanned:f=>banL.push(f),onKicked:f=>{kickL.push(f);if(kicked)setTimeout(f,0)},
+    ban:async(id,on)=>{try{await R.child('banned/'+id).set(on?true:null)}catch(e){throw err(e)}}};
   // group map library: a small index everyone lists, and the map text fetched only when someone opens it.
   // Ids are <uid>_<local map id>, so each person writes only their own; the room owner may also delete.
   const GI=R.child('mapIndex'),GD=R.child('mapData');let gidx={};const gL=[];
-  GI.on('value',s=>{gidx=s.val()||{};gL.forEach(f=>f())});
+  GI.on('value',s=>{gidx=s.val()||{};gL.forEach(f=>f())},()=>{});
   const groupMaps={me,isOwner:()=>owner===me,onChange:f=>gL.push(f),
     list:()=>Object.entries(gidx).filter(([id,v])=>v&&typeof v.name==='string').map(([id,v])=>({id,name:v.name,by:v.by,cols:+v.cols||0,rows:+v.rows||0,updated:+v.updated||0})),
     get:async id=>{const v=(await GD.child(id).get()).val();return v&&typeof v.j==='string'?v.j:null},
@@ -3263,18 +3341,31 @@ async function mpInit(){
   if(user)[mp.me,mp.owner,mp.edit]=await Promise.all([user.id().catch(()=>null),user.isOwner().catch(()=>false),user.canEdit().catch(()=>false)]);
   mp.avail=!!(db&&room&&mp.me);
   if(!mp.avail){mpUI();return}
-  db.doc('live/session').onSnapshot(sn=>{mp.ready.sess=true;mp.sess=mpCleanSess(sn.exists?sn.data():null);mpRoleChanged();roomFollow();if(mp.role==='dm')mpChanged()},mpFail);   // assignments change which tokens show through fog
+  db.doc('live/session').onSnapshot(sn=>{if(mp.kicked)return;mp.ready.sess=true;mp.sess=mpCleanSess(sn.exists?sn.data():null);mpRoleChanged();roomFollow();if(mp.role==='dm')mpChanged()},mpFail);   // assignments change which tokens show through fog
   db.doc('live/rooms').onSnapshot(sn=>{mp.roomsDoc=sn.exists?sn.data():null;roomFollow()},mpFail);   // players: which room's map to show
   db.doc('live/chars').onSnapshot(sn=>charsArrived(sn.exists?sn.data():null),()=>{});
   room.onPeers(mpPeers);
   // the room's owner is the DM when they open Dustmap: if the DM role sits with someone who isn't here (a closed test
   // player, a friend from last week), take it back. A DM who is connected keeps it; the owner can still hand it over later.
   if(mp.owner&&!TESTPLAYER){let tries=0;const reclaim=()=>{if(!mp.ready.sess&&++tries<8){setTimeout(reclaim,1500);return}const s=mp.sess;
-    if(s&&s.live&&s.dm!==mp.me&&!mp.peers.some(p=>p.by===s.dm&&!p.sameTab))mpWrite({...s,dm:mp.me})};setTimeout(reclaim,3000)}
-  if(mp.fb){user.onNames(()=>{mp.profiles={};mpProfKey='';mpUI();if(!$('libmodal').hidden&&!libRename)libRender()});if(user.joined&&!mpName0)$('mpbtn').click()}   // arrived by a room link: ask their name
+    if(!mp.kicked&&s&&s.live&&s.dm!==mp.me&&!mp.peers.some(p=>p.by===s.dm&&!p.sameTab))mpWrite({...s,dm:mp.me})};setTimeout(reclaim,3000)}
+  if(mp.fb){user.onBanned(()=>{mpKey='';mpUI()});user.onKicked(mpKicked);user.onNames(()=>{mp.profiles={};mpProfKey='';mpUI();if(!$('libmodal').hidden&&!libRename)libRender()});if(user.joined&&!mpName0)$('mpbtn').click()}   // arrived by a room link: ask their name
   mpUI()}
-function mpFail(e){mp.err=e&&e.code==='revoked'?'Access to the shared map was withdrawn.':'The shared map can’t be reached right now.';mpUI()}
+function mpFail(e){if(mp.kicked)return;mp.err=e&&e.code==='revoked'?'Access to the shared map was withdrawn.':'The shared map can’t be reached right now.';mpUI()}
 
+// removed by the DM: back to this browser's own maps, with a note saying why, and the way to start a room of their own
+function mpKicked(){if(mp.kicked)return;mp.kicked=true;mp.avail=false;mp.owner=mp.edit=false;mp.sess=null;mp.roomsDoc=null;mp.err='The DM removed you from this room.';
+  mpRoleChanged();$('mpmodal').hidden=false;mpKey='';mpUI();mpRender()}
+// DM: remove someone from the room. Their assignment goes, and so does a token their own pick put on the map (a token
+// the DM placed stays, unplayed). Firebase rules then keep them out until the DM lets them back in.
+async function mpRemove(id){const nm=mpName(id);mpSay('');
+  try{await mp.user.ban(id,true)}catch(e){mpSay('Only the room’s owner or DM can remove someone.');return}
+  const s=mp.sess;
+  if(s&&s.live&&mp.role==='dm'){const a={...s.assign};let had=false;Object.keys(a).forEach(k=>{if(a[k]===id){delete a[k];had=true}});
+    for(const rid of roomIds())inRoom(rid,()=>{const n=st.tokens.length;st.tokens=st.tokens.filter(t=>t.auto!==id);
+      if(st.tokens.length!==n){if(sel!==null&&!roomCtx)sel=null;save()}});
+    if(had){mp.sess={...s,assign:a};await mpWrite({...s,assign:a})}}
+  mpKey='';mpUI();mpSay(nm+' was removed from the room.')}
 // who am I in the session, and what changes when that changes
 function mpRoleChanged(){const was=mp.role,now=mpRole();
   if(now!==was){
@@ -3351,7 +3442,7 @@ function mpPinged(x,y){if(mp.role!=='off')mp.pres.ping={x:Math.round(x),y:Math.r
 function mpTick(){if(!mp.room)return;let pr;
   if(mp.role==='off'){if(!mp.sent)return;pr={rm:null,cur:null,ptr:null,meas:null,drag:null,ping:null,mv:null,pick:null,ch:null,go:null,tp:null,ks:null,th:null,rl:null}}
   else{const tk=drag&&drag.kind==='token'?st.tokens[drag.i]:null,hd=pointer&&pointer.down?pointer.trail[pointer.trail.length-1]:null;
-    pr={rm:mp.role==='dm'?lib.cur:mp.myRoom||null,cur:!(mp.role==='dm'&&curHide)&&hover&&hover[0]>=0&&hover[1]>=0&&hover[0]<=W&&hover[1]<=H?[Math.round(hover[0]),Math.round(hover[1])]:null,
+    pr={rm:mp.role==='dm'?lib.cur:mp.myRoom||null,cur:curShared()&&hover&&hover[0]>=0&&hover[1]>=0&&hover[0]<=W&&hover[1]<=H?[Math.round(hover[0]),Math.round(hover[1])]:null,
       ptr:hd?[Math.round(hd.x),Math.round(hd.y)]:null,meas:measure?{a:measure.a,b:measure.b}:null,
       drag:tk&&tk.id?{id:tk.id,x:Math.round(tk.x),y:Math.round(tk.y)}:null,ping:mp.pres.ping||null,mv:mp.pres.mv||null,pick:Number.isInteger(mp.pres.pick)?mp.pres.pick:null,ch:mp.role==='player'&&myChar?{c:myChar,n:myCharN}:null,go:mp.role==='player'&&mp.pres.go||null,bm:mp.role==='dm'&&mp.pres.bm||null,ini:mp.role==='dm'?iniPres():null,tp:TESTPLAYER?1:null,ks:kPres(),th:mp.role==='player'&&mp.pres.th||null,rl:mp.pres.rl||null}}
   const j=JSON.stringify(pr);if(j===mp.sent)return;mp.sent=mp.role==='off'?'':j;mp.room.presence(pr).catch(()=>{})}
@@ -3435,23 +3526,24 @@ function mpDraw(){if(mp.role==='off'||!mp.peers.length)return;const now=performa
       const sig=ks.id+':'+ks.n;let s=mp.ksSeen.get(p.peer);if(!s||s.sig!==sig){s={sig,t:now};mp.ksSeen.set(p.peer,s)}
       const al=Math.min(1,1-(now-s.t-KFADE)/2000);if(al>0)drawSteps(ks.p.map(q=>q.map(Number)),Math.max(0,Math.round(+ks.n)),rgb,who,al)}
     const tr=mp.trails.get(p.peer);if(tr){if(!tr.down&&now-tr.end>TAIL)mp.trails.delete(p.peer);else drawTrail(tr.pts,tr.down,rgb,now)}
-    if(ptOk(pr.cur)&&!(tr&&tr.down)){const x=+pr.cur[0]*Z,y=+pr.cur[1]*Z;
+    if(ptOk(pr.cur)&&!(tr&&tr.down)&&peerCurOk(p.by)){const x=+pr.cur[0]*Z,y=+pr.cur[1]*Z;
       ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+12,y+5);ctx.lineTo(x+5,y+12);ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.strokeStyle='#1d1b22';ctx.lineWidth=1.5;ctx.stroke();
       ctx.font='600 12px "Work Sans", system-ui, sans-serif';const tw=ctx.measureText(who).width;
       ctx.fillStyle='rgba(29,27,34,.88)';ctx.beginPath();ctx.roundRect(x+12,y+12,tw+12,20,5);ctx.fill();ctx.fillStyle=col;ctx.fillText(who,x+18,y+26)}}}
 
 // ---- the Play together dialog ----
-let mpKey='',mpProfKey='';
+let mpKey='',mpProfKey='',mpArmed=null,mpArmT=0;
 function mpPeople(){const s=mp.sess||{assign:{}},ids=new Set(),here=new Set();
   mp.peers.forEach(p=>{if(p.by&&p.kind==='viewer'){ids.add(p.by);here.add(p.by)}});if(mp.me){ids.add(mp.me);here.add(mp.me)}
   if(s.live){if(s.dm)ids.add(s.dm);Object.values(s.assign).forEach(id=>ids.add(id))}
-  return{ids:[...ids],here}}
+  const out=new Set(mpBanned());return{ids:[...ids].filter(id=>!out.has(id)),here}}
+const mpBanned=()=>mp.fb&&mp.user&&mp.user.banned?mp.user.banned():[];
 function mpUI(){const b=$('mpbtn');b.replaceChildren();b.classList.toggle('live',mp.role!=='off');
   if(mp.role!=='off'){const d=document.createElement('span');d.className='dot';b.append(d)}
   b.append(mp.role==='dm'?'Live · DM':mp.role==='player'?(!Object.values(mp.sess.assign).includes(mp.me)?(Number.isInteger(mp.pres.pick)?'Joining…':'Pick a token'):TESTPLAYER?'Live · Test player':'Live · Playing'):'Play together');
-  const{ids,here}=mpPeople();const pk=ids.join();
-  if(mp.user&&pk!==mpProfKey){mpProfKey=pk;mp.user.profiles(ids).then(ps=>{mp.profiles={...mp.profiles,...ps};mpKey='';mpRender()}).catch(()=>{})}
-  const key=JSON.stringify([mp.avail,mp.sess,mp.role,ids,[...here],mp.peers.filter(p=>p.presence&&p.presence.tp).map(p=>p.by),mp.err,st.tokens.map(t=>t.s)]);if(key!==mpKey){mpKey=key;mpRender()}
+  const{ids,here}=mpPeople(),pids=[...ids,...mpBanned()],pk=pids.join();
+  if(mp.user&&pk!==mpProfKey){mpProfKey=pk;mp.user.profiles(pids).then(ps=>{mp.profiles={...mp.profiles,...ps};mpKey='';mpRender()}).catch(()=>{})}
+  const key=JSON.stringify([mp.avail,mp.sess,mpBanned(),mp.role,ids,[...here],mp.peers.filter(p=>p.presence&&p.presence.tp).map(p=>p.by),mp.err,st.tokens.map(t=>t.s)]);if(key!==mpKey){mpKey=key;mpRender()}
   if(mp.role==='player')buildMine()}
 function mpSay(t){$('mpmsg').textContent=t||''}
 // anyone who doesn't own this room can start one of their own (and become its DM); the old room stays reachable by its link
@@ -3470,7 +3562,7 @@ function mpRender(){if($('mpmodal').hidden)return;const box=$('mpbody');box.repl
     const inp=document.createElement('input');inp.id='mpname';inp.maxLength=40;inp.placeholder='How the table sees you';inp.value=mpName0;inp.autocomplete='nickname';
     inp.style.cssText='flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit';
     inp.onchange=()=>mp.user.setName(inp.value);inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()};row.append(inp);box.append(row)}
-  if(!mp.avail&&mp.fb){para(mp.err||'Connecting…');return}
+  if(!mp.avail&&mp.fb){para(mp.err||'Connecting…');if(mp.kicked)mpNewRoom(box);return}
   if(!mp.avail){para('Live play works when this page is open on claude.ai and you’re signed in to an account it’s been shared with. Opened from a public link, it works as a map editor for just you.');para(invite,'note');return}
   if(mp.err)para(mp.err,'note');
   if(!live){
@@ -3497,13 +3589,25 @@ function mpRender(){if($('mpmodal').hidden)return;const box=$('mpbody');box.repl
     const sub=document.createElement('span');sub.textContent=(id===s.dm?'DM':mine.length?'Playing '+mine.join(' & '):'Watching')+(here.has(id)?'':' · away');nm.append(bn,sub);row.append(nm);
     // the DM role goes to real people only: a test player closes with its tab and would leave the table without a DM
     if(mp.owner&&id!==s.dm&&id!==mp.me&&!isTest(id)){button('Make DM','',()=>mpWrite({...s,dm:id}),row).title=mp.fb?'':'They need Editor access to this page to change the map'}
+    // the DM can remove anyone but themselves and the room's owner; a second click confirms
+    if(amDM&&mp.fb&&!TESTPLAYER&&id!==mp.me&&id!==mp.user.ownerId()){const rb=button(mpArmed===id?'Click again to remove':'Remove','warn',()=>{
+        if(mpArmed!==id){mpArmed=id;clearTimeout(mpArmT);mpArmT=setTimeout(()=>{mpArmed=null;mpKey='';mpRender()},4000);mpKey='';mpRender();return}
+        mpArmed=null;mpRemove(id)},row);rb.classList.add('mprm');rb.title='Take them out of the session and keep them out of this room until you let them back in'}
     list.append(row)});
+  // removed people, and the way back in (owner or DM)
+  const out=mpBanned();if(out.length&&(amDM||mp.owner)&&mp.fb&&!TESTPLAYER){para('Removed from this room','note');const ol=document.createElement('div');ol.className='mppeople';box.append(ol);
+    out.forEach(id=>{const row=document.createElement('div');row.className='mpp away';const nm=document.createElement('div');nm.className='nm';const bn=document.createElement('b');bn.textContent=mpName(id);
+      const sub=document.createElement('span');sub.textContent='Removed';nm.append(bn,sub);row.append(nm);
+      button('Let back in','',async()=>{try{await mp.user.ban(id,false);mpSay(mpName(id)+' can join again with the room link.')}catch(e){mpSay('Only the room’s owner or DM can do that.')}},row).classList.add('mpunban');ol.append(row)})}
   if(mp.fb){const a=document.createElement('div');a.className='mpacts';box.append(a);const link=mp.user.link();
     if(amDM&&!TESTPLAYER)button('Open a test player','',()=>{window.open(location.pathname+location.search+'#room='+link.split('#room=')[1],TPNAME);
       mpSay('A test player opened in a new tab. Pick a token there, then put the two tabs side by side.')},a).title='See exactly what a player sees, in a new tab';
     if(TESTPLAYER)button('Close test player','',()=>{try{window.name=''}catch(e){}window.close();setTimeout(()=>{location.href=location.pathname+location.search+location.hash},300)},a).title='Back to your own view';
     else button('Copy room link',amDM?'primary':'',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(link);b.textContent='Copied'}catch(err){mpSay('Copy this link: '+link)}setTimeout(()=>b.textContent='Copy room link',1500)},a)}
   // running the session is the DM's job: players (the room's owner included, while someone else is DM) don't get End session
+  if(amDM){const a=document.createElement('div');a.className='mpacts';box.append(a);
+    const c=button(s.pc?'Hide players’ cursors':'Show players’ cursors','',()=>mpWrite({...s,pc:!s.pc}),a);c.id='mppc';c.setAttribute('aria-pressed',String(!!s.pc));
+    para(s.pc?'Everyone sees where each player’s mouse is.':'Players’ mouse cursors are hidden from everyone. Their pings, pointing and measuring still show.','note')}
   if(amDM){const a=document.createElement('div');a.className='mpacts';box.append(a);button('End session','warn',()=>mpWrite({...s,live:false}),a)}
   if(amDM)para(invite,'note')}
 // players: choose your token, one each; taken ones show who has them. A click selects it, "Play as …" (or a double click)
@@ -4802,18 +4906,20 @@ function killSelbar(bar,add){const i=killSel();if(i<0)return;const t=st.tokens[i
   tb('','Next hit kills: '+(t.kl?'on':'off'),t.kl?'Click so a hit no longer kills it':'The next thing a player throws at it kills it ('+(boom?'explodes':'falls over')+')',!!t.kl,()=>{
     const q=st.tokens[killSel()];if(!q)return;push();if(q.kl)delete q.kl;else q.kl=killStyle==='boom'?'x':'f';save();selKey='';syncUI()},'target')}
 // ---- the players' Attack tool (X) ----
-// Drag a line and release: your token flings something that way. The throw goes the drag's direction and length (2 to 12
-// squares) from your token, and stops at the first townsfolk or enemy token its path crosses; a throw that crosses nobody
-// lands at the end of the line in a puff of dust. A click on a townsfolk or enemy token throws straight at it, as in Move.
+// Double-click where you want it to go: your token flings something at that spot. It flies straight from your token
+// (up to 12 squares; a spot farther away is reached along the same line, cut to 12) and stops at the first townsfolk or
+// enemy token its path crosses; a throw that crosses nobody lands on the spot in a puff of dust. A click (or double-click)
+// on a townsfolk or enemy token throws straight at it, once. While the tool is on, a faint dashed line from your token to the pointer
+// shows where it would go. Dragging moves the view, as everywhere else.
 // Players only (the DM has no token of their own); the throw goes out like any other (th on presence, id '' for a miss).
-const AIM_MIN=2*GRID,AIM_MAX=12*GRID;
-TOOLS.push({id:'attack',name:'Attack',key:'X',sub:'Drag to aim and release to throw. Click an enemy to throw straight at it.',pl:1});
+const AIM_MAX=12*GRID,DBL_MS=400,DBL_PX=12;
+TOOLS.push({id:'attack',name:'Attack',key:'X',sub:'Double-click where you want to throw, or click an enemy. Drag to look around.',pl:1});
 ICON.attack='M4 20l9-9 M13 11l2-6 4-1-1 4-6 2 M6 14l4 4 M4 20l-1 1';
 PLAYER_TOOLS.push('attack');
-let aim=null;
+let aim=null,aimTap=null;
 const myTok=()=>mp.role==='player'&&mp.sess&&mp.sess.live?st.tokens.find(q=>mp.sess.assign[q.s]===mp.me)||null:null;
-// where a drag from a to b flings from token me: the end point, and the first token in the way (or null)
-function aimPath(me,a,b){let dx=b[0]-a[0],dy=b[1]-a[1];const L=Math.hypot(dx,dy);if(L<1)return null;const d=Math.max(AIM_MIN,Math.min(AIM_MAX,L));dx/=L;dy/=L;
+// a throw from token me at map point b: where it ends (at most AIM_MAX away), and the first token in the way (or null)
+function aimPath(me,b){let dx=b[0]-me.x,dy=b[1]-me.y;const L=Math.hypot(dx,dy);if(L<1)return null;const d=Math.min(AIM_MAX,L);dx/=L;dy/=L;
   const ex=Math.max(0,Math.min(W,me.x+dx*d)),ey=Math.max(0,Math.min(H,me.y+dy*d)),sx=me.x,sy=me.y,vx=ex-sx,vy=ey-sy,vv=vx*vx+vy*vy||1;let best=null,bs=2;
   st.tokens.forEach(t=>{if(t===me||!killable(t)||!t.id)return;const cx=t.x,cy=t.y-6,s=Math.max(0,Math.min(1,((cx-sx)*vx+(cy-sy)*vy)/vv));
     if(Math.hypot(sx+vx*s-cx,sy+vy*s-cy)<=10&&s<bs){bs=s;best=t}});
@@ -4821,22 +4927,30 @@ function aimPath(me,a,b){let dx=b[0]-a[0],dy=b[1]-a[1];const L=Math.hypot(dx,dy)
 function throwEmit(me,tx,ty,id){const sd=1+Math.floor(Math.random()*99999),c=atkTake(me),ev={n:++thN,id,fx:Math.round(me.x),fy:Math.round(me.y),tx:Math.round(tx),ty:Math.round(ty),sd,c};if(mp.myRoom)ev.rm=mp.myRoom;
   if(c==='thrown')ev.o=THROW_BY[thObj]?thObj:THROW_OBJ[Math.floor(Math.random()*THROW_OBJ.length)].k;   // what's thrown (Random picks each time)
   thLog.push(ev);if(thLog.length>6)thLog.shift();mp.pres.th=thLog.slice();throwStart(ev.fx,ev.fy,ev.tx,ev.ty,id,sd,false,c,null,ev.o)}
+// a double-click at map point p: at the townsfolk or enemy under it, or toward the spot
+function aimThrow(p){const me=myTok();if(!me)return;const now=performance.now();if(now-thLast<350)return;
+  const h=hit(p);if(h&&h.type==='token'&&st.tokens[h.i]!==me&&throwAt(h.i)){thLast=now;return}
+  const r=aimPath(me,p);if(!r)return;thLast=now;throwEmit(me,r.t?r.t.x:r.ex,r.t?r.t.y:r.ey,r.t?r.t.id:'')}
 cv.addEventListener('pointerdown',e=>{if(tool!=='attack'||mp.role!=='player'||e.button!==0||spaceDown)return;e.stopImmediatePropagation();e.preventDefault();
-  const p=toMap(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}aim={a:p,b:p,id:e.pointerId,sx:e.clientX,sy:e.clientY,far:false};syncUI()},true);
-cv.addEventListener('pointermove',e=>{if(!aim||e.pointerId!==aim.id)return;aim.b=toMap(e);if(Math.hypot(e.clientX-aim.sx,e.clientY-aim.sy)>6)aim.far=true;hover=aim.b},true);
-function aimEnd(e){if(!aim||e.pointerId!==aim.id)return;e.stopImmediatePropagation();const a=aim;aim=null;const me=myTok();
-  if(e.type==='pointerup'&&me){
-    if(!a.far){const h=hit(a.a);if(h&&h.type==='token')throwAt(h.i)}
-    else{const now=performance.now();if(now-thLast>=350){const r=aimPath(me,a.a,a.b);if(r){thLast=now;throwEmit(me,r.t?r.t.x:r.ex,r.t?r.t.y:r.ey,r.t?r.t.id:'')}}}}
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}aim={a:toMap(e),id:e.pointerId,sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y,far:false};syncUI()},true);
+cv.addEventListener('pointermove',e=>{if(!aim||e.pointerId!==aim.id)return;if(Math.hypot(e.clientX-aim.sx,e.clientY-aim.sy)>6)aim.far=true;
+  if(aim.far){cam.x=aim.cx-(e.clientX-aim.sx)/Z;cam.y=aim.cy-(e.clientY-aim.sy)/Z;clampCam();cv.style.cursor='grabbing'}},true);
+function aimEnd(e){if(!aim||e.pointerId!==aim.id)return;e.stopImmediatePropagation();const a=aim;aim=null;cv.style.cursor='';
+  if(e.type==='pointerup'&&!a.far){const now=performance.now(),t=aimTap;
+    if(t&&now-t.t<=DBL_MS&&Math.hypot(a.sx-t.x,a.sy-t.y)<=DBL_PX){aimTap=null;if(!t.threw)aimThrow(t.p)}
+    else{const h=hit(a.a),me=myTok(),threw=!!(h&&h.type==='token'&&me&&st.tokens[h.i]!==me&&throwAt(h.i));aimTap={t:now,x:a.sx,y:a.sy,p:a.a,threw}}}
+  else aimTap=null;
   syncUI()}
 cv.addEventListener('pointerup',aimEnd,true);cv.addEventListener('pointercancel',aimEnd,true);
-// the aim line on the thrower's own screen: dashed from the token to where it lands, a ring on whoever is in the way
-function aimDraw(g){if(!aim||!aim.far)return;const me=myTok();if(!me)return;const r=aimPath(me,aim.a,aim.b);if(!r)return;
-  const ex=r.t?r.t.x:r.ex,ey=r.t?r.t.y:r.ey,ln=()=>{g.beginPath();g.moveTo(me.x,me.y-12);g.lineTo(ex,ey-(r.t?12:0));g.stroke()};g.save();g.lineCap='round';g.lineWidth=2.6;g.strokeStyle='rgba(60,30,30,.55)';ln();g.setLineDash([4,3]);g.lineWidth=1.3;{const c=ATK_BY[atkCur(me)].col;g.strokeStyle=`rgb(${Math.round(c[0]/2+128)},${Math.round(c[1]/2+128)},${Math.round(c[2]/2+128)})`}ln();g.setLineDash([]);
+// the aim line on the thrower's own screen: faint and dashed from the token toward the pointer, a ring on whoever is in the way
+function aimDraw(g){if(tool!=='attack'||(aim&&aim.far)||!hover)return;const me=myTok();if(!me)return;
+  const h=hit(hover),ht=h&&h.type==='token'&&st.tokens[h.i]!==me&&killable(st.tokens[h.i])&&st.tokens[h.i].id?st.tokens[h.i]:null;
+  const r=ht?{t:ht}:aimPath(me,hover);if(!r)return;
+  const ex=r.t?r.t.x:r.ex,ey=r.t?r.t.y:r.ey,ln=()=>{g.beginPath();g.moveTo(me.x,me.y-12);g.lineTo(ex,ey-(r.t?12:0));g.stroke()};g.save();g.globalAlpha=.75;g.lineCap='round';g.lineWidth=2.6;g.strokeStyle='rgba(60,30,30,.55)';ln();g.setLineDash([4,3]);g.lineWidth=1.3;{const c=ATK_BY[atkCur(me)].col;g.strokeStyle=`rgb(${Math.round(c[0]/2+128)},${Math.round(c[1]/2+128)},${Math.round(c[2]/2+128)})`}ln();g.setLineDash([]);
   if(r.t){g.strokeStyle='rgba(230,40,40,.95)';g.lineWidth=1.5;g.beginPath();g.ellipse(r.t.x,r.t.y-1,8,4,0,0,7);g.stroke()}
   else{g.strokeStyle='rgba(255,236,200,.95)';g.beginPath();g.moveTo(ex-3,ey-3);g.lineTo(ex+3,ey+3);g.moveTo(ex+3,ey-3);g.lineTo(ex-3,ey+3);g.stroke()}g.restore()}
 // ---- attack kinds: what a player's attack looks like ----
-// Every attack (a click on an enemy, or an Attack tool drag) plays one of a dozen kinds. Spells are grouped by look, not
+// Every attack (a click on an enemy, or an Attack tool double-click) plays one of a dozen kinds. Spells are grouped by look, not
 // one animation per spell:
 //   thrown     a rock, a bottle or a knife, spinning in an arc (the old throw)
 //   melee      a weapon swing: a white crescent across the target
@@ -5234,8 +5348,11 @@ ICON.link='M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1 M14 10a4 4 0 00-6 0l-3 3a4 4
 const isPortalK=k=>PORTALS.some(p=>p.k===k);
 // ---- size: a door, stairs or hole can cover several squares ({w, h} in squares, 1 to PMAX; left out when 1×1) ----
 const PMAX=6;
-const pw=o=>Math.max(1,Math.min(PMAX,Math.round(+o.w)||1)),ph=o=>Math.max(1,Math.min(PMAX,Math.round(+o.h)||1));
-function portBig(o){return!!o&&isPortalK(o.k)&&(pw(o)>1||ph(o)>1)}
+// the size a kind has when it saves none: one square, but the hellgate arch is two squares wide
+const PBASE={hellgate:[2,1]},pbase=k=>PBASE[k]||[1,1];
+const pw=o=>Math.max(1,Math.min(PMAX,Math.round(+o.w)||pbase(o.k)[0])),ph=o=>Math.max(1,Math.min(PMAX,Math.round(+o.h)||pbase(o.k)[1]));
+const portAtBase=o=>{const[bw,bh]=pbase(o.k);return pw(o)===bw&&ph(o)===bh};
+function portBig(o){return!!o&&isPortalK(o.k)&&!portAtBase(o)}
 // is (x, y) on the door, with pad pixels to spare
 function portIn(o,x,y,pad){const[w,h]=portBig(o)?osz(o):portalHit(o);   // a one-square cave entrance is only a way in at its middle
   return Math.abs(x-o.x)<=w/2+pad&&Math.abs(y-o.y)<=h/2+pad}
@@ -5248,7 +5365,7 @@ function portSnap(o){const w=pw(o)*GRID,h=ph(o)*GRID;o.x=Math.round((o.x-w/2)/GR
   o.x=Math.max(w/2,Math.min(Math.max(w/2,W-w/2),o.x));o.y=Math.max(h/2,Math.min(Math.max(h/2,H-h/2),o.y));return o}
 // new doors of a kind take the size picked last for that kind (per browser)
 let portSz={};try{portSz=JSON.parse(localStorage.getItem('dustmap-portsize')||'{}')||{}}catch(e){}
-const portSzFor=k=>{const s=portSz[k];return Array.isArray(s)?[pw({w:s[0]}),ph({h:s[1]})]:[1,1]};
+const portSzFor=k=>{const s=portSz[k];return Array.isArray(s)?[pw({k,w:s[0]}),ph({k,h:s[1]})]:pbase(k)};
 function portSzKeep(o){portSz[o.k]=[pw(o),ph(o)];try{localStorage.setItem('dustmap-portsize',JSON.stringify(portSz))}catch(e){}}
 // the editor's − / + : grows right and down from the top-left square
 function portalResize(dw,dh){portalApply(o=>{const[w0,h0]=osz(o),x0=o.x-w0/2,y0=o.y-h0/2;o.w=Math.max(1,Math.min(PMAX,pw(o)+dw));o.h=Math.max(1,Math.min(PMAX,ph(o)+dh));
@@ -5322,6 +5439,22 @@ function portalSpriteBig(k,put,R,E,LN,w,h){const st1=C.stone,st2=C.stoned,dk=C.d
     const rr=Math.max(2.2,Math.min(4,2.2*Math.min(fx,fy)));E(w-4.5*fx+.5,h/2,rr,rr,C.metal);E(w-4.5*fx+.5,h/2,rr-1,rr-1,mix(wd,DARK,.15))}
   else if(k==='hole'){E(w/2,h/2,w/2,h/2-.5*fy,(x,y)=>x/fx+y/fy<12?mix(C.rockd,LIGHT,.15):C.rockd);E(w/2,h/2+.5*fy,6*fx,5.6*fy,[52,40,38]);E(w/2,h/2+1.5*fy,4.6*fx,4*fy,[30,22,24]);E(w/2,h/2+2.5*fy,2.8*fx,2.4*fy,[14,10,12])}
   else{R(4,1,1,13,wdd);R(5,1,7,4,[196,86,62]);R(5,1,7,1,[222,120,90]);E(5,14,4,1.6,[242,196,159])}}
+// a hellgate at any size (w × h pixels): an obsidian arch with violet trim and bone horns round a burning portal
+function hellgateGlow(w,h){return[w/2,h*.5,Math.round(Math.max(w,h)*.58)]}
+function hellgateBig(put,LN,glow,w,h){const P=HPAT.hellgate[1],[gx,gy,gr]=hellgateGlow(w,h);glow(gx,gy,gr,HGLOW.hellgate[3]);
+  const t=Math.max(1,Math.round(Math.min(w,h)/16)),bh=Math.max(2,Math.round(h*.12)),m=Math.max(1,Math.round(w*.07)),top=Math.max(2,Math.round(h*.1));
+  const rx=(w-2*m)/2,cx=w/2,ry=Math.min(rx,(h-bh-top)*.6),sy=top+ry,bot=h-bh;
+  // how far (x, y) is inside the arch, in pixels from its sides and top (the floor doesn't count)
+  const ins=(x,y,k)=>x>=m+k&&x<w-m-k&&y>=top+k&&y<bot&&(y>=sy||((x+.5-cx)/(rx-k))**2+((y+.5-sy)/(ry-k))**2<=1);
+  const fire=[P.r,P.R,P.R,P.y,P.Y,P.Y],bt=Math.max(1,Math.round(Math.min(w,h)/22));
+  for(let y=0;y<bot;y++)for(let x=0;x<w;x++){if(!ins(x,y,0))continue;let d=0;while(d<rx&&ins(x,y,d+1))d++;
+    put(x,y,d<t?P.O:d<2*t?P.L:fire[Math.floor((d-2*t)/bt)]||P.W)}
+  // the step it stands on
+  for(let x=0;x<w;x++){put(x,bot,x<1||x>=w-1?P.L:P.O);for(let y=bot+1;y<h;y++)put(x,y,x<2||x>=w-2||y===h-1?P.O:P.L)}
+  // horns rising from its shoulders
+  const hl=Math.max(2,top+ry*.35),hw=Math.max(1,Math.round(w/32));
+  for(const sgn of[-1,1]){const x0=cx+sgn*rx*.45,y0=top+ry*.35,x1=cx+sgn*rx*.62,y1=Math.max(0,y0-hl);
+    for(let k=0;k<hw;k++)LN(x0+sgn*k,y0,x1+sgn*k,y1,P.h)}}
 // ---- where a door leads ----
 function portalDest(o){if(!o||!o.to)return null;if(o.to==='here')return{id:lib.cur,here:true};
   const m=lib.maps.find(m=>m.id===o.to)||(o.toN?lib.maps.find(m=>m.name===o.toN):null);if(!m)return null;return{id:m.id,m,here:m.id===lib.cur}}
@@ -5447,7 +5580,7 @@ function portalSync(){if(!portEd)return;const o=st.objects[portEd.i];if(!o)retur
   $('ptnote').textContent=!d?'Pick the map it opens.':s&&!s.objects.some(q=>q.k==='landing'||(isPortalK(q.k)&&q!==o))?'Tip: use Link… and click a square on that map to choose where tokens appear.':'';
   $('ptwalk').checked=o.walk!==0;$('ptlock').checked=!!o.lock;$('ptgo').disabled=!d;$('ptw').textContent=pw(o);$('pth').textContent=ph(o);
   $('ptwm').disabled=pw(o)<=1;$('pthm').disabled=ph(o)<=1;$('ptwp').disabled=pw(o)>=PMAX;$('pthp').disabled=ph(o)>=PMAX}
-function portalApply(fn){if(!portEd||!isPortal(portEd.i))return;const o=st.objects[portEd.i];fn(o);if(pw(o)<=1&&ph(o)<=1){delete o.w;delete o.h}if(o.walk!==0)delete o.walk;if(!o.lock)delete o.lock;if(!o.at)delete o.at;objDirty=true;portalSync();save()}
+function portalApply(fn){if(!portEd||!isPortal(portEd.i))return;const o=st.objects[portEd.i];fn(o);if(portAtBase(o)){delete o.w;delete o.h}if(o.walk!==0)delete o.walk;if(!o.lock)delete o.lock;if(!o.at)delete o.at;objDirty=true;portalSync();save()}
 function portalClose(){if(!portEd)return;const e=portEd;portEd=null;$('portedit').hidden=true;const o=st.objects[e.i];
   if(o&&portalKey(o)!==e.start){hist.push(e.before);if(hist.length>80)hist.shift();updUndo()}
   if(document.activeElement&&$('portedit').contains(document.activeElement))document.activeElement.blur()}
@@ -6229,6 +6362,7 @@ function gorgeOpen(){const s=libClean(gorgeMap());if(!s)return;const m=libAdd('O
 $('libgorge').onclick=gorgeOpen;$('gorge').onclick=()=>{menuShow(false);gorgeOpen()};
 // read-only peek for the tests
 window.__burning=()=>[...burnNow].map(([t,b])=>({s:t.s,i:st.tokens.indexOf(t.ref||t),k:b.k}));
+window.__vents=()=>({shown:ventsShown,puffs:(o,t)=>vaporPuffs(o,0,t)});
 window.__terrain=()=>({cv:tcan,L:lastR.L,Hm:lastR.Hm,W,H});
 window.__cparts=()=>[...CPARTS].map(([i,c])=>({i,parts:c.parts}));
 window.__genKeys=()=>(lastGen||[]).map(g=>g.key);   // tests: keys of the auto-placed items
