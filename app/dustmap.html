@@ -283,6 +283,18 @@ body.mp-player .dmonly{display:none!important}
 .shbar{display:flex;align-items:center;gap:8px;padding:0 10px 8px;flex-wrap:wrap}
 .shbar .seg button{font-size:12px;padding:4px 7px}
 .shbar .shinibtn{margin-left:auto;padding:4px 8px;font-size:12px;flex:none}
+.shbar .shddbbtn{padding:4px 8px;font-size:12px;flex:none}
+.shbar .shddbbtn.has{border-color:var(--accent);color:var(--accent)}
+.shbar .shddbbtn[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.shddb{display:flex;flex-direction:column;gap:8px}
+.shddblist{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;counter-reset:dd}
+.shddblist li{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--bg)}
+.shddblist li label{display:flex;gap:9px;align-items:flex-start;cursor:pointer}
+.shddblist li input{margin-top:3px;flex:none}
+.shddblist li span{display:flex;flex-direction:column;gap:2px}
+.shddblist li b{font-weight:600;font-size:13px}
+.shddblist li.done b{text-decoration:line-through;opacity:.6}
+.shddbnone{font-size:13px;color:#7fd07a;margin:0}
 .shtabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line)}
 .shtabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:6px 9px;font:500 13px var(--ui);cursor:pointer}
 .shtabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
@@ -3711,7 +3723,7 @@ async function chImport(id){const s=chS;chStep='try';chMsg='';chRender();
   if(chS!==s)return;chRender.id=id;chStep='paste';chRender()}
 function chPaste(text){let j;try{j=JSON.parse(String(text).trim())}catch(e){chMsg=ERRS.json;chRender();return}
   try{chDone(ddbParse(j),j)}catch(e){chMsg=ERRS[e.code]||ERRS.notchar;chRender()}}
-function chDone(c,j){if(!c){chMsg=ERRS.notchar;chRender();return}if(j&&c.id)sheetTake(c.id,j);chStep='';chMsg='';chRender.link='';charSet(chS,c);shRender()}
+function chDone(c,j){if(!c){chMsg=ERRS.notchar;chRender();return}if(j&&c.id)sheetTake(c.id,j,c);chStep='';chMsg='';chRender.link='';charSet(chS,c);shRender()}
 $('chclose').onclick=chClose;
 $('chmodal').onclick=e=>{if(e.target.id==='chmodal')chClose()};
 $('chmodal').addEventListener('keydown',e=>{if(e.key==='Escape')chClose();e.stopPropagation()});
@@ -3866,7 +3878,8 @@ let playSheets=(()=>{try{const o=JSON.parse(localStorage.getItem('dustmap-sheets
 const saveSheets=()=>{const ks=Object.keys(playSheets).sort((a,b)=>(playSheets[b].t||0)-(playSheets[a].t||0));ks.slice(12).forEach(k=>delete playSheets[k]);
   for(let n=Math.min(12,ks.length);n>=1;n--){try{localStorage.setItem('dustmap-sheets',JSON.stringify(playSheets));return}catch(e){if(n>1)delete playSheets[ks[n-1]]}}};
 // a fresh import keeps what was spent here when D&D Beyond says nothing was spent (so an update mid-fight doesn't refill slots)
-function sheetTake(id,j){let ps;try{ps=ddbPlay(j)}catch(e){return}if(!ps||!/^\d{1,12}$/.test(String(id)))return;const old=playSheets[id];
+function sheetTake(id,j,c){let ps;try{ps=ddbPlay(j)}catch(e){return}if(!ps||!/^\d{1,12}$/.test(String(id)))return;const old=playSheets[id];
+  ps.base=ddbBaseOf(ps,c);   // what D&D Beyond itself shows right now, so the sheet can list what changed here since
   if(old&&old.use){ps.use.sl=ps.use.sl.map((u,i)=>Math.max(u,Math.min(ps.sp.slots[i]||0,old.use.sl&&old.use.sl[i]||0)));if(ps.sp.pact)ps.use.pk=Math.max(ps.use.pk,Math.min(ps.sp.pact.n,old.use.pk||0));
     for(const k of Object.keys(ps.use.u))if(old.use.u&&fin(old.use.u[k]))ps.use.u[k]=Math.max(ps.use.u[k],+old.use.u[k])}
   playSheets[id]=ps;saveSheets()}
@@ -4020,16 +4033,20 @@ function shRender(){const box=$('sheet');if(box.hidden||sh.s===null)return;const
   const bar=el('div','shbar'),seg=el('div','seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','d20 rolls');
   [['','Normal'],['a','Advantage'],['d','Disadvantage']].forEach(([k,n])=>{const b=el('button',null,n);b.setAttribute('aria-pressed',String(sh.adv===k));b.dataset.tip=k?n+' on every d20':'One d20';b.dataset.sub=k?'Shift-click a roll for advantage, Alt-click for disadvantage':'';b.onclick=()=>{sh.adv=k;shRender()};seg.append(b)});bar.append(seg);
   if(mp.role==='dm'){const l=el('label','check note'),cb=el('input');cb.type='checkbox';cb.checked=sh.priv;cb.id='shpriv';cb.onchange=()=>{sh.priv=cb.checked;try{localStorage.setItem('dustmap-rollpriv',sh.priv?'1':'0')}catch(e){}};l.append(cb,' Roll privately');bar.append(l)}
+  if(edit&&c.id){const ch=ddbChanges(c,ps),b=el('button','btn sm shddbbtn'+(ch&&ch.length?' has':''),ch&&ch.length?`D&D Beyond changes (${ch.length})`:'D&D Beyond changes');b.id='shddb';
+    b.setAttribute('aria-pressed',String(sh.tab==='ddb'));b.dataset.tip='What to change on D&D Beyond';b.dataset.sub='Everything that changed here since you last imported: HP, spell slots, limited uses';
+    b.onclick=()=>{sh.tab=sh.tab==='ddb'?'act':'ddb';shRender()};bar.append(b)}
   if(iniOwner()&&!ini.on){const ib2=el('button','btn sm shinibtn','Initiative');ib2.id='shinistart';ib2.dataset.tip='Start initiative';ib2.dataset.sub='Everyone rolls from their sheet; the order shows at the top';ib2.onclick=iniStart;bar.append(ib2)}
   box.append(bar);
   const tabs=el('div','shtabs');tabs.setAttribute('role','tablist');
-  const TABS=[['act','Actions'],['spl','Spells'],['inv','Inventory'],['chk','Checks'],['dice','Dice']].filter(t=>t[0]!=='spl'||ps&&ps.sp.list.length);if(!TABS.some(t=>t[0]===sh.tab))sh.tab='act';
+  const TABS=[['act','Actions'],['spl','Spells'],['inv','Inventory'],['chk','Checks'],['dice','Dice']].filter(t=>t[0]!=='spl'||ps&&ps.sp.list.length);if(!TABS.some(t=>t[0]===sh.tab)&&!(sh.tab==='ddb'&&edit&&c.id))sh.tab='act';
   TABS.forEach(([k,n])=>{const b=el('button',null,n);b.setAttribute('role','tab');b.id='shtab-'+k;b.setAttribute('aria-selected',String(sh.tab===k));b.onclick=()=>{sh.tab=k;shRender()};tabs.append(b)});box.append(tabs);
   const body=el('div','shbody');box.append(body);
-  if(!ps&&sh.tab!=='dice'&&sh.tab!=='chk'){body.append(el('p','note',edit?'Spells, attacks and actions come from D&D Beyond. Update this character to load them.':'Only '+c.name+'’s player has their spells and actions. Checks and dice work here.'));
+  if(!ps&&sh.tab!=='dice'&&sh.tab!=='chk'&&sh.tab!=='ddb'){body.append(el('p','note',edit?'Spells, attacks and actions come from D&D Beyond. Update this character to load them.':'Only '+c.name+'’s player has their spells and actions. Checks and dice work here.'));
     if(edit&&c.id){const b=el('button','btn primary','Update from D&D Beyond');b.onclick=()=>{openChar(s);chStep='try';chImport(c.id)};body.append(b)}}
   else if(sh.tab==='act')shActions(body,c,s,ps);
   else if(sh.tab==='spl')shSpells(body,c,s,ps);
+  else if(sh.tab==='ddb')shDdb(body,c,s,ps);
   else if(sh.tab==='inv')shInv(body,c,s,ps);
   else if(sh.tab==='chk')shChecks(body,c,s,ps);
   else shDice(body,c,s);
@@ -4236,6 +4253,51 @@ function shInv(body,c,s,ps){const items=Array.isArray(ps.items)?ps.items:null;
   const box=el('div','shinv');box.style.cssText='display:flex;flex-direction:column;gap:5px';
   groups.forEach(([t,l],gi)=>{if(!l.length)return;const h=shSec(box,t);if(gi===0&&wt)h.append(el('span','note',Math.round(wt*10)/10+' lb carried in all'));l.forEach((it,i)=>box.append(row(it,'i'+gi+'.'+i+it.n)))});
   body.append(box)}
+// ---- changes to make on D&D Beyond ----
+// Dustmap never writes to D&D Beyond (there's no way to), so HP lost, slots spent and uses ticked off here only live in this
+// browser. At import the sheet remembers what D&D Beyond showed (ps.base); this lists everything that's different now,
+// worded as the clicks to make on D&D Beyond, so the player can bring it up to date after (or during) the session.
+function ddbBaseOf(ps,c){return{sl:ps.use.sl.slice(),pk:ps.use.pk||0,u:{...ps.use.u},hp:c&&c.hp?{...c.hp}:null,ac:c&&fin(c.ac)?c.ac:null,t:Date.now()}}
+function ddbChanges(c,ps){if(!c||!ps||!ps.base)return null;const b=ps.base,u=ps.use,out=[];
+  const slotWord=n=>n===1?'1 slot':n+' slots',useWord=n=>n===1?'1 use':n+' uses';
+  if(b.hp&&c.hp){const was=b.hp.cur,now=c.hp.cur;
+    if(c.hp.max!==b.hp.max)out.push({k:'hpmax',t:`Max hit points: ${c.hp.max} here, ${b.hp.max} on D&D Beyond`,h:'Check your max HP in D&D Beyond (Manage HP → Max HP modifier or override) if this should stay.'});
+    if(now<was)out.push({k:'hp',t:`Hit points: take ${was-now} damage (${was} → ${now})`,h:'Click your hit points, type '+(was-now)+' and press Damage.'});
+    else if(now>was)out.push({k:'hp',t:`Hit points: heal ${now-was} (${was} → ${now})`,h:'Click your hit points, type '+(now-was)+' and press Heal.'});
+    if((c.hp.tmp||0)!==(b.hp.tmp||0))out.push({k:'tmp',t:`Temporary hit points: set to ${c.hp.tmp||0} (D&D Beyond shows ${b.hp.tmp||0})`,h:'Click your hit points and change Temp HP.'})}
+  if(b.ac!==null&&c.ac!==b.ac)out.push({k:'ac',t:`Armor class: ${c.ac} here, ${b.ac} on D&D Beyond`,h:'Only if it should last (new armor, a lasting effect): Armor Class → Override in D&D Beyond.'});
+  ps.sp.slots.forEach((n,i)=>{if(!n)return;const was=Math.min(n,b.sl[i]||0),now=Math.min(n,u.sl[i]||0);if(was===now)return;
+    out.push({k:'sl'+i,t:`${ORD(i+1)} level spell slots: ${now?'tick '+now+' of '+n+' as used':'clear all '+n}`+` (${now>was?slotWord(now-was)+' spent':slotWord(was-now)+' back'})`,h:`Spells tab, the ${ORD(i+1)} level slot boxes. D&D Beyond shows ${was} used.`})});
+  if(ps.sp.pact){const n=ps.sp.pact.n,was=Math.min(n,b.pk||0),now=Math.min(n,u.pk||0);
+    if(was!==now)out.push({k:'pk',t:`Pact magic slots (${ORD(ps.sp.pact.l)} level): ${now?'tick '+now+' of '+n+' as used':'clear all '+n} (${now>was?slotWord(now-was)+' spent':slotWord(was-now)+' back'})`,h:`Spells tab, the Pact Magic slot boxes. D&D Beyond shows ${was} used.`})}
+  const seen=new Set();for(const o of[...ps.acts,...ps.sp.list]){if(!o.u||seen.has(o.k))continue;seen.add(o.k);const n=o.u.max,was=Math.min(n,b.u[o.k]||0),now=Math.min(n,u.u[o.k]||0);
+    if(was===now)continue;out.push({k:'u:'+o.k,t:`${o.n}: ${now?'tick '+now+' of '+n+' as used':'clear all '+n} (${now>was?useWord(now-was)+' used':useWord(was-now)+' back'})`,h:`Actions tab → Limited Use, or the feature's own boxes. D&D Beyond shows ${was} used.`})}
+  return out}
+function ddbText(c,ch){return[`${c.name}: changes to make on D&D Beyond`,...ch.map((x,i)=>`${i+1}. ${x.t}\n   ${x.h}`)].join('\n')}
+// copy that works in the claude.ai sandbox too, where the clipboard API can be refused
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  const ta=el('textarea');ta.value=t;ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();return ok}
+function shDdb(body,c,s,ps){const ch=ddbChanges(c,ps),box=el('div','shddb');body.append(box);
+  shSec(box,'Changes for D&D Beyond');
+  if(!ps||!ch){box.append(el('p','note','Update this character from D&D Beyond once, so the sheet knows what D&D Beyond shows. After that, everything you change here (hit points, spell slots, limited uses) is listed here to copy over.'));
+    if(c.id){const b=el('button','btn primary','Update from D&D Beyond');b.onclick=()=>{openChar(s);chStep='try';chImport(c.id)};box.append(b)}return}
+  const when=new Date(ps.base.t||Date.now());
+  box.append(el('p','note',`Everything that changed here since ${ps.base.t?'D&D Beyond was last read ('+when.toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})+')':'the last import'}. Make these on D&D Beyond so it matches.`));
+  if(!ch.length){box.append(el('p','shddbnone','Nothing to change. D&D Beyond is up to date.'))}
+  else{const ol=el('ol','shddblist');ol.id='shddblist';sh.ddbDone=sh.ddbDone||new Set();
+    ch.forEach(x=>{const li=el('li'),lb=el('label'),cb=el('input');cb.type='checkbox';cb.checked=sh.ddbDone.has(x.k+x.t);cb.onchange=()=>{cb.checked?sh.ddbDone.add(x.k+x.t):sh.ddbDone.delete(x.k+x.t);li.classList.toggle('done',cb.checked)};
+      li.classList.toggle('done',cb.checked);const tx=el('span');tx.append(el('b',null,x.t),el('span','note',x.h));lb.append(cb,tx);li.append(lb);ol.append(li)});box.append(ol);
+    if(ch.some(x=>/ back\)$/.test(x.t))&&ch.some(x=>x.k.startsWith('sl')||x.k==='pk'))box.append(el('p','note','Took a rest here? D&D Beyond’s Short Rest / Long Rest buttons (top of the sheet) reset slots and uses in one go; a Long Rest there also refills HP.'))}
+  const acts=el('div','mpacts');
+  if(ch.length){const cp=el('button','btn primary','Copy the list');cp.id='shddbcopy';const msg=el('span','note');msg.setAttribute('role','status');
+    cp.onclick=async()=>{const t=ddbText(c,ch);if(await copyText(t)){msg.textContent='Copied.'}else{msg.textContent='Select the text below and copy it.';const ta=el('textarea','chpaste');ta.value=t;ta.readOnly=true;ta.rows=Math.min(14,ch.length*2+1);box.append(ta);ta.select()}};
+    acts.append(cp,msg)}
+  if(c.id){const a=el('a','btn','Open on D&D Beyond');a.href=ddbSheetUrl(c.id);a.target='_blank';a.rel='noopener noreferrer';acts.append(a)}
+  box.append(acts);
+  const end=el('div','mpacts');
+  if(ch.length){const done=el('button','btn','I’ve updated D&D Beyond');done.id='shddbdone';done.dataset.tip='Clear the list';done.dataset.sub='Counts everything here as already on D&D Beyond';
+    done.onclick=()=>{if(!done.dataset.sure){done.dataset.sure='1';done.textContent='Clear the list? Click again';return}ps.base=ddbBaseOf(ps,c);sh.ddbDone=new Set();ps.t=Date.now();saveSheets();shRender()};end.append(done)}
+  if(end.childNodes.length)box.append(end)}
 function shChecks(body,c,s,ps){
   shSec(body,'Abilities');const g=el('div','shabs');
   c.ab.forEach((v,i)=>{const m=abMod(v),sv=ps?ps.saves[i]:[m,0],d=el('div','shab');d.append(el('span','lbl',ABBR[i]),el('span','sc',String(v)));
