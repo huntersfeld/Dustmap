@@ -519,6 +519,9 @@ a.btn{text-decoration:none;color:var(--fg)}
       <div class="pane" id="pane-place"><span class="tsep"></span>
         <button class="sw" id="gridbtn" aria-label="Place as a grid" aria-expanded="false" data-tip="Place many at once" data-sub="Pick a grid or pattern, spacing and a random mix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg><span class="gbadge" id="gridbadge"></span></button>
         <button class="sw dmonly" id="thide" aria-label="Place hidden" aria-pressed="false" hidden data-tip="Place hidden" data-sub="Players don’t see the tokens you place until you reveal them. For ambushes."></button>
+        <button class="sw dmonly" id="tnext" aria-label="Place set to next hit kills" aria-pressed="false" hidden></button>
+        <button class="sw dmonly" id="tdeath" aria-label="Death style" hidden></button>
+        <button class="sw dmonly" id="tblood" aria-label="Leave blood" aria-pressed="false" hidden></button>
       </div>
       <div class="pane dmonly" id="sec-fog">
         <div class="seg" role="group" aria-label="Fog brush paints"><button id="fog-reveal" aria-label="Click reveals" data-tip="Click reveals" data-sub="Click or drag reveals. Double-click (and drag) hides."></button><button id="fog-hide" aria-label="Click hides" data-tip="Click hides" data-sub="Click or drag hides. Double-click (and drag) reveals."></button></div>
@@ -2353,7 +2356,7 @@ cv.addEventListener('pointerdown',e=>{const p=toMap(e);cv.setPointerCapture(e.po
     draft.push(clamp(p).map(v=>Math.round(v*2)/2));syncHint();return}
   if(tool==='brush'){stroke={pts:[clamp(p)],r:bsize};return}
   if(tool==='sculpt'){sculpt={phase:'paint',pts:[clamp(p)],cy:e.clientY,t:performance.now(),y0:0,base:0,delta:0};syncHint();return}
-  if(tool==='object'&&tokKind()>=0){const ts=placementTokens(p[0],p[1]);if(!ts.length)return;push();ts.forEach(t=>st.tokens.push({...t,o:Math.floor(Math.random()*8),...(placeHidden?{hd:1}:{})}));save();if(tokScatter)tokSeed++;return}
+  if(tool==='object'&&tokKind()>=0){const ts=placementTokens(p[0],p[1]);if(!ts.length)return;push();ts.forEach(t=>st.tokens.push({...t,o:Math.floor(Math.random()*8),...placeFlags(t.s)}));save();if(tokScatter)tokSeed++;return}
   if(tool==='object'){const items=placementItems(p[0],p[1]);if(!items.length)return;push();const g=items.length>1?'g'+Date.now().toString(36):undefined;items.forEach(it=>st.objects.push(g?{...it,g}:it));objDirty=true;save();if((objMix||objScat)&&!objKind.startsWith('stamp:'))scatSeed++;return}
   if(tool==='fog'&&mp.role!=='player'){const q=clamp(p),now=performance.now(),lc=fogLastClick;fogLastClick=null;
     // a second press right after a click on the same spot (a double click) takes that click back and paints the other way
@@ -2809,7 +2812,7 @@ function syncUI(){if(roomCtx)return;
   sizePressed($('sizes'),bsize);sizePressed($('fogsizes'),fogR);
   $('ogap').value=objGap;$('gridlbl').textContent=objKind.startsWith('stamp:')?'Stamp'+(stampRot?` · ${stampRot*90}°`:''):cellLabel();paintPick(objCells);
   $('omix').checked=objMix;$('mixopts').hidden=!objMix;$('odens').value=scatDens;$('odenslbl').textContent=`Fill ${scatDens}%`;$('mixlbl').textContent=mixKinds.size?`${mixKinds.size} in the mix`:'Nothing picked yet';
-  {const tk=tokKind()>=0,ts=tk&&tokScatter;$('ogaplbl').hidden=$('ogap').hidden=tk;$('thide').hidden=!tk||mp.role==='player';$('thide').setAttribute('aria-pressed',String(placeHidden));$('tgaplbl').hidden=$('tgap').hidden=!tk;$('tgap').value=tokGap;$('tgaplbl').textContent=tokGap?`${tokGap} square${tokGap>1?'s':''} between`:'Side by side';$('omixlbl').textContent=tk?'Scatter randomly':'Random mix';
+  {const tk=tokKind()>=0,ts=tk&&tokScatter;$('ogaplbl').hidden=$('ogap').hidden=tk;$('thide').hidden=!tk||mp.role==='player';$('thide').setAttribute('aria-pressed',String(placeHidden));placeSync(tk);$('tgaplbl').hidden=$('tgap').hidden=!tk;$('tgap').value=tokGap;$('tgaplbl').textContent=tokGap?`${tokGap} square${tokGap>1?'s':''} between`:'Side by side';$('omixlbl').textContent=tk?'Scatter randomly':'Random mix';
    if(tk){$('omix').checked=ts;$('mixopts').hidden=!ts&&!tokMix.size;$('mixreroll').hidden=!ts;const n=cellList().length;$('mixlbl').textContent=(tokMix.size?`${tokMix.size} in the mix · `:'')+(n>1?`${n} tokens`:tokMix.size?'one of each':'1 token')}
    const stp=objKind.startsWith('stamp:'),scat=objScat&&!tk&&!stp;
    $('placemode').hidden=tk;$('pl-grid').setAttribute('aria-pressed',String(!scat));$('pl-scat').setAttribute('aria-pressed',String(scat));
@@ -2857,7 +2860,7 @@ function syncHint(){if(roomCtx)return;const h=$('hint');h.replaceChildren();
     add(tool==='draw'?'Drag it up or down, or <kbd>↑</kbd> <kbd>↓</kbd>':'<kbd>↑</kbd> <kbd>↓</kbd> raise or lower it');btn('Done','',()=>{sel=null;syncUI()})}
   else if(tool==='object'&&tokKind()<0&&objMix&&!objKind.startsWith('stamp:')&&!mixKinds.size){pill('Mix');add('Pick objects to mix')}
   else if(tool==='object'&&tokKind()>=0&&tokMix.size){pill('Mix');add(`${tokMix.size} tokens · Ctrl-click to add or remove · click the map to ${tokScatter?'scatter':'place'} them`)}
-  else if(tool==='object'&&tokKind()>=0&&placeHidden&&mp.role!=='player'){pill('Hidden');add('New tokens are hidden from players until you reveal them')}
+  else if(tool==='object'&&tokKind()>=0&&(placeHidden||placeKill&&placeKillable())&&mp.role!=='player'){const k=placeKill&&placeKillable();pill(placeHidden&&k?'Hidden · next hit kills':placeHidden?'Hidden':'Next hit kills');add('New tokens'+(placeHidden?' are hidden from players until you reveal them':'')+(placeHidden&&k?', and':'')+(k?' die on the next hit ('+(killStyle==='boom'?'explode':'fall over')+')':''))}
   else if(tool==='measure'&&measure&&measure.follow){pill('Measure');add('Click where it ends')}
   else if(tool==='fog'&&mp.role!=='player'){const once=fogMode==='hide'?'hides':'reveals',twice=fogMode==='hide'?'reveals':'hides';
     if(fogPaint)pill(fogPaint.v==='1'?'Hiding':'Revealing');else pill('Fog');add(`Click or drag ${once} · double-click and drag ${twice}`)}
@@ -2946,7 +2949,7 @@ function openQuick(cx,cy,p){const m=$('qmenu'),pl=mp.role==='player';m.replaceCh
       if(h.type==='token'){hidQuick(add,h.i,nm);tieQuick(add,h.i,nm)}
       add('trash','Delete '+nm,()=>{pickIt();delSel()},'danger')}
     const ts=tokKind()>=0?tokKind():+lastTokKind.slice(4);
-    if(TOKINFO[ts]){const cvs=tokSwatch(ts);add(cvs,'Place '+tokLabel(ts),()=>{push();const sn=v=>altDown?Math.round(v):Math.round(v/8)*8;st.tokens.push({s:ts,x:Math.max(8,Math.min(W-8,sn(p[0]))),y:Math.max(30,Math.min(H-1,sn(p[1]))),o:Math.floor(Math.random()*8),...(placeHidden?{hd:1}:{})});save()})}
+    if(TOKINFO[ts]){const cvs=tokSwatch(ts);add(cvs,'Place '+tokLabel(ts),()=>{push();const sn=v=>altDown?Math.round(v):Math.round(v/8)*8;st.tokens.push({s:ts,x:Math.max(8,Math.min(W-8,sn(p[0]))),y:Math.max(30,Math.min(H-1,sn(p[1]))),o:Math.floor(Math.random()*8),...placeFlags(ts)});save()})}
     hidAllQuick(add);
     if(p[0]>=0&&p[1]>=0&&p[0]<W&&p[1]<H){if(fogAt(st.fog,p[0],p[1]))add('reveal','Reveal around here',()=>fogQuick(p,'0'));else add('hide','Hide around here',()=>fogQuick(p,'1'))}}
   m.hidden=false;const w=m.offsetWidth,hh=m.offsetHeight;m.style.left=Math.max(8,Math.min(innerWidth-w-8,cx))+'px';m.style.top=Math.max(8,Math.min(innerHeight-hh-8,cy))+'px'}
@@ -5243,6 +5246,20 @@ const tokPlayed=t=>!!(mp.sess&&mp.sess.live&&mp.sess.assign[t.s]);
 const tokHid=t=>!!t&&!!t.hd&&!tokPlayed(t);
 const hidSel=()=>tool==='select'&&mp.role!=='player'&&sel&&sel.type==='token'&&st.tokens[sel.i]?sel.i:-1;
 $('thide').innerHTML=svgI('hide',2);$('thide').onclick=()=>{placeHidden=!placeHidden;syncUI()};
+// placing townsfolk or enemies already set up: "next hit kills", how they die and whether they bleed (the last two are the
+// same settings as on the selection bar's Death and Leave blood buttons), so a whole crowd can be dropped ready to die.
+let placeKill=false;
+const placeKinds=()=>{const s=tokKind();return s<0?[]:tokMix.size?[...tokMix]:[s]};
+const placeKillable=()=>placeKinds().some(s=>TOKINFO[s]&&TOKINFO[s].group!=='Party');
+function placeFlags(s){const f={};if(placeHidden)f.hd=1;if(placeKill&&TOKINFO[s]&&TOKINFO[s].group!=='Party')f.kl=killStyle==='boom'?'x':'f';return f}
+function placeSync(tk){const on=tk&&mp.role!=='player'&&placeKillable(),boom=killStyle==='boom',tip=(b,n,sub)=>{b.dataset.tip=n;b.dataset.sub=sub};
+  $('tnext').hidden=!on;$('tdeath').hidden=$('tblood').hidden=!on;if(!on)return;
+  $('tnext').setAttribute('aria-pressed',String(placeKill));tip($('tnext'),'Next hit kills: '+(placeKill?'on':'off'),placeKill?'New townsfolk and enemies die on the first thing a player throws at them. Click to place them normally':'Click so new townsfolk and enemies die on the first thing a player throws at them');
+  $('tdeath').innerHTML=svgI(boom?'boom':'skull',2);$('tdeath').setAttribute('aria-label','Death: '+(boom?'explode':'fall over'));tip($('tdeath'),'Death: '+(boom?'explode':'fall over'),'Click to '+(boom?'have them fall over instead':'have them explode instead'));
+  $('tblood').setAttribute('aria-pressed',String(killBlood));tip($('tblood'),'Leave blood: '+(killBlood?'on':'off'),'Click to '+(killBlood?'kill without':'leave')+' blood')}
+$('tnext').innerHTML=svgI('target',2);$('tnext').onclick=()=>{placeKill=!placeKill;syncUI()};
+$('tdeath').onclick=()=>{killStyle=killStyle==='boom'?'fall':'boom';try{localStorage.setItem('dustmap-killstyle',killStyle)}catch(e){}selKey='';syncUI()};
+$('tblood').innerHTML=svgI('drop',2);$('tblood').onclick=()=>{killBlood=!killBlood;try{localStorage.setItem('dustmap-killblood',killBlood?'1':'0')}catch(e){}selKey='';syncUI()};
 function tokHide(i,on){if(mp.role==='player')return;const t=st.tokens[i];if(!t||!!t.hd===on)return;push();
   if(on){t.hd=1;delete t.rv;delete t.re}else tokUnhide(t,0);save();selKey='';syncUI()}
 function tokUnhide(t,delay,e){delete t.hd;t.rv=Date.now();t.re=ENT[e]?e:entStyle;entStart(t,t.re,delay)}
