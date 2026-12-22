@@ -1195,7 +1195,7 @@ function sprite(k,v,sz){v=(v||0)%12;const key=k+':'+v+(sz?':'+sz[0]+'x'+sz[1]:''
   else if(k==='iwall')wallSprite(put,R);
   else if(k==='lamp'||k==='lever')switchSprite(k,v,put,R,E,LN,w,h);
   else if(k==='chest'||k==='gold'||k==='plate'||k==='bones')lootSprite(k,v,put,R,E,LN,w,h);
-  else if(k==='door'||k==='stairsdown'||k==='stairsup'||k==='entrance'||k==='trapdoor'||k==='hole'||k==='landing')portalSprite(k,put,R,E,LN,w,h);
+  else if(k==='door'||k==='stairsdown'||k==='stairsup'||k==='entrance'||k==='trapdoor'||k==='hole'||k==='landing')portalSprite(k,put,R,E,LN,w,h,v);
   else if(k==='well'){E(8,8,8,8,(x,y)=>hash(x>>1,y>>1,3)>.5?C.stone:C.stoned);E(8,8,5,5,C.dark);E(8,8.5,3.5,3,C.water);put(7,7,C.water2);
     R(1,6,14,2,C.wood);R(1,5,2,4,C.woodd);R(13,5,2,4,C.woodd);put(8,8,[110,80,60])}
   else if(k==='wagon'){for(const x of [4,20]){R(x,0,7,2,C.wheel);R(x,h-2,7,2,C.wheel)}
@@ -1214,7 +1214,7 @@ function sprite(k,v,sz){v=(v||0)%12;const key=k+':'+v+(sz?':'+sz[0]+'x'+sz[1]:''
     for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){const i=y*sw+x;if(body[i]||ol[i]||px[i*4+3])continue;const xs=x-3,ys=y-2;if(xs<0||ys<0)continue;const q=ys*sw+xs;if(body[q]||ol[q])px.set(SHADOW,i*4)}}
   const s={sw,sh,px,gl};SPR.set(key,s);return s}
 // copy a sprite onto an RGBA buffer, blending its soft shadow
-function drawObject(data,DW,DH,o){if(isSpan(o))return spanDraw(data,DW,DH,o);const[w,h]=portBig(o)?osz(o):SIZE[o.k],s=sprite(o.k,o.v,portBig(o)?[w,h]:null),x0=Math.round(o.x-w/2)-1-s.gl,y0=Math.round(o.y-h/2)-1-s.gl;
+function drawObject(data,DW,DH,o){if(isSpan(o))return spanDraw(data,DW,DH,o);const[w,h]=portBig(o)?osz(o):SIZE[o.k],s=sprite(o.k,o.k==='door'?doorLook(o):o.v,portBig(o)?[w,h]:null),x0=Math.round(o.x-w/2)-1-s.gl,y0=Math.round(o.y-h/2)-1-s.gl;
   for(let y=0;y<s.sh;y++){const Y=y0+y;if(Y<0||Y>=DH)continue;for(let x=0;x<s.sw;x++){const X=x0+x;if(X<0||X>=DW)continue;const si=(y*s.sw+x)*4,a=s.px[si+3];if(!a)continue;const di=(Y*DW+X)*4;
     if(a===255||data[di+3]===0){data[di]=s.px[si];data[di+1]=s.px[si+1];data[di+2]=s.px[si+2];data[di+3]=a}
     else{const f=a/255;data[di]=data[di]*(1-f)+s.px[si]*f;data[di+1]=data[di+1]*(1-f)+s.px[si+1]*f;data[di+2]=data[di+2]*(1-f)+s.px[si+2]*f}}}}
@@ -5395,11 +5395,22 @@ const objId=()=>'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6
 const portalParty=t=>!!t&&((TOKINFO[t.s]||{}).group==='Party'||!!(mp.sess&&mp.sess.live&&mp.sess.assign[t.s]));
 const cellOf=(x,y)=>[Math.floor(x/GRID),Math.floor(y/GRID)];
 // drawn front-on like the buildings: one square, the cave entrance two
-function portalSprite(k,put,R,E,LN,w,h){const st1=C.stone,st2=C.stoned,dk=C.dark,wd=C.wood,wdd=C.woodd;
-  if(w!==16||h!==16)return portalSpriteBig(k,put,R,E,LN,w,h);
+// a door shows what players can do with it: closed (leads nowhere yet), open (unlocked and leads somewhere) or locked
+const DOOR_CLOSED=0,DOOR_OPEN=1,DOOR_LOCKED=2;
+function doorLook(o){return o.lock?DOOR_LOCKED:o.to?DOOR_OPEN:DOOR_CLOSED}
+function portalSprite(k,put,R,E,LN,w,h,v){const st1=C.stone,st2=C.stoned,dk=C.dark,wd=C.wood,wdd=C.woodd;
+  if(w!==16||h!==16)return portalSpriteBig(k,put,R,E,LN,w,h,v);
   if(k==='door'){R(0,0,16,16,st2);for(let y=0;y<16;y+=3)for(let x=(y/3&1)*2;x<16;x+=4)R(x,y,3,2,st1);
-    R(3,3,10,13,C.door);R(3,3,10,1,mix(C.door,LIGHT,.25));for(const x of [5,8,11])R(x,4,1,12,mix(C.door,DARK,.3));
-    R(4,6,8,1,mix(C.door,LIGHT,.18));R(4,12,8,1,mix(C.door,LIGHT,.18));put(10,9,[214,180,96]);R(2,15,12,1,wdd)}
+    if(v===DOOR_OPEN){   // swung open: a dark way through, the plank leaf folded back against the left jamb
+      R(2,2,12,1,wdd);for(let y=3;y<16;y++)R(3,y,10,1,mix([24,18,20],[70,54,46],(y-3)/14));R(6,13,6,2,mix([70,54,46],[150,116,80],.35));
+      R(3,3,3,13,C.door);R(3,3,3,1,mix(C.door,LIGHT,.25));R(4,4,1,12,mix(C.door,DARK,.3));R(6,4,1,12,[20,14,16]);
+      put(5,6,C.metal);put(5,12,C.metal);put(5,9,[214,180,96]);R(2,15,12,1,wdd)}
+    else{R(3,3,10,13,C.door);R(3,3,10,1,mix(C.door,LIGHT,.25));for(const x of [5,8,11])R(x,4,1,12,mix(C.door,DARK,.3));
+      R(4,6,8,1,mix(C.door,LIGHT,.18));R(4,12,8,1,mix(C.door,LIGHT,.18));put(10,9,[214,180,96]);R(2,15,12,1,wdd);
+      if(v===DOOR_LOCKED){   // barred: an iron bar across both jambs and a brass padlock hanging from it
+        R(1,7,14,2,C.metal);R(1,7,14,1,C.metall);R(1,7,1,2,mix(C.metal,DARK,.35));R(14,7,1,2,mix(C.metal,DARK,.35));
+        put(6,6,C.metall);put(7,5,C.metall);put(8,5,C.metall);put(9,6,C.metall);
+        R(5,9,6,4,[214,180,96]);R(5,9,6,1,[250,224,140]);R(5,12,6,1,[176,132,52]);put(7,10,DARK);put(7,11,DARK);put(8,10,DARK)}}}
   else if(k==='stairsdown'){R(0,0,16,16,st2);R(1,0,14,1,st1);
     for(let j=0;j<6;j++){const y=1+j*2,c=mix(st1,DARK,j*.14);R(2,y,12,2,c);R(2,y,12,1,mix(c,LIGHT,.18))}R(2,13,12,3,dk);R(1,1,1,15,mix(st2,DARK,.2));R(14,1,1,15,mix(st2,DARK,.2))}
   else if(k==='stairsup'){R(1,0,2,16,wdd);R(13,0,2,16,wdd);
@@ -5419,25 +5430,36 @@ function portalSprite(k,put,R,E,LN,w,h){const st1=C.stone,st2=C.stoned,dk=C.dark
   else if(k==='hole'){E(8,8,8,7.5,(x,y)=>x+y<12?mix(C.rockd,LIGHT,.15):C.rockd);E(8,8.5,6,5.6,[52,40,38]);E(8,9.5,4.6,4,[30,22,24]);E(8,10.5,2.8,2.4,[14,10,12])}
   else{R(4,1,1,13,wdd);R(5,1,7,4,[196,86,62]);R(5,1,7,1,[222,120,90]);E(5,14,4,1.6,[242,196,159])}}   // landing: a little flag
 // a door, stairs or hole bigger than one square (w × h pixels): drawn at full size, not scaled up, so it keeps fine detail
-function portalSpriteBig(k,put,R,E,LN,w,h){const st1=C.stone,st2=C.stoned,dk=C.dark,wd=C.wood,wdd=C.woodd,fx=w/16,fy=h/16;
+function portalSpriteBig(k,put,R,E,LN,w,h,v){const st1=C.stone,st2=C.stoned,dk=C.dark,wd=C.wood,wdd=C.woodd,fx=w/16,fy=h/16;
   const bricks=()=>{R(0,0,w,h,st2);for(let y=0;y<h;y+=3)for(let x=(y/3&1)*2;x<w;x+=4)R(x,y,3,2,st1)};
   if(k==='door'){bricks();
     // an arched gate: a stone arch, plank doors (two leaves when it's wide), iron bands and ring pulls
     const m=Math.max(2,Math.round(w*.12)),dx=m,dw=w-2*m,rx=dw/2,ry=Math.min(rx,h*.32),top=Math.max(2,Math.round(h*.1)),sy=top+ry,cx=w/2,bot=h-1;
     E(cx,sy,rx+1.6,ry+1.6,(x,y)=>((x+y)&3)?mix(st1,LIGHT,.12):mix(st2,DARK,.1));R(dx-2,Math.floor(sy),dw+4,bot-Math.floor(sy),mix(st1,LIGHT,.12));   // arch stones
     const inDoor=(x,y)=>x>=dx&&x<dx+dw&&y<bot&&(y>=sy||((x+.5-cx)/rx)**2+((y+.5-sy)/ry)**2<=1);
-    const two=dw>=14,seam=Math.floor(cx);
+    const two=dw>=14,seam=Math.floor(cx),open=v===DOOR_OPEN,lw=Math.max(2,Math.round(dw*(two?.14:.22)));
+    // open: the leaves fold back against the jambs and the arch shows a dark way through, lit a little at the floor
+    const leaf=x=>!open||x<dx+lw||two&&x>=dx+dw-lw;
     for(let y=0;y<bot;y++)for(let x=dx;x<dx+dw;x++){if(!inDoor(x,y))continue;let c=C.door;
+      if(!leaf(x)){const f=(y-sy+ry)/(bot-sy+ry),lit=Math.max(0,1-Math.abs(x+.5-cx)/(dw/2-lw))*Math.max(0,(y-bot+h*.25)/(h*.25));
+        c=mix(mix([24,18,20],[70,54,46],Math.max(0,f)),[150,116,80],lit*.35);if(x===dx+lw||two&&x===dx+dw-lw-1)c=[20,14,16];put(x,y,c);continue}
       if(two&&(x===seam||x===seam-1))c=x===seam?mix(C.door,DARK,.45):mix(C.door,LIGHT,.12);
-      else if(((x-dx)%3)===2)c=mix(C.door,DARK,.3);
+      else if(open?((x-dx)%3)===1:((x-dx)%3)===2)c=mix(C.door,DARK,.3);
       else if(!inDoor(x,y-1))c=mix(C.door,LIGHT,.25);
       put(x,y,c)}
-    const band=y=>{for(let x=dx;x<dx+dw;x++)if(inDoor(x,y)){put(x,y,C.metal);if(inDoor(x,y+1))put(x,y+1,mix(C.metal,DARK,.25))}};
+    const band=y=>{for(let x=dx;x<dx+dw;x++)if(inDoor(x,y)&&leaf(x)){put(x,y,C.metal);if(inDoor(x,y+1))put(x,y+1,mix(C.metal,DARK,.25))}};
     const by0=Math.round(sy+(bot-sy)*.22),by1=Math.round(sy+(bot-sy)*.7);band(by0);band(by1);
-    for(const y of [by0,by1])for(let x=dx+1;x<dx+dw;x+=4)if(inDoor(x,y))put(x,y,C.metall);   // rivets
+    for(const y of [by0,by1])for(let x=dx+1;x<dx+dw;x+=4)if(inDoor(x,y)&&leaf(x))put(x,y,C.metall);   // rivets
     const ry0=Math.round(sy+(bot-sy)*.45),rr=Math.max(1.2,Math.min(2.4,w/24));
-    (two?[seam-2-rr,seam+1+rr]:[dx+dw-3]).forEach(x=>{E(x,ry0,rr,rr,[214,180,96]);E(x,ry0,Math.max(.5,rr-1),Math.max(.5,rr-1),mix(C.door,DARK,.2))});
-    R(dx-2,bot,dw+4,1,wdd)}
+    if(!open)(two?[seam-2-rr,seam+1+rr]:[dx+dw-3]).forEach(x=>{E(x,ry0,rr,rr,[214,180,96]);E(x,ry0,Math.max(.5,rr-1),Math.max(.5,rr-1),mix(C.door,DARK,.2))});
+    R(dx-2,bot,dw+4,1,wdd);
+    if(v===DOOR_LOCKED){   // barred: an iron bar across the whole gate in brackets, and a brass padlock at its middle
+      const bt=Math.max(2,Math.round(h/12)),by=Math.round(sy+(bot-sy)*.36);R(dx-3,by,dw+6,bt,C.metal);R(dx-3,by,dw+6,1,C.metall);R(dx-3,by+bt-1,dw+6,1,mix(C.metal,DARK,.3));
+      for(const x of [dx-3,dx+dw+1])R(x,by-1,2,bt+2,mix(C.metal,DARK,.4));
+      const lw2=Math.max(6,Math.round(w/5)),lh=Math.max(4,Math.round(lw2*.8)),lx=Math.round(cx-lw2/2),ly=by+bt;
+      const sr=Math.max(1.5,lw2*.3);for(let a=0;a<=Math.PI;a+=.08)put(cx-.5-Math.cos(a)*sr,by+.5-Math.sin(a)*sr*1.2,C.metall);   // shackle over the bar
+      R(lx,ly,lw2,lh,[214,180,96]);R(lx,ly,lw2,1,[250,224,140]);R(lx,ly+lh-1,lw2,1,[176,132,52]);R(lx,ly,1,lh,[236,204,120]);
+      const kx=Math.round(cx-.5),ky=ly+Math.max(1,Math.round(lh*.3));R(kx,ky,1,Math.max(2,Math.round(lh*.5)),DARK);if(lw2>=8){put(kx+1,ky,DARK);put(kx-1,ky,DARK)}}}
   else if(k==='stairsdown'){bricks();const sw=Math.max(1,Math.round(fx)),sh=Math.max(2,Math.round(2*fy));
     R(sw,0,w-2*sw,h,st1);const n=Math.max(2,Math.floor((h-4)/sh));
     for(let j=0;j<n;j++){const y=1+j*sh,c=mix(st1,DARK,j/n*.84);R(sw+1,y,w-2*sw-2,sh,c);R(sw+1,y,w-2*sw-2,1,mix(c,LIGHT,.18))}
@@ -6381,6 +6403,7 @@ $('libgorge').onclick=gorgeOpen;$('gorge').onclick=()=>{menuShow(false);gorgeOpe
 window.__burning=()=>[...burnNow].map(([t,b])=>({s:t.s,i:st.tokens.indexOf(t.ref||t),k:b.k}));
 window.__vents=()=>({shown:ventsShown,puffs:(o,t)=>vaporPuffs(o,0,t)});
 window.__terrain=()=>({cv:tcan,L:lastR.L,Hm:lastR.Hm,W,H});
+window.__objLayer=()=>{if(objDirty)renderObjects();return ocan};
 window.__cparts=()=>[...CPARTS].map(([i,c])=>({i,parts:c.parts}));
 window.__genKeys=()=>(lastGen||[]).map(g=>g.key);   // tests: keys of the auto-placed items
 window.__walk={rule:()=>walkRule(),level:(x,y)=>walkHeights(walkRaster())[walkIx(x,y)],reach:(a,b)=>walkReach(a,b),line:(a,b)=>walkLine(a,b),along:(a,b)=>walkAlong(a,b),save(){objDirty=true;save()},moved(){mpMoved(st.tokens.find(t=>t.s===0))}};   // tests
