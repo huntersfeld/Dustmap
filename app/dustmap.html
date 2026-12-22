@@ -372,6 +372,23 @@ body.mp-player .dmonly{display:none!important}
 .initrk .ilist b{font-variant-numeric:tabular-nums;min-width:16px;text-align:right}
 .initrk .ilist input{width:38px;padding:1px 3px;font-size:12px;font-weight:600;text-align:right}
 .initrk .ilist .ib{width:20px;height:20px;font-size:14px}
+.zoneedit .zxl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;max-height:140px;overflow-y:auto}
+.zoneedit .zxl li{display:flex;align-items:center;gap:6px;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 4px 2px 8px}
+.zoneedit .zxl li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zoneedit .zxl li.gone{opacity:.6}
+.zoneedit .zxl select{font-size:11.5px;padding:1px 2px}
+.zoneedit .zxl .ib{width:20px;height:20px;font-size:14px}
+.zoneedit.killing #zkill,.zoneedit.linking #zlink{box-shadow:0 0 0 1px var(--accent)}
+.zoneedit.linking #zkill,.zoneedit.killing #zlink,.zoneedit.killing #zlinked{display:none}
+.initrk .ilist .ib.rr{font-size:12px;opacity:.6}
+.initrk .ilist .ib.rr[aria-pressed="true"]{opacity:1;color:var(--accent)}
+.initrk .inipick{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:5px}
+.initrk .ipbar{display:flex;gap:6px;align-items:center}
+.initrk .ipbar .btn{padding:3px 8px;font-size:12px}
+.initrk .ipbar .btn.primary{margin-left:auto}
+.initrk .iplist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 10px;max-height:150px;overflow-y:auto;font-size:12.5px}
+.initrk .iplist li.hid{opacity:.75}
+.initrk .iplist .tag{margin-left:5px;font-size:10.5px;padding:0 5px;border:1px dashed var(--line);border-radius:999px;color:var(--muted,#b9a)}
 @media (max-width:1000px){.initrk{top:calc(max(10px,env(safe-area-inset-top,0px)) + 52px);max-width:calc(100% - 2*var(--gap))}}
 .shcall{display:flex;align-items:center;gap:8px;margin:0 10px 8px;padding:6px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--raised);font-size:12.5px}
 .shcall .btn{margin-left:auto}
@@ -379,6 +396,18 @@ body.mp-player .dmonly{display:none!important}
 @keyframes inipulse{50%{box-shadow:0 0 0 3px rgba(242,196,159,.35)}}
 @media (prefers-reduced-motion:reduce){.shstat.call{animation:none}}
 .rollfeed{position:absolute;left:calc(var(--gap) + 64px);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:6;width:min(270px,calc(100% - 2*var(--gap)));display:flex;flex-direction:column;gap:6px;max-height:calc(100% - 120px)}
+.tlogbtn{position:relative}
+.tlogbtn .tlogn{position:absolute;right:1px;top:1px;font:600 9.5px var(--ui);color:var(--accent);line-height:1}
+.triglog{background:rgba(29,27,34,.97);top:calc(max(10px,env(safe-area-inset-top,0px)) + 64px);right:var(--gapr,12px);width:min(340px,calc(100% - 2*var(--gap)));max-height:calc(100% - 220px);display:flex;flex-direction:column;gap:6px;padding:8px;z-index:8}
+.triglog[hidden]{display:none}
+.triglog .tlhd{display:flex;align-items:center;gap:6px}.triglog .tlhd b{font-family:var(--display);color:var(--accent);font-size:15px;margin-right:auto}
+.triglog .tllist{list-style:none;margin:0;padding:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px}
+.triglog .tl{background:var(--bg);border:1px solid var(--line);border-left:3px solid #b49cff;border-radius:8px;padding:5px 8px;font-size:12px;display:flex;flex-direction:column;gap:2px}
+.triglog .tl.quiet{border-left-color:var(--line)}.triglog .tl.undone{opacity:.6}
+.triglog .tltop{display:flex;gap:6px;color:var(--muted);font-size:11px}.triglog .tltop .mp{margin-left:auto}
+.triglog .what{font-weight:600}.triglog .by,.triglog .msg{color:var(--muted)}
+.triglog .tlact{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px}.triglog .tlact .btn{padding:2px 8px;font-size:11.5px}
+.triglog .cant{color:#e8a08f}
 .rollfeed.open{overflow-y:auto;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:var(--shadow)}
 .rlhead{align-self:flex-start;background:var(--glass);border:1px solid var(--line);border-radius:999px;color:var(--muted);font:500 12px var(--ui);padding:3px 10px;cursor:pointer;order:9}
 .rollfeed.open .rlhead{order:-1}
@@ -477,6 +506,7 @@ a.btn{text-decoration:none;color:var(--fg)}
 
   <div class="float topr">
     <button class="ib dmonly" id="undo" aria-label="Undo" data-tip="Undo" data-key="Ctrl Z"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
+    <button class="ib dmonly tlogbtn" id="tlogbtn" aria-label="Trigger log" aria-expanded="false" aria-controls="triglog" data-tip="Trigger log" data-sub="What your triggers, plates and levers did. Only you see it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span class="tlogn" id="tlogn"></span></button>
     <button class="ib dmonly" id="fogprev" aria-label="See what players see" aria-pressed="false" data-tip="See what players see" data-sub="Hidden ground turns dark, the way players see it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <span class="vsep dmonly"></span>
     <button class="mpbtn" id="mpbtn" hidden data-tip="Play together" data-sub="Run a live session: invite players, see who's here">Play together</button>
@@ -487,11 +517,6 @@ a.btn{text-decoration:none;color:var(--fg)}
         <label class="mrow dmonly" for="mbase"><span>Ground</span><select id="mbase" aria-label="Ground texture under the whole map"></select></label>
         <label class="mrow dmonly" for="rag"><span>Edges</span><input type="range" id="rag" min="0" max="9" step="1" value="5" aria-label="Edge roughness"></label>
         <button class="mi dmonly" id="reroll" role="menuitem">Reroll details</button>
-        <button class="mi dmonly" id="example" role="menuitem">Load example map</button>
-        <button class="mi dmonly" id="tour" role="menuitem">Open the tour map</button>
-        <button class="mi dmonly" id="cave" role="menuitem">Open the cave dungeon</button>
-        <button class="mi dmonly" id="canyon" role="menuitem">Open Hunter’s canyon maze</button>
-        <button class="mi dmonly" id="gorge" role="menuitem">Open Outlaw Gorge</button>
         <hr class="dmonly">
         <label class="mi check" for="grid"><input type="checkbox" id="grid" checked> Grid <kbd>G</kbd></label>
         <label class="mi check" for="anim"><input type="checkbox" id="anim" checked> Animate tokens</label>
@@ -570,6 +595,7 @@ a.btn{text-decoration:none;color:var(--fg)}
   <div class="hint" id="hint" role="status"></div>
   <div class="float sheet" id="sheet" role="complementary" aria-label="Character sheet" hidden></div>
   <div class="rollfeed" id="rollfeed" aria-live="polite" hidden></div>
+  <div class="float triglog dmonly" id="triglog" role="region" aria-label="Trigger log" hidden></div>
   <div class="float initrk" id="initrk" role="region" aria-label="Initiative order" hidden></div>
   <div class="rollstage" id="rollstage" aria-hidden="true" hidden></div>
   <div class="float selbar" id="selbar" hidden></div>
@@ -607,7 +633,9 @@ a.btn{text-decoration:none;color:var(--fg)}
     <p class="note zhead" id="zhead">When a party token steps in or walks through:</p>
     <div class="row"><label class="note" for="zrv">Reveal</label><select id="zrv"><option value="0">Nothing</option><option value="2">An area I mark</option><option value="1">The whole hidden patch it touches</option></select></div>
     <div class="row zmarkrow" id="zmarkrow"><button class="btn sm" id="zmark" aria-pressed="false">Mark area…</button><span class="note" id="zmarked"></span><button class="btn ghost sm" id="zclear">Clear</button></div>
-    <div class="row zlinkrow"><button class="btn sm" id="zlink" aria-pressed="false">Link…</button><span class="note" id="zlinked"></span></div>
+    <div class="row zlinkrow"><button class="btn sm" id="zlink" aria-pressed="false" title="Click things on this map to link them. For something on another map, open that map (Maps dialog or a room tab) while linking, then click it there.">Link…</button><button class="btn sm" id="zkill" aria-pressed="false" title="Pick townsfolk or enemy tokens it kills when it goes off">Kill…</button><span class="note" id="zlinked"></span></div>
+    <p class="note" id="zkilled" hidden></p>
+    <ul class="zxl" id="zxl" hidden aria-label="Links to other maps"></ul>
     <div class="row" id="zenrow" hidden><label class="note" for="zen">Linked tokens</label><select id="zen"><option value="u">Spring up</option><option value="d">Drop in</option><option value="s">Appear in a puff of smoke</option></select></div>
     <p class="note" id="zfirenote" hidden>A linked light is already lit. Select it and use Put it out so the trigger can light it.</p>
     <div class="row" id="zdrrow" hidden><label class="note" for="zdr">Linked doors</label><select id="zdr"><option value="lock">Lock them</option><option value="unlock">Unlock them</option><option value="go">Send the party through</option></select></div>
@@ -2581,7 +2609,6 @@ function setMapSize(cols,rows,ox,oy,keepView){if(cols===st.cols&&rows===st.rows)
   st.tokens.forEach(t=>{t.x=Math.max(8,Math.min(nw-8,t.x));t.y=Math.max(30,Math.min(nh-2,t.y))});
   if(keepView){cam.x+=dx;cam.y+=dy;clampCam()}else fit();save();syncUI()}
 $('reroll').onclick=()=>{push();st.seed=Math.floor(Math.random()*100000);st.ops.forEach(o=>o.sid=Math.floor(Math.random()*1000));dirty=true;save()};
-$('example').onclick=()=>{push();const ex=example();Object.assign(st,{ops:ex.ops,objects:ex.objects,tokens:ex.tokens,seed:ex.seed,cols:ex.cols,rows:ex.rows,skip:[],base:0});applySize();fit();save();syncUI()};
 const clr=$('clear');
 clr.onclick=()=>{if(!armedClear){armedClear=true;clr.textContent='Click again to clear';clr.classList.add('armed');setTimeout(()=>{armedClear=false;clr.textContent='Clear map';clr.classList.remove('armed')},3000);return}
   push();st.ops=[];st.objects=[];sel=null;draft=[];dirty=objDirty=true;armedClear=false;clr.textContent='Clear map';clr.classList.remove('armed');save();syncUI();menuShow(false)};
@@ -2589,7 +2616,7 @@ clr.onclick=()=>{if(!armedClear){armedClear=true;clr.textContent='Click again to
 function menuShow(on){$('menu').hidden=!on;$('more').setAttribute('aria-expanded',on)}
 $('more').onclick=e=>{e.stopPropagation();menuShow($('menu').hidden)};
 document.addEventListener('pointerdown',e=>{if(!$('menu').hidden&&!e.target.closest('.menuwrap'))menuShow(false)});
-['reroll','example','snap'].forEach(id=>$(id).addEventListener('click',()=>menuShow(false)));
+['reroll','snap'].forEach(id=>$(id).addEventListener('click',()=>menuShow(false)));
 $('rag').oninput=e=>{st.rag=+e.target.value;dirty=true};$('rag').onchange=save;
 $('fog-hide').onclick=()=>{fogMode='hide';syncUI()};$('fog-reveal').onclick=()=>{fogMode='reveal';syncUI()};
 $('fog-brush').onclick=()=>{fogShape='brush';syncUI()};$('fog-box').onclick=()=>{fogShape='box';syncUI()};
@@ -2776,7 +2803,7 @@ function kPres(){const k=kLive();if(!k)return null;const t=st.tokens[kTok()];if(
   return{id:t.id,n:k.n,p:k.path.map(q=>[Math.round(q[0]),Math.round(q[1])])}}
 
 // ================= UI sync =================
-function syncUI(){if(roomCtx)return;
+function syncUI(){if(roomCtx)return;if(iniShown!==lib.cur)iniRender();
   if(mp.role!=='player'&&tool==='attack')tool='select';
   const pl=mp.role==='player',r=railOf();document.body.classList.toggle('mp-player',pl);
   TOOLS.forEach(t=>{if(t.sep)return;const b=$('t-'+t.id),mv=pl&&t.id==='select',nm=mv?'Move':t.name;b.setAttribute('aria-pressed',String(r===t.id));b.hidden=pl?!!t.dm:!!t.pl;
@@ -3006,11 +3033,11 @@ function libInit(){try{lib=JSON.parse(localStorage.getItem(LIBKEY))}catch(e){lib
   const j=JSON.stringify(st);try{localStorage.setItem('dustmap-v2',j)}catch(e){}libPut(m.id,j);libStore();libLabel()}
 function libLabel(){const m=libCur();$('libname').textContent=m?m.name:'';document.title=m?`${m.name} · Dustmap`:'Dustmap'}
 // replace the open map with s (already cleaned); undo history belongs to the old map
-function libOpen(id,s){if(!s){libSay('That map could not be read.');return false}mp.rooms.delete(id);
+function libOpen(id,s){if(!s){libSay('That map could not be read.');return false}trigLinkCarry(id);mp.rooms.delete(id);
   const old=libCur();if(old)libPut(old.id,JSON.stringify(st));
   st=s;lib.cur=id;hist=[];updUndo();sel=null;draft=[];stroke=null;sculpt=null;drag=null;objDirty=true;measure=null;pings=[];fuses=fuses.filter(f=>f.o&&f.rm&&mp.role==='dm');blasts=[];
   try{localStorage.setItem('dustmap-v2',JSON.stringify(st))}catch(e){}libStore();
-  applySize();fit();syncUI();libLabel();mpChanged();return true}
+  applySize();fit();syncUI();libLabel();mpChanged();trigLinkSay();return true}
 function libAdd(name,s,open){const id=libId(),m={id,name:libUniq(name),...libMeta(s)};lib.maps.push(m);
   if(!libPut(id,JSON.stringify(s))){lib.maps.pop();libSay('Browser storage is full, so the map was not added.');return null}
   libStore();if(open)libOpen(id,s);return m}
@@ -3092,8 +3119,8 @@ const slug=n=>(n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')
 async function libExport(ms){const now=new Date().toISOString();
   const body=m=>m.id===lib.cur?JSON.parse(JSON.stringify(st)):libGet(m.id);
   let data,filename;
-  if(ms.length===1){const m=ms[0];data={format:'dustmap',kind:'map',version:FILEVER,name:m.name,exported:now,map:body(m)};filename=slug(m.name)+'.dustmap.json'}
-  else{data={format:'dustmap',kind:'library',version:FILEVER,exported:now,maps:ms.map(m=>({name:m.name,map:body(m)})).filter(x=>x.map)};filename='dustmap-maps-'+now.slice(0,10)+'.dustmap.json'}
+  if(ms.length===1){const m=ms[0];data={format:'dustmap',kind:'map',version:FILEVER,name:m.name,id:m.id,exported:now,map:body(m)};filename=slug(m.name)+'.dustmap.json'}
+  else{data={format:'dustmap',kind:'library',version:FILEVER,exported:now,maps:ms.map(m=>({name:m.name,id:m.id,map:body(m)})).filter(x=>x.map)};filename='dustmap-maps-'+now.slice(0,10)+'.dustmap.json'}
   const text=JSON.stringify(data);const what=ms.length===1?`“${ms[0].name}”`:`${ms.length} maps`;
   libSay('Saving '+what+'…');
   const dl=window.claude&&typeof window.claude.use==='function'?await window.claude.use('downloads').catch(()=>null):undefined;
@@ -3107,14 +3134,24 @@ function libFallback(text,what){$('libtx').open=true;const t=$('libtext');t.valu
 // import: never overwrites; every map comes in as a new entry, and a single map opens
 function libImport(text){let d;try{d=JSON.parse(text)}catch(e){return{n:0,bad:1}}
   let list=[];
-  if(d&&d.format==='dustmap'&&d.kind==='library'&&Array.isArray(d.maps))list=d.maps.map(x=>[x&&x.name,x&&x.map]);
-  else if(d&&d.format==='dustmap'&&d.map)list=[[d.name,d.map]];
+  if(d&&d.format==='dustmap'&&d.kind==='library'&&Array.isArray(d.maps))list=d.maps.map(x=>[x&&x.name,x&&x.map,x&&typeof x.id==='string'?x.id:'']);
+  else if(d&&d.format==='dustmap'&&d.map)list=[[d.name,d.map,typeof d.id==='string'?d.id:'']];
   else if(d&&Array.isArray(d.ops))list=[['Imported map',d]];
   else if(Array.isArray(d))list=d.map(x=>[x&&x.name,x&&(x.map||x)]);
   let n=0,bad=0,last=null;
-  for(const[name,raw]of list){const s=libClean(JSON.parse(JSON.stringify(raw||null)));if(!s){bad++;continue}const m=libAdd(name,s,false);if(m){n++;last=m}else break}
-  if(!list.length)bad=1;return{n,bad,last}}
-function libImported(rs){const n=rs.reduce((a,r)=>a+r.n,0),bad=rs.reduce((a,r)=>a+r.bad,0),last=rs.filter(r=>r.last).pop();
+  const added=[];
+  for(const[name,raw,oid]of list){const s=libClean(JSON.parse(JSON.stringify(raw||null)));if(!s){bad++;continue}const m=libAdd(name,s,false);if(m){n++;last=m;added.push({m,name:String(name||''),oid})}else break}
+  if(!list.length)bad=1;return{n,bad,last,added}}
+// doors (to / toN) and trigger links to other maps (xl m / mN) in maps imported together point at the maps from that same
+// import, even when a map came in renamed (“Cellar (2)”): by the id the file carried, else by the name it had in the file
+function libRelink(added){if(added.length<1)return;const byId=new Map(),byName=new Map();
+  added.forEach(a=>{if(a.oid)byId.set(a.oid,a.m);if(a.name)byName.set(a.name,a.m)});
+  const pick=(id,nm)=>byId.get(id)||(nm?byName.get(nm):null);
+  for(const a of added){const s=libGet(a.m.id);if(!s)continue;let ch=false;
+    s.objects.forEach(o=>{if(isPortalK(o.k)&&o.to&&o.to!=='here'){const m=pick(o.to,o.toN);if(m&&(o.to!==m.id||o.toN!==m.name)){o.to=m.id;o.toN=m.name;ch=true}}
+      if(Array.isArray(o.xl))o.xl.forEach(e=>{if(!e||typeof e!=='object')return;const m=pick(e.m,e.mN);if(m&&(e.m!==m.id||e.mN!==m.name)){e.m=m.id;e.mN=m.name;ch=true}})});
+    if(ch)libPut(a.m.id,JSON.stringify(s))}}
+function libImported(rs){const n=rs.reduce((a,r)=>a+r.n,0),bad=rs.reduce((a,r)=>a+r.bad,0),last=rs.filter(r=>r.last).pop();libRelink(rs.flatMap(r=>r.added||[]));
   if(n===1&&last){libOpen(last.last.id,libGet(last.last.id))}
   libSay((n?`Imported ${n} map${n>1?'s':''}${n===1?' and opened it':''}.`:'Nothing was imported.')+(bad?` ${bad} file${bad>1?'s were':' was'} not a Dustmap map.`:''));libRender()}
 async function libFiles(files){const rs=[];for(const f of files){try{rs.push(libImport(await f.text()))}catch(e){rs.push({n:0,bad:1})}}libImported(rs)}
@@ -3511,7 +3548,7 @@ function mpSwapLook(from,to){const maps=[st,...mp.rooms.values()];
   if(from===to||maps.some(m=>m.tokens.some(t=>t.s===to))||!maps.some(m=>m.tokens.some(t=>t.s===from)))return false;
   for(const id of roomIds())inRoom(id,()=>{let n=0;for(const t of st.tokens)if(t.s===from){t.s=to;n++}if(n&&id!==lib.cur)save()});
   if(chars[from]&&!chars[to]){chars[to]=chars[from];delete chars[from];saveChars()}
-  if(ini.list.some(e=>e.s===from)){ini.list.forEach(e=>{if(e.s===from)e.s=to});iniChanged()}
+  let ic=false;inis.forEach(I=>I.list.forEach(e=>{if(e.s===from){e.s=to;ic=true}}));if(ic)iniChanged()
   return true}
 // a free square near the other tokens (or the middle of the map)
 function mpFreeSpot(){const ts=st.tokens,cx=ts.length?ts.reduce((q,t)=>q+t.x,0)/ts.length:W/2,cy=ts.length?ts.reduce((q,t)=>q+t.y,0)/ts.length:H/2;
@@ -4022,7 +4059,7 @@ function rollPeer(key,rl,by){if(!Array.isArray(rl))rl=[];const seen=rlSeen.get(k
     if(mp.role==='player'&&!roomSees(e.rm))continue;   // rolls stay in their room; the DM sees every room's
     const s=v=>typeof v==='string'?v.slice(0,60):'',dice=Array.isArray(e.d)?e.d.slice(0,50).filter(x=>Array.isArray(x)&&x.length>=2&&x.length<=3&&x.every(fin)).map(x=>x.map(Number)):[];
     const sh2=Number.isInteger(e.s)&&e.s>=0&&e.s<SHEETS.length?e.s:null;
-    rollAdd({w:s(e.w)||'Someone',l:s(e.l),e:typeof e.e==='string'&&diceParse(e.e)?e.e:'',d:dice,t:fin(e.t)?Math.round(+e.t):null,a:e.a==='a'||e.a==='d'?e.a:'',nat:e.nat===20||e.nat===1?e.nat:0,s:sh2,p:mpName(by)+(mp.role==='dm'&&roomOk(e.rm)&&e.rm!==lib.cur?' · in '+roomName(e.rm):''),ts:fin(e.ts)?+e.ts:0,sd:fin(e.sd)?Math.floor(+e.sd)%99999:1},false)}}
+    rollAdd({w:s(e.w)||'Someone',l:s(e.l),e:typeof e.e==='string'&&diceParse(e.e)?e.e:'',d:dice,t:fin(e.t)?Math.round(+e.t):null,a:e.a==='a'||e.a==='d'?e.a:'',nat:e.nat===20||e.nat===1?e.nat:0,s:sh2,p:mpName(by)+(mp.role==='dm'&&roomOk(e.rm)&&e.rm!==lib.cur?' · in '+roomName(e.rm):''),ts:fin(e.ts)?+e.ts:0,sd:fin(e.sd)?Math.floor(+e.sd)%99999:1,rm:roomOk(e.rm)?e.rm:null},false)}}
 function rlRender(){const box=$('rollfeed'),now=performance.now();box.replaceChildren();
   const list=(rlOpen?rolls.slice(-30):rolls.filter(r=>now-r.at<16000).slice(-4)).filter(r=>r.ready);
   if(rolls.length){const h=el('button','rlhead',rlOpen?'Hide roll history':'Rolls ('+rolls.length+')');h.setAttribute('aria-expanded',String(rlOpen));h.onclick=()=>{rlOpen=!rlOpen;rlRender()};box.append(h)}
@@ -4119,15 +4156,16 @@ function shRender(){const box=$('sheet');if(box.hidden||sh.s===null)return;const
   const stat=(lbl,val,fn,tip)=>{const d=el(fn?'button':'div','shstat'+(fn?' roll':''));d.append(el('span','lbl',lbl),el('b',null,val));if(fn){d.onclick=fn;d.dataset.tip=tip||'Roll';}top.append(d);return d};
   const hp=stat('HP',`${c.hp.cur}${c.hp.tmp?'+'+c.hp.tmp:''}/${c.hp.max}`,()=>openChar(s),'Change hit points');hp.classList.add('hp');hp.style.setProperty('--hpc',hpCol(c));hp.id='shhp';
   stat('AC',String(c.ac));
-  const init=ps?ps.init:abMod(c.ab[1]),rollIni=e=>rollDo(c,s,'Initiative','1d20'+sgn(init).replace('−','-'),'d20','',e),called=edit&&!iniRolled(s);
-  const ib=stat('Init',sgn(init),rollIni,'Roll initiative');ib.id='shinit';ib.dataset.sub='1d20'+sgn(init)+'. Shift-click for advantage';if(called)ib.classList.add('call');
+  const init=ps?ps.init:abMod(c.ab[1]),may=iniCanRoll(s),rollIni=e=>{if(iniCanRoll(s))rollDo(c,s,'Initiative','1d20'+sgn(init).replace('−','-'),'d20','',e)},called=edit&&may&&!iniRolled(s);
+  // initiative rolls only once the DM has called for it (and a player only once per combat): until then Init is just the modifier
+  const ib=stat('Init',sgn(init),may?rollIni:null,'Roll initiative');ib.id='shinit';ib.dataset.sub=may?'1d20'+sgn(init)+'. Shift-click for advantage':'';if(!may){ib.dataset.tip=iniNow()?'You’ve rolled this combat':'Initiative modifier';ib.dataset.sub=iniNow()?'The DM can let you roll again':'You roll when the DM starts initiative'}if(called)ib.classList.add('call');
   stat('Speed',c.spd+' ft');if(ps)stat('Prof',sgn(ps.prof));box.append(top);
-  if(called){const cl=el('div','shcall');cl.append(el('span',null,'Initiative! Roll to get your place in the order.'));const b=el('button','btn primary sm','Roll initiative '+sgn(init));b.id='shinitgo';b.onclick=rollIni;cl.append(b);box.append(cl)}
+  if(called){const I0=iniNow(),k0=s==='me'?mySheet():s,re=!!I0&&I0.list.some(e=>e.s===k0);const cl=el('div','shcall');cl.append(el('span',null,re?'The DM is letting you roll initiative again.':'Initiative! Roll to get your place in the order.'));const b=el('button','btn primary sm','Roll initiative '+sgn(init));b.id='shinitgo';b.onclick=rollIni;cl.append(b);box.append(cl)}
   // advantage for the next d20s, and (DM) private rolls
   const bar=el('div','shbar'),seg=el('div','seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','d20 rolls');
   [['','Normal'],['a','Advantage'],['d','Disadvantage']].forEach(([k,n])=>{const b=el('button',null,n);b.setAttribute('aria-pressed',String(sh.adv===k));b.dataset.tip=k?n+' on every d20':'One d20';b.dataset.sub=k?'Shift-click a roll for advantage, Alt-click for disadvantage':'';b.onclick=()=>{sh.adv=k;shRender()};seg.append(b)});bar.append(seg);
   if(mp.role==='dm'){const l=el('label','check note'),cb=el('input');cb.type='checkbox';cb.checked=sh.priv;cb.id='shpriv';cb.onchange=()=>{sh.priv=cb.checked;try{localStorage.setItem('dustmap-rollpriv',sh.priv?'1':'0')}catch(e){}};l.append(cb,' Roll privately');bar.append(l)}
-  if(iniOwner()&&!ini.on){const ib2=el('button','btn sm shinibtn','Initiative');ib2.id='shinistart';ib2.dataset.tip='Start initiative';ib2.dataset.sub='Everyone rolls from their sheet; the order shows at the top';ib2.onclick=iniStart;bar.append(ib2)}
+  if(iniOwner()&&!roomCtx&&!iniOf().on){const ib2=el('button','btn sm shinibtn','Initiative');ib2.id='shinistart';ib2.dataset.tip='Start initiative';ib2.dataset.sub='Everyone rolls from their sheet; the order shows at the top';ib2.onclick=iniStart;bar.append(ib2)}
   box.append(bar);
   const tabs=el('div','shtabs');tabs.setAttribute('role','tablist');
   const TABS=[['act','Actions'],['spl','Spells'],['inv','Inventory'],['chk','Checks'],['dice','Dice']].filter(t=>t[0]!=='spl'||ps&&ps.sp.list.length);if(!TABS.some(t=>t[0]===sh.tab))sh.tab='act';
@@ -4361,54 +4399,94 @@ function shDice(body,c,s){const g=el('div','shdice');
 $('sheet').addEventListener('keydown',e=>{if(e.key==='Escape'){shClose();e.stopPropagation()}});
 window.__sheet={ddbPlay,diceParse,diceRoll,rolls:()=>rolls.map(r=>({...r})),open:shOpen};
 // ================= initiative =================
-// The DM (or anyone playing alone) starts initiative; everyone's "Initiative" rolls from their sheet after that land in the
-// order on the DM's page, and the DM can roll for every other token on the map in one click. The DM's page owns the order
-// and sends it in its presence (ini), so players see the same strip at the top and whose turn it is (a ring on the map).
-// Tokens the DM has hidden stay off the players' copy.
-let ini={on:false,n:0,at:0,list:[],turn:-1,rd:1},iniView=null;
+// The DM (or anyone playing alone) starts initiative; players can't roll it from their sheet until then (the sheet shows the
+// Init modifier as plain text). Each player rolls once per combat unless the DM allows a reroll. The DM rolls for the other
+// tokens through a picker (nothing ticked, the selected token pre-ticked, hidden ones marked) and can add more mid-combat.
+// Initiative is per room (map id, lib.cur on the DM's screen), so a split party can run separate fights. The DM's page owns
+// every room's order and sends them in its presence (ini:{r:{<room>:…}}); each player reads the one for their room. Tokens the
+// DM has hidden stay off the players' copy.
+const inis=new Map();let iniN=0,iniView=null,iniShown=null;
+const iniBlank=()=>({on:false,n:0,at:0,list:[],turn:-1,rd:1,rr:[]});
+// the order for a room (the room on screen when none is given)
+function iniOf(rm){rm=rm||lib.cur;let I=inis.get(rm);if(!I){I=iniBlank();inis.set(rm,I)}return I}
 const iniOwner=()=>mp.role!=='player';
-const iniSort=()=>{const cur=ini.list[ini.turn];ini.list.sort((a,b)=>b.v-a.v||(b.dx||0)-(a.dx||0)||a.nm.localeCompare(b.nm));if(cur)ini.turn=ini.list.indexOf(cur)};
-function iniChanged(){iniSort();if(mp.role==='dm')mp.pres.ini=iniPres();iniRender();shRender()}
-function iniStart(){ini={on:true,n:ini.n+1,at:netNow(),list:[],turn:-1,rd:1};rollPost({w:mp.role==='dm'?'DM':'Initiative',l:'Roll for initiative!',e:'',d:[],t:null,a:'',nat:0,s:null});iniChanged()}
-function iniEnd(){ini.on=false;ini.list=[];ini.turn=-1;iniChanged()}
-// an Initiative roll from anyone's sheet (mine or a peer's) joins the order, replacing that token's earlier roll
-function iniTake(r){if(!iniOwner()||!ini.on||r.l!=='Initiative'||r.t===null||r.priv&&!r.me)return;if(r.ts&&r.ts<ini.at-3000)return;
-  const tk=Number.isInteger(r.s)?st.tokens.find(t=>t.s===r.s):null,c=Number.isInteger(r.s)?charFor(r.s):null;
-  const e={id:tk&&tk.id||'',s:Number.isInteger(r.s)?r.s:null,nm:String(r.w||'Someone').slice(0,24),v:r.t,dx:c?abMod(c.ab[1]):0,hd:tk&&tk.hd?1:0};
-  const i=ini.list.findIndex(q=>e.s!==null?q.s===e.s:q.nm===e.nm);if(i>=0)ini.list[i]={...ini.list[i],v:e.v};else if(ini.list.length<30)ini.list.push(e);iniChanged()}
-// everyone on the map who hasn't rolled: d20 + DEX (from their character, if they have one)
-function iniRest(){const named=new Map();
-  for(const t of st.tokens){if(ini.list.length>=30)break;if(ini.list.some(q=>q.id&&q.id===t.id||!q.npc&&q.s===t.s))continue;   // a character's own roll covers its token
-    if(mp.role==='dm'&&mp.sess&&mp.sess.live&&mp.sess.assign[t.s])continue;   // players roll their own
-    const c=charFor(t.s),dx=c?abMod(c.ab[1]):0,base=c?c.name:tokLabel(t.s),k=(named.get(base)||0)+1;named.set(base,k);
-    const same=st.tokens.filter(q=>(charFor(q.s)?charFor(q.s).name:tokLabel(q.s))===base).length;
-    ini.list.push({id:t.id||'',s:t.s,nm:(same>1?base+' '+k:base).slice(0,24),v:rnd(20)+dx,dx,hd:t.hd?1:0,npc:1})}
-  iniChanged()}
-function iniStep(d){const n=ini.list.length;if(!n)return;if(ini.turn<0){ini.turn=0;ini.rd=1}else{let t=ini.turn+d;if(t>=n){t=0;ini.rd++}if(t<0){t=n-1;ini.rd=Math.max(1,ini.rd-1)}ini.turn=t}iniChanged()}
-// what players get: the visible entries and whose turn it is (-1 when it's a hidden monster's)
-function iniPres(){if(!ini.on)return null;const vis=ini.list.filter(e=>!e.hd),cur=ini.list[ini.turn];
-  return{n:ini.n,rd:ini.rd,c:cur&&!cur.hd?vis.indexOf(cur):-1,l:vis.slice(0,30).map(e=>[e.id,e.s===null?-1:e.s,e.nm,e.v])}}
-function iniPeer(p){let v=null;
+const iniSort=I=>{const cur=I.list[I.turn];I.list.sort((a,b)=>b.v-a.v||(b.dx||0)-(a.dx||0)||a.nm.localeCompare(b.nm));if(cur)I.turn=I.list.indexOf(cur)};
+function iniChanged(){inis.forEach(iniSort);if(mp.role==='dm')mp.pres.ini=iniPres();iniRender();shRender()}
+function iniStart(){if(roomCtx)return;const I=iniOf();Object.assign(I,{on:true,n:++iniN,at:netNow(),list:[],turn:-1,rd:1,rr:[]});iniPick=null;
+  rollPost({w:mp.role==='dm'?'DM':'Initiative',l:'Roll for initiative!',e:'',d:[],t:null,a:'',nat:0,s:null});iniChanged()}
+function iniEnd(){const I=iniOf();Object.assign(I,{on:false,list:[],turn:-1,rr:[]});iniPick=null;iniChanged()}
+// an Initiative roll from anyone's sheet (mine or a peer's) joins the order of the room it was rolled in.
+// A player gets one roll per combat; another one only counts if the DM allowed a reroll (rr). My own rolls (the DM, or solo) always count.
+function iniTake(r){if(!iniOwner()||r.l!=='Initiative'||r.t===null||r.priv&&!r.me)return;
+  const rm=roomOk(r.rm)?r.rm:lib.cur,I=inis.get(rm);if(!I||!I.on)return;if(r.ts&&r.ts<I.at-3000)return;
+  const sk=Number.isInteger(r.s)?r.s:null;let tk=null;if(sk!==null)inRoom(rm,()=>{tk=st.tokens.find(t=>t.s===sk)||null});
+  const c=sk!==null?charFor(sk):null,e={id:tk&&tk.id||'',s:sk,nm:String(r.w||'Someone').slice(0,24),v:r.t,dx:c?abMod(c.ab[1]):0,hd:tk&&tk.hd?1:0};
+  const i=I.list.findIndex(q=>e.s!==null?q.s===e.s:q.nm===e.nm),again=sk!==null&&I.rr.includes(sk);
+  if(i>=0&&!r.me&&!again)return;   // already rolled this combat
+  if(again)I.rr=I.rr.filter(k=>k!==sk);
+  if(i>=0)I.list[i]={...I.list[i],v:e.v};else if(I.list.length<30)I.list.push(e);iniChanged()}
+// the DM lets a player roll again (once)
+function iniReroll(s){const I=iniOf();if(!I.on||!Number.isInteger(s))return;if(!I.rr.includes(s))I.rr.push(s);iniChanged()}
+// may this sheet roll initiative now? Only while initiative is on in its room, and for a player only once (or after a reroll is allowed)
+function iniCanRoll(s){const I=iniNow();if(!I||!I.on)return false;if(iniOwner())return true;const k=s==='me'?mySheet():s;
+  return !I.list.some(e=>e.s===k)||(I.rr||[]).includes(k)}
+// tokens the DM rolls for: everyone on the map on screen without a player who isn't in the order yet
+function iniCands(){const I=iniOf(),a=mp.role==='dm'&&mp.sess&&mp.sess.live?mp.sess.assign||{}:{};
+  return st.tokens.map((t,i)=>({t,i})).filter(({t})=>!a[t.s]&&!I.list.some(q=>q.id&&q.id===t.id||!q.npc&&q.s===t.s))}
+// roll d20 + DEX for the ticked tokens (token indexes on the map on screen); works mid-combat too
+function iniRollFor(idx){const I=iniOf();if(!I.on)return 0;const named=new Map();let n=0;
+  const base=t=>charFor(t.s)?charFor(t.s).name:tokLabel(t.s);
+  I.list.forEach(q=>{if(q.npc){const m=/^(.*?)(?: (\d+))?$/.exec(q.nm);if(m)named.set(m[1],Math.max(named.get(m[1])||0,+(m[2]||1)))}});
+  for(const i of idx){const t=st.tokens[i];if(!t||I.list.length>=30)continue;if(!t.id)t.id=tokId();if(I.list.some(q=>q.id===t.id))continue;
+    const c=charFor(t.s),dx=c?abMod(c.ab[1]):0,b=base(t),same=st.tokens.filter(q=>base(q)===b).length,k=(named.get(b)||0)+1;named.set(b,k);
+    I.list.push({id:t.id,s:t.s,nm:(same>1?b+' '+k:b).slice(0,24),v:rnd(20)+dx,dx,hd:t.hd?1:0,npc:1});n++}
+  if(n)save();iniChanged();return n}
+// the picker: null (closed) or {tick:Set of token ids}
+let iniPick=null;
+function iniPickOpen(){const s=sel&&sel.type==='token'&&tool==='select'?st.tokens[sel.i]:null;iniPick={tick:new Set()};
+  for(const{t}of iniCands())if(t===s){if(!t.id)t.id=tokId();iniPick.tick.add(t.id)}iniRender()}
+function iniStep(d){const I=iniOf(),n=I.list.length;if(!n)return;if(I.turn<0){I.turn=0;I.rd=1}else{let t=I.turn+d;if(t>=n){t=0;I.rd++}if(t<0){t=n-1;I.rd=Math.max(1,I.rd-1)}I.turn=t}iniChanged()}
+// what players get: per room, the visible entries, whose turn it is (-1 when it's a hidden monster's) and who may reroll
+function iniPres1(I){const vis=I.list.filter(e=>!e.hd),cur=I.list[I.turn];
+  return{n:I.n,rd:I.rd,c:cur&&!cur.hd?vis.indexOf(cur):-1,l:vis.slice(0,30).map(e=>[e.id,e.s===null?-1:e.s,e.nm,e.v]),rr:I.rr.slice(0,12)}}
+function iniPres(){const r={};let k=0;for(const[id,I]of inis)if(I.on&&k++<6)r[id]=iniPres1(I);return k?{r,d:lib.cur}:null}
+function iniPeer(p){let v=null;const want=mp.myRoom||(p&&p.d);p=p&&typeof p==='object'&&p.r&&typeof p.r==='object'?p.r[want]:null;
   if(p&&typeof p==='object'&&Array.isArray(p.l)){const l=p.l.slice(0,30).filter(e=>Array.isArray(e)&&e.length===4&&fin(e[3])).map(e=>({id:typeof e[0]==='string'?e[0].slice(0,40):'',s:Number.isInteger(e[1])&&e[1]>=0?e[1]:null,nm:typeof e[2]==='string'?e[2].slice(0,24):'?',v:Math.round(+e[3])}));
-    v={n:fin(p.n)?+p.n:0,rd:fin(p.rd)?Math.max(1,Math.round(+p.rd)):1,turn:Number.isInteger(p.c)&&p.c<l.length?p.c:-1,list:l,on:true}}
+    v={n:fin(p.n)?+p.n:0,rd:fin(p.rd)?Math.max(1,Math.round(+p.rd)):1,turn:Number.isInteger(p.c)&&p.c<l.length?p.c:-1,list:l,on:true,rr:Array.isArray(p.rr)?p.rr.filter(Number.isInteger).slice(0,12):[]}}
   const was=JSON.stringify(iniView);iniView=v;if(JSON.stringify(v)!==was){iniRender();shRender()}}
-const iniNow=()=>iniOwner()?(ini.on?ini:null):iniView;
+const iniNow=()=>{if(!iniOwner())return iniView;const I=inis.get(lib.cur);return I&&I.on?I:null};
 // has this sheet's token rolled yet?
-const iniRolled=s=>{const I=iniNow();if(!I)return true;const k=s==='me'?mySheet():s;return I.list.some(e=>e.s===k)};
-function iniRender(){const box=$('initrk'),I=iniNow();if(!I){box.hidden=true;box.replaceChildren();return}box.hidden=false;box.replaceChildren();
+const iniRolled=s=>{const I=iniNow();if(!I)return true;const k=s==='me'?mySheet():s;return I.list.some(e=>e.s===k)&&!(I.rr||[]).includes(k)};
+function iniRender(){if(roomCtx)return;const box=$('initrk'),I=iniNow();iniShown=lib.cur;if(!I){box.hidden=true;box.replaceChildren();return}box.hidden=false;box.replaceChildren();
   const own=iniOwner(),hd=el('div','ihd');hd.append(el('b',null,'Initiative'),el('span','note',I.turn>=0?'Round '+I.rd:I.list.length?'Waiting to start':'Waiting for rolls'));
   if(own){const b=(t,tip,fn,id)=>{const x=el('button','btn sm',t);x.dataset.tip=tip;x.onclick=fn;if(id)x.id=id;hd.append(x);return x};
-    b('Roll for the rest','Every token without a player rolls d20 + DEX',iniRest,'inirest');
+    const ap=b(iniPick?'Close':'Add tokens…',iniPick?'Close the token list':'Pick which other tokens roll d20 + DEX',()=>{if(iniPick){iniPick=null;iniRender()}else iniPickOpen()},'iniadd');ap.setAttribute('aria-expanded',String(!!iniPick));
     if(I.list.length){b('◀','Back a turn',()=>iniStep(-1),'iniprev').setAttribute('aria-label','Previous turn');b(I.turn<0?'Start':'Next ▶',I.turn<0?'First turn: top of the order':'Next turn',()=>iniStep(1),'ininext')}
     b('End','End combat and clear the order',iniEnd,'iniend')}
-  box.append(hd);const row=el('ol','ilist');
-  if(!I.list.length)row.append(el('li','note',own?'Players roll from their sheet (Init). Use “Roll for the rest” for everyone else.':'Roll initiative from your sheet.'));
+  box.append(hd);
+  if(own&&iniPick){const cands=iniCands(),pk=el('div','inipick');pk.id='inipick';
+    cands.forEach(({t})=>{if(!t.id)t.id=tokId()});for(const id of[...iniPick.tick])if(!cands.some(c=>c.t.id===id))iniPick.tick.delete(id);
+    const tb=el('div','ipbar');const btn=(t,id,fn)=>{const x=el('button','btn sm',t);x.id=id;x.onclick=fn;tb.append(x);return x};
+    btn('Select all','inipall',()=>{cands.forEach(c=>iniPick.tick.add(c.t.id));iniRender()});btn('Clear','inipnone',()=>{iniPick.tick.clear();iniRender()});
+    const go=btn('Roll '+iniPick.tick.size,'iniproll',()=>{const ids=iniPick.tick;const idx=st.tokens.map((t,i)=>ids.has(t.id)?i:-1).filter(i=>i>=0);iniPick=null;iniRollFor(idx)});
+    go.classList.add('primary');go.disabled=!iniPick.tick.size;pk.append(tb);
+    const ul=el('ul','iplist');if(!cands.length)ul.append(el('li','note','Every other token is in the order.'));
+    const base=t=>charFor(t.s)?charFor(t.s).name:tokLabel(t.s),cnt=new Map();
+    cands.forEach(({t})=>{const b=base(t),k=(cnt.get(b)||0)+1;cnt.set(b,k);const same=cands.filter(c=>base(c.t)===b).length;
+      const li=el('li',t.hd?'hid':''),lb=el('label','check'),cb=el('input');cb.type='checkbox';cb.checked=iniPick.tick.has(t.id);cb.dataset.id=t.id;
+      cb.onchange=()=>{if(cb.checked)iniPick.tick.add(t.id);else iniPick.tick.delete(t.id);iniRender()};
+      lb.append(cb,' '+(same>1?b+' '+k:b));if(t.hd)lb.append(el('span','tag','hidden'));li.append(lb);ul.append(li)});
+    pk.append(ul);box.append(pk)}
+  const row=el('ol','ilist');
+  if(!I.list.length)row.append(el('li','note',own?'Players roll from their sheet (Init). Use “Add tokens…” for everyone else.':'Roll initiative from your sheet.'));
   I.list.forEach((e,i)=>{const li=el('li',i===I.turn?'cur':'');if(e.hd)li.classList.add('hid');
     if(own){const v=el('input');v.type='number';v.value=String(e.v);v.setAttribute('aria-label','Initiative for '+e.nm);v.onkeydown=ev=>ev.stopPropagation();
       v.onchange=()=>{const n=Math.round(+v.value);if(Number.isFinite(n)&&Math.abs(n)<100){e.v=n;iniChanged()}};li.append(v)}
     else li.append(el('b',null,String(e.v)));
     li.append(el('span','nm',e.nm+(e.hd?' (hidden)':'')));
-    if(own){const x=el('button','ib','×');x.setAttribute('aria-label','Take '+e.nm+' out');x.onclick=()=>{const cur=ini.list[ini.turn];ini.list.splice(i,1);ini.turn=cur?ini.list.indexOf(cur):-1;if(ini.turn<0&&cur)ini.turn=Math.min(i,ini.list.length-1);iniChanged()};li.append(x)}
+    if(own&&!e.npc&&e.s!==null&&mp.role==='dm'){const on=I.rr.includes(e.s),x=el('button','ib rr','↻');x.setAttribute('aria-label',(on?'Reroll allowed for ':'Let ')+e.nm+(on?'':' roll again'));
+      x.dataset.tip=on?'Reroll allowed':'Allow a reroll';x.dataset.sub=on?'Waiting for '+e.nm+' to roll again':e.nm+' can roll initiative once more';x.setAttribute('aria-pressed',String(on));x.onclick=()=>iniReroll(e.s);li.append(x)}
+    if(own){const x=el('button','ib','×');x.setAttribute('aria-label','Take '+e.nm+' out');x.onclick=()=>{const cur=I.list[I.turn];I.list.splice(i,1);I.turn=cur?I.list.indexOf(cur):-1;if(I.turn<0&&cur)I.turn=Math.min(i,I.list.length-1);iniChanged()};li.append(x)}
     row.append(li)});
   box.append(row);const cur=row.querySelector('.cur');if(cur)cur.scrollIntoView({block:'nearest',inline:'nearest'})}
 // a ring at the feet of whoever's turn it is
@@ -4416,7 +4494,7 @@ function iniDraw(){const I=iniNow();if(!I||I.turn<0)return;const e=I.list[I.turn
   const t=st.tokens.find(t=>e.id?t.id===e.id:e.s!==null&&t.s===e.s);if(!t||!tokSeen(fogView(),t))return;
   const q=(performance.now()%1400)/1400,r=(9+2*Math.sin(q*Math.PI*2))*Z*tsz(t.s)/32*1.4;
   ctx.save();ctx.strokeStyle='#f2c49f';ctx.lineWidth=2;ctx.globalAlpha=.9;ctx.beginPath();ctx.ellipse(t.x*Z,t.y*Z,r,r*.45,0,0,Math.PI*2);ctx.stroke();ctx.restore()}
-window.__ini={get:()=>JSON.parse(JSON.stringify({ini,iniView})),start:iniStart};
+window.__ini={get:()=>JSON.parse(JSON.stringify({ini:iniOf(),rooms:Object.fromEntries(inis),iniView})),start:iniStart,end:iniEnd,rollFor:iniRollFor,canRoll:iniCanRoll,selTok:i=>{setTool('select');sel={type:'token',i};syncUI()}};
 // ================= signs =================
 // A signpost is an object like any other ({k:'sign',x,y,v}) that also carries its message: txt (what the DM typed),
 // lang (a SCRIPTS id) and tr (1 = players may read the plain text under the script). v picks the board: 0 plank, 1 arrow right, 2 arrow left.
@@ -5725,6 +5803,54 @@ const trigLive=o=>isZone(o)||isLever(o)||isPlate(o)&&!!o.id&&!!(String(o.msg||''
 function zoneHit(p){if(mp.role==='player'||fogPreview||!p)return-1;for(let i=st.objects.length-1;i>=0;i--)if((isZone(st.objects[i])||isWall(st.objects[i]))&&zoneIn(st.objects[i],p[0],p[1]))return i;return-1}
 const zoneTargets=o=>(o.tg||[]).map(id=>st.objects.find(q=>q.id===id)).filter(zoneLinkable);
 const zoneTokens=o=>(Array.isArray(o.tk)?o.tk:[]).map(id=>st.tokens.find(t=>t.id===id)).filter(Boolean);
+// kt: ids of townsfolk or enemy tokens on this map that die when it goes off (Kill…)
+const zoneKills=o=>(Array.isArray(o.kt)?o.kt:[]).map(id=>st.tokens.find(t=>t.id===id)).filter(Boolean);
+// ---- links to other maps ----
+// xl: [{m: map id, mN: its name (the fallback when ids change after export / import), id: an object's id | t: a token's id, a?}]
+//   a: 'k' kill the token (else a token is hidden until it goes off, then revealed); for a trigger 'on' only switches it on
+//   (else it sets it off, so its message and reveal play in its own room)
+// Made with Link… like a door's: open the other map while linking and click the target there.
+const XL_MAX=24;
+const trigXl=o=>(Array.isArray(o&&o.xl)?o.xl:[]).filter(e=>e&&typeof e==='object'&&(typeof e.m==='string'||typeof e.mN==='string')&&(typeof e.id==='string'||typeof e.t==='string'));
+// the library map a link points at: its id, else a map with its name (fixing the id), else null
+function xlMapId(e){if(lib.maps.some(m=>m.id===e.m))return e.m;const m=e.mN?lib.maps.find(m=>m.name===e.mN):null;if(m){e.m=m.id;return m.id}return null}
+// run fn with map id as the open map (st, lib.cur, W, H), wherever it is: on screen, an open room, or only in the library.
+// A library-only map is read, changed and written back (save() inside fn writes its library copy); roomCtx.lib marks it.
+function inMap(id,fn){if(!id)return;if(id===lib.cur)return fn();const b=roomBase();
+  if(mp.role==='dm'&&id!==b.id&&mp.rooms.has(id))return inRoom(id,fn);
+  const s=id===b.id?b.st:libGet(id);if(!s)return;
+  const was={st,cur:lib.cur,W,H,ctx:roomCtx};st=s;lib.cur=id;W=s.cols*GRID;H=s.rows*GRID;roomCtx=id===b.id?null:{base:b,lib:1};
+  try{return fn()}finally{st=was.st;lib.cur=was.cur;W=was.W;H=was.H;roomCtx=was.ctx}}
+const mapAway=()=>!!(roomCtx&&roomCtx.lib);   // the map in hand is only in the library: nobody is watching it
+// dynamite on a map nobody is watching goes off at once (there's no screen or room to burn a fuse in), chain and all
+function dynNow(o){dynExplode(o);for(let k=0;k<20;k++){const due=fuses.filter(f=>f.o&&f.rm===lib.cur&&st.objects.includes(f.o));if(!due.length)break;
+  fuses=fuses.filter(f=>!due.includes(f));due.forEach(f=>dynExplode(f.o))}}
+// trigger o (on the map in hand) went off (down) or a lever went back up (!down): do its links on other maps.
+// Returns what it did, per map, for the DM's message (and the trigger log).
+function trigCross(o,down,depth,en){const by=new Map(),out=[];
+  trigXl(o).forEach(e=>{const id=xlMapId(e);if(!id||id===lib.cur)return;if(!by.has(id))by.set(id,[]);by.get(id).push(e)});
+  for(const[id,es]of by){const nm=roomName(id);es.forEach(e=>{e.mN=nm});
+    const said=inMap(id,()=>{recTouch();const said=[],cnt={};let ch=false,k=0;const n=(w,c=1)=>{cnt[w]=(cnt[w]||0)+c};
+      for(const e of es){
+        if(typeof e.t==='string'){const i=st.tokens.findIndex(t=>t.id===e.t),t=st.tokens[i];if(!t||!down)continue;
+          if(e.a==='k'){if(killable(t)){tokKill(i,klStyle(t),true);n('killed');ch=true}}
+          else if(t.hd&&!tokPlayed(t)){tokUnhide(t,(k++)*ENT_GAP,ENT[en]?en:entStyle);n('revealed');ch=true}
+          continue}
+        const q=st.objects.find(x=>x.id===e.id);if(!q)continue;
+        if(isDyn(q)){if(down){if(mapAway())dynNow(q);else dynLight([q]);n('fuse');ch=true}}
+        else if(isLight(q)){if(!!q.off===down){if(down)delete q.off;else q.off=1;n(down?'lit':'put out');ch=true}}
+        else if(isPortalK(q.k)){const dr0=o.dr||'lock',dr=down?dr0:dr0==='lock'?'unlock':dr0==='unlock'?'lock':'';
+          if(dr==='lock'&&!q.lock){q.lock=1;n('locked');ch=true}else if(dr==='unlock'&&q.lock){delete q.lock;n('unlocked');ch=true}}
+        else if(isWall(q)){if(!q.off===down){if(down)q.off=1;else delete q.off;n(down?'wall off':'wall on');ch=true}}
+        else if(isTrig(q)){
+          if(e.a==='on'){if(down&&(q.off||q.done)){delete q.off;delete q.done;n('switched on');ch=true}}
+          else if(depth<4&&(down||isLever(q)&&q.v)){delete q.off;delete q.done;zoneFire(q,false,true,depth+1);n(isLever(q)?(down?'pulled':'pushed up'):'set off');ch=true}}}
+      if(ch){objDirty=true;save()}
+      const W2={killed:'killed %',revealed:'revealed %',fuse:'lit % fuse',lit:'lit % light','put out':'put out % light',locked:'locked % door',unlocked:'unlocked % door','wall off':'turned off % invisible wall','wall on':'turned on % invisible wall','switched on':'switched on % trigger','set off':'set off % trigger',pulled:'pulled % lever','pushed up':'pushed % lever back up'};
+      for(const w in cnt){const c=cnt[w];let t=W2[w].replace('%',c);if(c>1&&!/killed|revealed/.test(w))t=t.replace(/(fuse|light|door|wall|trigger|lever)/,'$1s');if(w==='killed'||w==='revealed')t+=c>1?' tokens':' token';said.push(t)}
+      return said});
+    if(said&&said.length)out.push(`on “${nm}” ${said.join(', ')}`)}
+  return out}
 // ---- going off ----
 // a party token moved along path (map points, standing point first): every zone it enters from outside goes off.
 // A token already inside that shuffles around doesn't set it off again.
@@ -5736,15 +5862,22 @@ const zoneWait=[];   // zones waiting for the DM's Fire / Skip
 // the DM's page: where each player-dragged token has been during the drag (start first), so a zone it crosses goes off
 const zonePaths=new Map();
 function zonePathAdd(t,gp){let a=zonePaths.get(t.id);if(!a){a=[[t.x,t.y]];zonePaths.set(t.id,a)}a.push(gp);if(a.length>400)a.splice(1,a.length-400)}
-function zoneTrip(o,t){if(o.ask){zoneWait.push({id:o.id,who:tokName(t.s)||'A party token',rm:lib.cur});zoneAskShow();return}zoneFire(o)}
+function zoneTrip(o,t){if(o.ask){zoneWait.push({id:o.id,who:tokName(t.s)||'A party token',by:trigWho(t),rm:lib.cur});zoneAskShow();return}trigBy=trigWho(t);zoneFire(o)}
 // ---- death triggers ----
 const trigDie=o=>!!o&&o.on==='die';
 const zoneWatched=o=>Array.isArray(o.dk)?o.dk:[];
 // the DM's page (or a room it runs): token t was just killed; every armed trigger watching it goes off (or asks first)
 function zoneDeath(t){if(mp.role==='player'||!t||!t.id)return;
   st.objects.filter(o=>isTrig(o)&&!isLever(o)&&trigDie(o)&&zoneWatched(o).includes(t.id)&&!o.done&&!o.off&&!zoneWait.some(w=>w.id===o.id)).forEach(o=>{
-    if(o.ask){zoneWait.push({id:o.id,who:tokName(t.s)||'A character',die:1,rm:lib.cur});zoneAskShow()}else zoneFire(o,false,true)})}
-function zoneFire(o,test,np){if(mp.role==='player'||!o||st.objects.indexOf(o)<0)return;if(!np)push();const said=[];
+    if(o.ask){zoneWait.push({id:o.id,who:tokName(t.s)||'A character',by:(tokName(t.s)||'A character')+' died',die:1,rm:lib.cur});zoneAskShow()}else{trigBy=(tokName(t.s)||'A character')+' died';zoneFire(o,false,true)}})}
+// every trigger that goes off is recorded for the DM's trigger log: what it changed on each map it touched (diffed from a
+// snapshot of each map taken as it's first touched), so the log can undo it later
+function zoneFire(o,test,np,depth){if(mp.role==='player'||!o||st.objects.indexOf(o)<0)return;
+  if(trigRec){recTouch();return zoneFire0(o,test,np,depth)}
+  const rec=trigRec={maps:new Map(),cant:new Set(),by:trigBy||'DM',said:null,msg:''};trigBy=null;const rm=lib.cur,id=o.id,nm=trigName(o),lv=isLever(o),down=!lv||!o.v;
+  try{recTouch();zoneFire0(o,test,np,depth)}finally{trigRec=null}
+  trigLogFire(rec,rm,id,nm,lv?(down?'pulled':'pushed up'):'fired',test)}
+function zoneFire0(o,test,np,depth){if(!np)push();const said=[];depth=depth||0;
   // a lever flips each pull: pulled down (v 1) it does everything; pushed back up it puts its lights out again, undoes its
   // door lock / unlock and turns its invisible walls back on (one-way things, like fuses and reveals, only happen going down)
   const lv=isLever(o),down=!lv||!o.v;if(lv)o.v=down?1:0;
@@ -5757,12 +5890,18 @@ function zoneFire(o,test,np){if(mp.role==='player'||!o||st.objects.indexOf(o)<0)
   const tks=down?zoneTokens(o).filter(t=>t.hd&&!tokPlayed(t)).sort((a,b)=>a.x-b.x):[];
   if(tks.length){const e=ENT[o.en]?o.en:entStyle;tks.forEach((t,k)=>tokUnhide(t,k*ENT_GAP,e));said.push(`revealed ${tks.length} hidden token${tks.length>1?'s':''}`)}
   if(!o.rep&&!test)o.done=1;
+  // Kill…: the linked townsfolk and enemies die (going down only)
+  const kls=down?zoneKills(o).filter(killable):[];
+  // links on other maps (done before this map saves, so a fixed-up map id in xl is kept)
+  const far=trigCross(o,down,depth,o.en);
   objDirty=true;save();
+  if(kls.length){kls.forEach(t=>{const i=st.tokens.indexOf(t);if(i>=0)tokKill(i,klStyle(t),true)});said.push(`killed ${kls.length} token${kls.length>1?'s':''}`)}
+  said.push(...far);
   if(dyn.length){dynLight(dyn);said.push(`lit ${dyn.length} fuse${dyn.length>1?'s':''}`)}
   const msg=String(o.msg||'').trim().slice(0,ZMSG_MAX);if(msg)bmEmit({f:2,x:Math.round(o.x),y:Math.round(o.y),m:msg});
-  zoneFlash.push({id:o.id,t0:performance.now()});
+  zoneFlash.push({id:o.id,t0:performance.now()});if(trigRec&&!depth){trigRec.said=said.slice();trigRec.msg=msg}
   portalSay(`“${trigName(o)}” ${lv?(down?'was pulled down':'was pushed back up'):'went off'}`+(said.length?': '+said.join(', '):'')+'.'+(msg?` Everyone sees: “${msg}”`:''));
-  if(doors.length&&dr==='go'){const id=doors[0].id,rm=lib.cur;setTimeout(()=>inRoom(rm,()=>{const j=st.objects.findIndex(q=>q.id===id);if(j>=0)portalGo(j)}),msg?900:150)}
+  if(doors.length&&dr==='go'){if(trigRec)trigRec.cant.add('sending the party through the door');const id=doors[0].id,rm=lib.cur;setTimeout(()=>inRoom(rm,()=>{const j=st.objects.findIndex(q=>q.id===id);if(j>=0)portalGo(j)}),msg?900:150)}
   syncUI()}
 // rv 2: clear the squares the DM marked (ra: [[c0,r0,c1,r1],...], inclusive) and nothing else
 const zoneAreas=o=>(Array.isArray(o.ra)?o.ra:[]).filter(a=>Array.isArray(a)&&a.length===4&&a.every(Number.isInteger));
@@ -5785,13 +5924,13 @@ function zoneAskShow(){const card=$('zoneask');const w=zoneWait[0];if(!w){card.h
   const away=mp.role==='dm'&&w.rm&&w.rm!==roomBase().id,m=away?roomGet(w.rm):roomBase().st,o=m&&m.objects.find(q=>q.id===w.id);
   if(!o){zoneWait.shift();return zoneAskShow()}
   $('zatext').textContent=(away?`In “${roomName(w.rm)}”: `:'')+(w.die?`${w.who} died, which sets off “${trigName(o)}”.`:(isLever(o)?`${w.who} wants to pull “${trigName(o)}”.`:`${w.who} stepped ${isPlate(o)?'on':'into'} “${trigName(o)}”.`))+(zoneWait.length>1?` (${zoneWait.length-1} more waiting)`:'');card.hidden=false}
-function zoneAnswer(go){const w=zoneWait.shift();if(w&&go)inRoom(w.rm,()=>{const o=st.objects.find(q=>q.id===w.id);if(o)zoneFire(o)});zoneAskShow()}
+function zoneAnswer(go){const w=zoneWait.shift();if(w)inRoom(w.rm,()=>{const o=st.objects.find(q=>q.id===w.id);if(!o)return;if(go){trigBy=w.by||w.who;zoneFire(o)}else trigLogNote('skip',o,w.by||w.who)});zoneAskShow()}
 // ---- the DM's editor ----
-let zoneEd=null,zoneLinking=false,zoneMarking=false,zoneWatching=false,zoneMarkDrag=null;const zoneFlash=[];
-const zoneKey=o=>JSON.stringify([o.nm,o.w,o.h,o.x,o.y,o.rv,o.ra,o.tg,o.tk,o.en,o.dr,o.msg,o.rep,o.ask,o.done,o.off,o.on,o.dk,(o.tk||[]).map(id=>{const t=st.tokens.find(q=>q.id===id);return t&&t.hd})]);
+let zoneEd=null,zoneLinking=false,zoneMarking=false,zoneWatching=false,zoneKilling=false,zoneMarkDrag=null;const zoneFlash=[];let zoneXlNames=new Map();
+const zoneKey=o=>JSON.stringify([o.nm,o.w,o.h,o.x,o.y,o.rv,o.ra,o.tg,o.tk,o.kt,o.xl,o.en,o.dr,o.msg,o.rep,o.ask,o.done,o.off,o.on,o.dk,(o.tk||[]).map(id=>{const t=st.tokens.find(q=>q.id===id);return t&&t.hd})]);
 const isZoneI=i=>i!=null&&i>=0&&isTrig(st.objects[i]);   // zones and pressure plates share the editor
 function zoneEdit(i){if(!isZoneI(i)||mp.role==='player')return;signClose();portalClose();zoneClose();const o=zoneInit(st.objects[i]);
-  zoneEd={i,before:JSON.stringify(st),start:zoneKey(o)};zoneSync();$('zoneedit').hidden=false;zonePlace()}
+  zoneEd={i,before:JSON.stringify(st),start:zoneKey(o)};zoneXlNames=new Map();zoneSync();$('zoneedit').hidden=false;zonePlace()}
 function zoneSync(){if(!zoneEd)return;const o=st.objects[zoneEd.i];if(!isTrig(o))return;const pl=isPlate(o);
   const lv=isLever(o);$('zoneedit').querySelector('.zsize').hidden=pl||isSq(o);$('zonrow').hidden=lv;const die=!lv&&trigDie(o);
   $('zhead').textContent=lv?'When a player pulls it down (pushed back up, it puts its lights out and undoes its doors and walls):':die?'When it goes off:':pl?'When a party token steps on it:':'When a party token steps in or walks through:';$('zon').value=die?'die':'';$('zon').options[0].textContent=pl?'The party steps on it':'The party steps in';$('zoneedit').setAttribute('aria-label',lv?'Edit lever':pl?'Edit pressure plate':'Edit trigger zone');$('ztest').textContent=lv?(o.v?'Push it back up':'Pull it now'):'Set it off now';
@@ -5800,11 +5939,14 @@ function zoneSync(){if(!zoneEd)return;const o=st.objects[zoneEd.i];if(!isTrig(o)
   $('zw').textContent=zw(o);$('zh').textContent=zh(o);$('zrv').value=String(o.rv===2?2:o.rv?1:0);$('zrep').value=o.rep?'1':'0';$('zask').checked=!!o.ask;$('zoff').checked=!!o.off;
   const tg=zoneTargets(o),n=f=>tg.filter(f).length,parts=[],nd=n(isDyn),nf=n(isFire),nl=n(isLamp),np=n(q=>isPortalK(q.k)),nz=n(isTrig),nw=n(isWall),nt=zoneTokens(o).length;
   if(nd)parts.push(`${nd} dynamite`);if(nf)parts.push(`${nf} fire${nf>1?'s':''}`);if(nl)parts.push(`${nl} lamp${nl>1?'s':''}`);if(np)parts.push(`${np} door${np>1?'s':''}`);if(nz)parts.push(`${nz} trigger${nz>1?'s':''} (switched on)`);if(nw)parts.push(`${nw} invisible wall${nw>1?'s':''} (turned off)`);if(nt)parts.push(`${nt} token${nt>1?'s':''} (hidden until it goes off)`);
-  $('zlinked').textContent=zoneLinking?'Click dynamite, doors, lamps, torches, campfires, invisible walls, other triggers or tokens on the map to link or unlink them. A linked token stays hidden until this goes off.':parts.length?'Linked: '+parts.join(', ')+'.':'Nothing linked yet.';
+  $('zlinked').textContent=zoneLinking?'Click dynamite, doors, lamps, torches, campfires, invisible walls, other triggers or tokens on the map to link or unlink them. A linked token stays hidden until this goes off.':parts.length?'Linked: '+parts.join(', ')+'.':trigXl(o).length?'Linked on other maps:':'Nothing linked yet.';
   const wt=zoneWatched(o).map(id=>st.tokens.find(t=>t.id===id)).filter(Boolean);$('zwatchrow').hidden=!die;
   $('zwatched').textContent=zoneWatching?'Click townsfolk or enemy tokens to watch or stop watching them. It goes off when any of them is killed.':wt.length?'Watching: '+wt.map(t=>tokName(t.s)).join(', ')+'.':'Nobody picked yet.';
   $('zwatch').textContent=zoneWatching?'Done picking':'Pick…';$('zwatch').setAttribute('aria-pressed',String(zoneWatching));$('zoneedit').classList.toggle('watching',zoneWatching);
-  $('zoneedit').classList.toggle('linking',zoneLinking);$('zoneedit').classList.toggle('marking',zoneMarking);
+  $('zoneedit').classList.toggle('linking',zoneLinking);$('zoneedit').classList.toggle('killing',zoneKilling);
+  const kt=zoneKills(o);$('zkill').textContent=zoneKilling?'Done picking':'Kill…';$('zkill').setAttribute('aria-pressed',String(zoneKilling));
+  $('zkilled').hidden=!zoneKilling&&!kt.length;$('zkilled').textContent=zoneKilling?'Click townsfolk or enemy tokens it kills when it goes off. For another map, open it from the Maps dialog while this is on.':kt.length?'Kills: '+kt.map(t=>tokName(t.s)).join(', ')+'.':'';
+  zoneXlSync(o);$('zoneedit').classList.toggle('marking',zoneMarking);
   const ar=zoneAreas(o),sq=ar.reduce((a,[c0,r0,c1,r1])=>a+(c1-c0+1)*(r1-r0+1),0);$('zmarkrow').hidden=o.rv!==2;$('zclear').hidden=zoneMarking||!ar.length;
   $('zmarked').textContent=zoneMarking?'Drag over the squares it reveals. Click an area to remove it.':ar.length?`${ar.length} area${ar.length>1?'s':''}, ${sq} square${sq>1?'s':''}.`:'Nothing marked yet.';
   $('zmark').textContent=zoneMarking?'Done marking':'Mark area…';$('zmark').setAttribute('aria-pressed',String(zoneMarking));
@@ -5812,10 +5954,21 @@ function zoneSync(){if(!zoneEd)return;const o=st.objects[zoneEd.i];if(!isTrig(o)
   $('zdrrow').hidden=!np;$('zdr').value=o.dr||'lock';$('zenrow').hidden=!nt;$('zen').value=ENT[o.en]?o.en:entStyle;
   $('zfirenote').hidden=lv||!tg.some(q=>isLight(q)&&!q.off);
   $('zspent').hidden=!o.done}
-function zoneApply(fn){if(!zoneEd||!isZoneI(zoneEd.i))return;const o=st.objects[zoneEd.i];fn(o);
+// the editor's list of links to other maps: what each one is (read from that map once per editor), what it does, ×
+function zoneXlName(e){const id=xlMapId(e),key=(id||'?')+'|'+(e.id||'t:'+e.t);if(zoneXlNames.has(key))return zoneXlNames.get(key);
+  let r={nm:'(gone)',gone:true,trig:false};const m=id?(mp.role==='dm'?roomGet(id):(id===lib.cur?st:libGet(id))):null;
+  if(m){if(e.t){const t=m.tokens.find(t=>t.id===e.t);if(t)r={nm:tokName(t.s)+(e.a==='k'?' (kill)':' (hidden until it goes off)'),gone:false}}
+    else{const q=m.objects.find(q=>q.id===e.id);if(q)r={nm:isTrig(q)?trigName(q):isWall(q)?(q.nm||'Invisible wall'):isPortalK(q.k)?portalName(q):((OBJ.find(x=>x.k===q.k)||{}).name||q.k),gone:false,trig:isTrig(q)}}}
+  zoneXlNames.set(key,r);return r}
+function zoneXlSync(o){const ul=$('zxl'),xl=trigXl(o);ul.hidden=!xl.length;ul.replaceChildren();
+  xl.forEach((e,i)=>{const r=zoneXlName(e),li=el('li',r.gone?'gone':'');const nm=el('span','nm','On “'+(e.mN||roomName(e.m))+'”: '+r.nm);nm.title=nm.textContent;li.append(nm);
+    if(r.trig){const sl=el('select');sl.setAttribute('aria-label','What it does to '+r.nm);[['','Set it off'],['on','Switch it on']].forEach(([v,t])=>{const op=el('option',null,t);op.value=v;sl.append(op)});sl.value=e.a==='on'?'on':'';
+      sl.onchange=()=>zoneApply(o=>{const x=trigXl(o)[i];if(x){if(sl.value)x.a='on';else delete x.a}});li.append(sl)}
+    const x=el('button','ib','×');x.setAttribute('aria-label','Unlink '+r.nm);x.onclick=()=>zoneApply(o=>{const l=trigXl(o);l.splice(i,1);o.xl=l});li.append(x);ul.append(li)})}
+function zoneApply(fn){if(!zoneEd||!isZoneI(zoneEd.i))return;const o=st.objects[zoneEd.i];fn(o);if(Array.isArray(o.kt)&&!o.kt.length)delete o.kt;if(Array.isArray(o.xl)&&!o.xl.length)delete o.xl;
   ['rep','ask','done','off','on'].forEach(k=>{if(!o[k])delete o[k]});if(!trigDie(o)||Array.isArray(o.dk)&&!o.dk.length)delete o.dk;if(Array.isArray(o.ra)&&!o.ra.length)delete o.ra;if(Array.isArray(o.tk)&&!o.tk.length){delete o.tk;delete o.en}if(!o.msg)delete o.msg;if(!o.dr||o.dr==='lock')delete o.dr;
   objDirty=true;zoneSync();save()}
-function zoneClose(){if(!zoneEd)return;const e=zoneEd;zoneEd=null;zoneLinking=false;zoneMarking=false;zoneWatching=false;zoneMarkDrag=null;$('zoneedit').hidden=true;const o=st.objects[e.i];
+function zoneClose(){if(!zoneEd)return;const e=zoneEd;zoneEd=null;zoneLinking=false;zoneMarking=false;zoneWatching=false;zoneKilling=false;zoneMarkDrag=null;$('zoneedit').hidden=true;const o=st.objects[e.i];
   if(o&&zoneKey(o)!==e.start){hist.push(e.before);if(hist.length>80)hist.shift();updUndo()}
   if(document.activeElement&&$('zoneedit').contains(document.activeElement))document.activeElement.blur()}
 function zonePlace(){const ed=$('zoneedit');if(!zoneEd)return;if(!isZoneI(zoneEd.i)){zoneClose();return}
@@ -5868,14 +6021,17 @@ function zoneDraw(){if(mp.role==='player'||fogPreview)return;const now=performan
   if(trigDie(z))zoneWatched(z).map(id=>st.tokens.find(t=>t.id===id)).filter(Boolean).forEach(t=>{const tx=t.x*Z,ty=(t.y-12)*Z;ctx.setLineDash([2,4]);ctx.strokeStyle='rgba(29,27,34,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(tx,ty);ctx.stroke();
     ctx.strokeStyle='#ff7a6a';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ff7a6a';ctx.lineWidth=2;{const k=tsz(t.s)/32;ctx.strokeRect((t.x-13*k)*Z,(t.y-31*k)*Z,26*k*Z,(31*k+3)*Z)}
     ctx.font='600 11px "Work Sans", system-ui, sans-serif';ctx.fillStyle='rgba(29,27,34,.85)';ctx.beginPath();const kk=tsz(t.s)/32;ctx.roundRect((t.x-13*kk)*Z,(t.y-31*kk)*Z-18,16,16,4);ctx.fill();ctx.fillStyle='#ffb0a6';ctx.fillText('☠',(t.x-13*kk)*Z+3,(t.y-31*kk)*Z-6)});
+  zoneKills(z).forEach(t=>{const tx=t.x*Z,ty=(t.y-12)*Z,k=tsz(t.s)/32;ctx.setLineDash([3,3]);ctx.strokeStyle='rgba(29,27,34,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(tx,ty);ctx.stroke();
+    ctx.strokeStyle='#ff5a4a';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ff5a4a';ctx.lineWidth=2;ctx.strokeRect((t.x-13*k)*Z,(t.y-31*k)*Z,26*k*Z,(31*k+3)*Z);
+    ctx.font='600 11px "Work Sans", system-ui, sans-serif';ctx.fillStyle='rgba(29,27,34,.85)';ctx.beginPath();ctx.roundRect((t.x+13*k)*Z-16,(t.y-31*k)*Z-18,16,16,4);ctx.fill();ctx.fillStyle='#ff8a7a';ctx.fillText('✕',(t.x+13*k)*Z-13,(t.y-31*k)*Z-6)});
   zoneTokens(z).forEach(t=>{const tx=t.x*Z,ty=(t.y-12)*Z;ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(29,27,34,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(tx,ty);ctx.stroke();
     ctx.strokeStyle='#ffb4d8';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ffb4d8';ctx.lineWidth=2;const k=tsz(t.s)/32;ctx.strokeRect((t.x-13*k)*Z,(t.y-31*k)*Z,26*k*Z,(31*k+3)*Z)})}
 {$('zname').oninput=e=>zoneApply(o=>{o.nm=e.target.value.slice(0,40)});
  $('zmsg').oninput=e=>zoneApply(o=>{o.msg=e.target.value.slice(0,ZMSG_MAX)});
  $('zrv').onchange=e=>{zoneApply(o=>{o.rv=+e.target.value});const o=zoneEd&&st.objects[zoneEd.i];if(o&&o.rv===2&&!zoneAreas(o).length){zoneMarking=true;zoneLinking=false;zoneSync()}};
- $('zmark').onclick=()=>{zoneMarking=!zoneMarking;zoneLinking=zoneWatching=false;zoneMarkDrag=null;zoneSync()};
+ $('zmark').onclick=()=>{zoneMarking=!zoneMarking;zoneLinking=zoneWatching=zoneKilling=false;zoneMarkDrag=null;zoneSync()};
  $('zon').onchange=e=>{zoneApply(o=>{if(e.target.value==='die')o.on='die';else delete o.on});const o=zoneEd&&st.objects[zoneEd.i];if(o&&trigDie(o)&&!zoneWatched(o).length){zoneWatching=true;zoneLinking=zoneMarking=false;zoneSync()}};
- $('zwatch').onclick=()=>{zoneWatching=!zoneWatching;zoneLinking=zoneMarking=false;zoneMarkDrag=null;zoneSync()};
+ $('zwatch').onclick=()=>{zoneWatching=!zoneWatching;zoneLinking=zoneMarking=zoneKilling=false;zoneMarkDrag=null;zoneSync()};
  $('zclear').onclick=()=>zoneApply(o=>{o.ra=[]});
  $('zrep').onchange=e=>zoneApply(o=>{o.rep=e.target.value==='1'?1:0;if(o.rep)o.done=0});
  $('zask').onchange=e=>zoneApply(o=>{o.ask=e.target.checked?1:0});
@@ -5883,11 +6039,12 @@ function zoneDraw(){if(mp.role==='player'||fogPreview)return;const now=performan
  $('zdr').onchange=e=>zoneApply(o=>{o.dr=e.target.value});
  $('zen').onchange=e=>zoneApply(o=>{o.en=ENT[e.target.value]?e.target.value:'u'});
  $('zwm').onclick=()=>zoneResize(-1,0);$('zwp').onclick=()=>zoneResize(1,0);$('zhm').onclick=()=>zoneResize(0,-1);$('zhp').onclick=()=>zoneResize(0,1);
- $('zlink').onclick=()=>{zoneLinking=!zoneLinking;zoneMarking=zoneWatching=false;zoneSync()};
+ $('zlink').onclick=()=>{zoneLinking=!zoneLinking;zoneMarking=zoneWatching=zoneKilling=false;zoneSync()};
+ $('zkill').onclick=()=>{zoneKilling=!zoneKilling;zoneLinking=zoneMarking=zoneWatching=false;zoneMarkDrag=null;zoneSync()};
  $('zrearm').onclick=()=>zoneApply(o=>{o.done=0});
  $('ztest').onclick=()=>{if(zoneEd){zoneFire(st.objects[zoneEd.i],true);zoneSync()}};$('zdone').onclick=zoneClose;
  $('zafire').onclick=()=>zoneAnswer(true);$('zaskip').onclick=()=>zoneAnswer(false);
- $('zoneedit').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();if(zoneLinking||zoneMarking||zoneWatching){zoneLinking=zoneMarking=zoneWatching=false;zoneMarkDrag=null;zoneSync()}else zoneClose()}});
+ $('zoneedit').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();if(zoneLinking||zoneMarking||zoneWatching||zoneKilling){zoneLinking=zoneMarking=zoneWatching=zoneKilling=false;zoneMarkDrag=null;zoneSync()}else zoneClose()}});
  $('zoneedit').addEventListener('pointerdown',e=>e.stopPropagation());
  // linking: clicks on the map pick objects instead of doing what the tool does
  cv.addEventListener('pointerdown',e=>{if(!zoneEd)return;
@@ -5895,6 +6052,10 @@ function zoneDraw(){if(mp.role==='player'||fogPreview)return;const now=performan
    if(zoneWatching&&e.button===0){e.stopImmediatePropagation();e.preventDefault();const p=toMap(e);
      for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(!tokUnder(t,p))continue;if(!killable(t))return;
        if(!t.id)t.id=tokId();zoneApply(o=>{const l=zoneWatched(o).filter(id=>st.tokens.some(x=>x.id===id));o.dk=l.includes(t.id)?l.filter(id=>id!==t.id):[...l,t.id]});return}
+     return}
+   if(zoneKilling&&e.button===0){e.stopImmediatePropagation();e.preventDefault();const p=toMap(e);
+     for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(!tokUnder(t,p))continue;if(!killable(t))return;
+       if(!t.id)t.id=tokId();zoneApply(o=>{const l=(Array.isArray(o.kt)?o.kt:[]).filter(id=>st.tokens.some(x=>x.id===id));o.kt=l.includes(t.id)?l.filter(id=>id!==t.id):[...l,t.id]});return}
      return}
    if(!zoneLinking||e.button!==0){if(e.button===0)zoneClose();return}
    e.stopImmediatePropagation();e.preventDefault();const p=toMap(e);let j=-1;
@@ -5910,6 +6071,109 @@ function zoneDraw(){if(mp.role==='player'||fogPreview)return;const now=performan
    fresh.forEach(zoneInit);objDirty=true;save();if(st.objects.length-zoneN===1)zoneEdit(zoneN)});
  cv.addEventListener('dblclick',e=>{if(tool!=='select'||mp.role==='player')return;const p=toMap(e),h=hit(p);if(h&&h.type==='obj'&&isZoneI(h.i)){e.preventDefault();setObjSel([h.i]);zoneEdit(h.i);syncUI()}});
  window.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target!==document.body&&e.target.tagName!=='CANVAS')return;if(tool==='select'&&sel&&sel.type==='obj'&&isZoneI(sel.i)&&mp.role!=='player'){e.preventDefault();zoneEdit(sel.i)}})}
+// ---- linking a trigger to things on another map ----
+// While a trigger's editor is linking (Link…) or picking tokens to kill (Kill…), opening another map (Maps dialog or a
+// room tab) carries the linking over: the next click there picks the target, the link is written into the trigger's map
+// ({m, mN, id|t, a?} in xl), and the DM goes back to the trigger with its editor open. Esc or Cancel stops.
+let trigLink=null;   // {map: the trigger's map id, id: the trigger's id, kill: picking tokens to kill}
+function trigLinkCarry(to){if(trigLink&&to===trigLink.map){trigLink=null;return}
+  if(!zoneEd||!(zoneLinking||zoneKilling)||roomCtx||to===lib.cur)return;const o=st.objects[zoneEd.i];if(!isTrig(o))return;if(!o.id)o.id=objId();
+  trigLink={map:lib.cur,id:o.id,kill:zoneKilling,nm:trigName(o)};zoneClose();save()}
+function trigLinkSay(){if(!trigLink||trigLink.map===lib.cur)return;
+  portalSay(trigLink.kill?`Click a townsfolk or enemy token here that “${trigLink.nm}” kills. Esc cancels.`:`Click what “${trigLink.nm}” links to here: dynamite, a door, a light, an invisible wall, a trigger or a token (it stays hidden until it goes off). Esc cancels.`,false,null,trigLinkCancel)}
+function trigLinkCancel(){trigLink=null;portalSay('')}
+function trigLinkAt(p){const L=trigLink;if(!L||L.map===lib.cur)return;let e=null,what='';
+  for(let i=st.tokens.length-1;i>=0&&!e;i--){const t=st.tokens[i];if(!tokUnder(t,p))continue;
+    if(L.kill?!killable(t):tokPlayed(t))return portalSay(L.kill?'Only townsfolk and enemies can be killed that way.':'A token someone plays can’t be linked.',false,null,trigLinkCancel);
+    if(!t.id)t.id=tokId();e={t:t.id};if(L.kill)e.a='k';else if(!t.hd){push();t.hd=1;delete t.rv;delete t.re}what=tokName(t.s)}
+  if(!e&&L.kill)return;
+  if(!e)for(const zz of[false,true]){for(let i=st.objects.length-1;i>=0;i--){const q=st.objects[i];if(!zoneLinkable(q)||(isZone(q)||isWall(q))!==zz)continue;const[w,h]=osz(q),m=zz?0:3;
+      if(Math.abs(p[0]-q.x)<=w/2+m&&Math.abs(p[1]-q.y)<=h/2+m){if(!q.id)q.id=objId();e={id:q.id};what=isTrig(q)?trigName(q):isWall(q)?(q.nm||'Invisible wall'):isPortalK(q.k)?portalName(q):((OBJ.find(x=>x.k===q.k)||{}).name||q.k);break}}if(e)break}
+  if(!e)return;objDirty=true;save();
+  const here=lib.cur,hereN=(libCur()||{}).name||'';e.m=here;e.mN=hereN;
+  const src=mp.role==='dm'?roomGet(L.map):libGet(L.map),o=src&&src.objects.find(q=>q.id===L.id);if(!o){trigLink=null;return portalSay('That trigger is gone, so nothing was linked.')}
+  const l=trigXl(o),j=l.findIndex(x=>xlMapId(x)===here&&(e.t?x.t===e.t&&(x.a==='k')===(e.a==='k'):x.id===e.id)),un=j>=0;
+  if(un)l.splice(j,1);else if(l.length<XL_MAX)l.push(e);o.xl=l;if(!o.xl.length)delete o.xl;libStoreMap(L.map,src);trigLink=null;
+  // back to the trigger, its editor open
+  if(!(mp.role==='dm'&&roomView(L.map)))libOpen(L.map,libGet(L.map));
+  const k=st.objects.findIndex(q=>q.id===L.id);if(k>=0){setTool('select');setObjSel([k]);syncUI();zoneEdit(k)}
+  portalSay(un?`Unlinked ${what} on “${hereN}”.`:`Linked: “${L.nm}” ${e.a==='k'?'kills':'reaches'} ${what} on “${hereN}”.`)}
+{cv.addEventListener('pointerdown',e=>{if(!trigLink||trigLink.map===lib.cur||e.button!==0||mp.role==='player')return;e.stopImmediatePropagation();e.preventDefault();trigLinkAt(toMap(e))},true);
+ window.addEventListener('keydown',e=>{if(trigLink&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();trigLinkCancel()}},true)}
+// ================= trigger log (DM only) =================
+// A history of triggers on the DM's page, like the roll history: time, map, trigger, who set it off (or DM) and what
+// changed, on every map it reached. Skipped "Ask me first" cards and pulls on jammed levers are logged too. Each entry has
+// Go to (opens that map at the trigger) and Undo (puts back what it changed on each map and re-arms it; what can't be
+// undone, like a blast, is named). It lives only on the DM's page (localStorage 'dustmap-triglog'), never in a shared
+// document or presence, so players never get it.
+const TLOG_KEY='dustmap-triglog',TLOG_MAX=60;let trigRec=null,trigBy=null,tlog=[],tlogOpen=false,tlogN=0;
+try{const a=JSON.parse(localStorage.getItem(TLOG_KEY)||'[]');if(Array.isArray(a))tlog=a.filter(e=>e&&typeof e==='object'&&fin(e.n)).slice(-TLOG_MAX);tlogN=Math.max(0,...tlog.map(e=>+e.n))}catch(e){}
+function tlogSave(){try{localStorage.setItem(TLOG_KEY,JSON.stringify(tlog))}catch(e){}}
+const trigWho=t=>{const n=tokName(t.s)||'A party token',a=mp.sess&&mp.sess.live&&mp.sess.assign[t.s];return a&&a!==mp.me?`${n} (${mpName(a)})`:n};
+// a light snapshot of the map in hand: the fields triggers change on objects that have ids, tokens with ids, the fog
+function trigSnap(){const o={},t={};st.objects.forEach(q=>{if(q.id)o[q.id]={k:q.k,off:q.off,lock:q.lock,done:q.done,v:isLever(q)?q.v:undefined}});
+  st.tokens.forEach(q=>{if(q.id)t[q.id]=JSON.stringify(q)});return{o,t,fog:st.fog,ops:st.ops.length}}
+function recTouch(){if(trigRec&&!trigRec.maps.has(lib.cur))trigRec.maps.set(lib.cur,trigSnap())}
+const TF=['off','lock','done','v'];
+// what changed on the map in hand since snapshot b, and what of it can't be undone
+function trigDiff(b,cant,id){const a=trigSnap(),c={objs:[],shows:[],kills:[],fog:[]};
+  for(const k in b.o){const x=b.o[k],y=a.o[k];
+    if(!y){cant.add(x.k==='dynamite'?'the dynamite blast':'what a blast destroyed');continue}
+    if(x.k==='dynamite'&&fuses.some(f=>f.o&&f.o.id===k&&f.rm===id))cant.add('the dynamite blast');
+    TF.forEach(f=>{if(x[f]!==y[f])c.objs.push([k,f,x[f]===undefined?null:x[f]])})}
+  if(a.ops>b.ops)cant.add('the dynamite blast');
+  for(const k in b.t){const x=JSON.parse(b.t[k]);if(!a.t[k]){c.kills.push(b.t[k]);continue}const y=JSON.parse(a.t[k]);if(!!x.hd!==!!y.hd)c.shows.push(k)}
+  const C=st.cols*st.rows;if(b.fog&&b.fog.length===C)for(let i=0;i<C;i++)if(b.fog[i]==='1'&&(!a.fog||a.fog[i]!=='1'))c.fog.push(i);
+  return c}
+function trigLogFire(rec,rm,id,nm,act,test){if(mp.role==='player')return;const ch=[];
+  for(const[m,b]of rec.maps)inMap(m,()=>{const c=trigDiff(b,rec.cant,m);if(c.objs.length||c.shows.length||c.kills.length||c.fog.length)ch.push({m,mN:roomName(m),...c})});
+  if(ch.some(c=>c.kills.length))rec.cant.add('the blood left where tokens died');
+  trigLogPush({kind:act,rm,id,nm,by:rec.by,said:(rec.said||[]).slice(0,12),msg:rec.msg||'',ch,cant:[...rec.cant],test:test?1:0})}
+// a skipped Ask me first card, or a pull on a jammed lever: nothing changed, so there's nothing to undo
+function trigLogNote(kind,o,by){if(mp.role==='player')return;trigLogPush({kind,rm:lib.cur,id:o.id,nm:trigName(o),by:by||'DM',said:[],msg:'',ch:[],cant:[]})}
+function trigLogPush(e){e.n=++tlogN;e.at=Date.now();e.mN=roomName(e.rm);tlog.push(e);if(tlog.length>TLOG_MAX)tlog.shift();tlogSave();tlogRender()}
+// Undo: put back each change on each map (re-hiding revealed squares and tokens, bringing killed tokens back), which re-arms it
+function trigUndo(n){const e=tlog.find(x=>x.n===n);if(!e||e.undone||!e.ch.length)return;
+  for(const c of e.ch){const id=lib.maps.some(m=>m.id===c.m)?c.m:(lib.maps.find(m=>m.name===c.mN)||{}).id;if(!id)continue;
+    inMap(id,()=>{if(!roomCtx)push();
+      c.objs.forEach(([k,f,v])=>{const q=st.objects.find(x=>x.id===k);if(!q)return;if(v===null)delete q[f];else q[f]=v});
+      c.shows.forEach(k=>{const t=st.tokens.find(x=>x.id===k);if(t&&!tokPlayed(t)){t.hd=1;delete t.rv;delete t.re}});
+      c.kills.forEach(j=>{const t=JSON.parse(j);if(!st.tokens.some(x=>x.id===t.id))st.tokens.push(t)});
+      if(c.fog.length){const C=st.cols*st.rows,f=(st.fog&&st.fog.length===C?st.fog:'0'.repeat(C)).split('');c.fog.forEach(i=>{if(i<C)f[i]='1'});st.fog=f.join('')}
+      objDirty=true;save()})}
+  e.undone=1;tlogSave();tlogRender();syncUI();
+  portalSay(`Undid “${e.nm}”${e.mN&&e.rm!==lib.cur?' on “'+e.mN+'”':''}.`+(e.cant.length?` Couldn’t undo ${e.cant.join(', ')}.`:''))}
+// Go to: open that map (a room tab, or from the library) with the trigger selected and in view
+function trigGoTo(n){const e=tlog.find(x=>x.n===n);if(!e)return;let id=lib.maps.some(m=>m.id===e.rm)?e.rm:(lib.maps.find(m=>m.name===e.mN)||{}).id;
+  if(!id)return portalSay('That map is gone.');
+  if(id!==lib.cur){if(!(mp.role==='dm'&&roomView(id))&&!libOpen(id,libGet(id)))return}
+  const j=st.objects.findIndex(q=>q.id===e.id);if(j<0)return portalSay(`“${e.nm}” isn’t on this map any more.`);
+  const o=st.objects[j];setTool('select');setObjSel([j]);cam.x=o.x-viewW/Z/2;cam.y=o.y-viewH/Z/2;clampCam();syncUI()}
+const tlogTime=t=>{const d=new Date(t);return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+const TL_ACT={fired:'went off',pulled:'was pulled down','pushed up':'was pushed back up',skip:'was skipped (Ask me first)',jam:'is jammed: the pull did nothing'};
+function tlogRender(){const btn=$('tlogbtn'),box=$('triglog');if(!btn)return;const own=mp.role!=='player';
+  $('tlogn').textContent=tlog.length?String(tlog.length):'';box.hidden=!own||!tlogOpen;btn.setAttribute('aria-expanded',String(tlogOpen&&own));if(box.hidden)return;
+  box.replaceChildren();const hd=el('div','tlhd');hd.append(el('b',null,'Trigger log'));
+  if(tlog.length){const c=el('button','btn ghost sm','Clear');c.id='tlogclear';c.onclick=()=>{tlog=[];tlogSave();tlogRender()};hd.append(c)}
+  const x=el('button','ib','×');x.setAttribute('aria-label','Close the trigger log');x.onclick=()=>{tlogOpen=false;tlogRender()};hd.append(x);box.append(hd);
+  if(!tlog.length){box.append(el('p','note','Nothing has gone off yet. Triggers, plates and levers show up here, with what they changed. Only you see this.'));return}
+  const ul=el('ul','tllist');
+  for(const e of tlog.slice().reverse()){const li=el('li','tl'+(e.undone?' undone':'')+(e.kind==='skip'||e.kind==='jam'?' quiet':''));li.dataset.n=e.n;
+    const top=el('div','tltop');top.append(el('span','tm',tlogTime(e.at)),el('span','mp',e.mN||'?'));li.append(top);
+    li.append(el('div','what','“'+e.nm+'” '+(TL_ACT[e.kind]||e.kind)+(e.test?' (Set it off now)':'')));
+    li.append(el('div','by','By '+e.by));
+    if(e.said.length)li.append(el('div','ch',e.said.join('; ')+'.'));else if(e.kind!=='skip'&&e.kind!=='jam')li.append(el('div','ch','Nothing changed.'));
+    if(e.msg)li.append(el('div','msg','“'+e.msg+'”'));
+    const row=el('div','tlact'),go=el('button','btn sm','Go to');go.className+=' tlgo';go.onclick=()=>trigGoTo(e.n);row.append(go);
+    if(e.ch.length){const u=el('button','btn sm tlundo',e.undone?'Undone':'Undo');u.disabled=!!e.undone;u.onclick=()=>trigUndo(e.n);row.append(u)}
+    else if(e.kind!=='skip'&&e.kind!=='jam')row.append(el('span','note','Nothing to undo'));
+    if(e.cant.length&&!e.undone)row.append(el('span','note cant','Can’t undo '+e.cant.join(', ')));
+    li.append(row);ul.append(li)}
+  box.append(ul)}
+$('tlogbtn').onclick=()=>{tlogOpen=!tlogOpen;tlogRender()};$('triglog').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){tlogOpen=false;tlogRender();$('tlogbtn').focus()}});
+$('triglog').addEventListener('pointerdown',e=>e.stopPropagation());
+tlogRender();
+window.__tlog={get:()=>JSON.parse(JSON.stringify(tlog)),undo:trigUndo,go:trigGoTo};
 // ================= invisible walls =================
 // An invisible wall (Objects → Doors & stairs) is a box of whole squares that players' tokens can't walk into, like a
 // locked door nobody can see. Only the DM sees it (a dashed red box with its name); it's never drawn into the map image,
@@ -6008,12 +6272,13 @@ function drawLamps(g,ts,fv){const list=st.objects.filter(o=>isLamp(o)&&!o.off&&!
   list.forEach((o,i)=>lampLit(g,o,still?1:.92+.08*Math.sin((ts||0)*.004+i*1.7)))}
 // players: clicking a lever, or a light they may switch, next to your own token asks the DM's page to use it
 function switchAsk(i){const o=st.objects[i];if(!o)return;const lv=isLever(o),what=lv?'lever':o.k==='campfire'?'campfire':o.k==='torch'?'torch':'lamp';
-  if(lv&&(o.off||o.done))return portalSay('The lever won’t budge.');
   const mine=st.tokens.filter(t=>mp.sess&&mp.sess.assign[t.s]===mp.me);if(!mine.some(t=>portalNear(t,o)))return portalSay(`Walk up to the ${what} first.`);
+  // a jammed lever doesn't move, but the pull still goes to the DM's page, so it shows in the DM's trigger log
+  if(lv&&(o.off||o.done)){mp.pres.go={id:o.id,n:++myGo};return portalSay('The lever won’t budge.')}
   mp.pres.go={id:o.id,n:++myGo};portalSay(lv?(o.v?'You push the lever back up…':'You pull the lever…'):o.off?`You light the ${what}.`:`You put the ${what} out.`)}
 // the DM's page (or a room it runs): token t's player used a lever or a light beside it
 function switchUse(id,t){const o=st.objects.find(q=>q.id===id);if(!switchable(o))return;
-  if(isLever(o)){if(o.off||o.done||zoneWait.some(w=>w.id===o.id))return;zoneTrip(o,t);return}
+  if(isLever(o)){if(o.off||o.done){trigLogNote('jam',o,trigWho(t));return}if(zoneWait.some(w=>w.id===o.id))return;zoneTrip(o,t);return}
   push();if(o.off)delete o.off;else o.off=1;objDirty=true;save();if(!roomCtx){selKey='';syncUI()}
   portalSay(`${tokName(t.s)||'A player'} ${o.off?'put out':'lit'} the ${o.k==='lamp'?'lamp':o.k}.`)}
 {cv.addEventListener('pointerdown',e=>{if(mp.role!=='player'||e.button!==0)return;const p=toMap(e),h=hit(p);if(h&&h.type==='token'&&mpMayMove(st.tokens[h.i],mp.me))return;
@@ -6371,12 +6636,12 @@ function canyonMap(){return JSON.parse(JSON.stringify(CANYON))}
 const BUILTIN={'Dustmap tour':()=>tourMap(),'Rattlesnake Deep':()=>caveMap(),'Hunter’s canyon maze':()=>canyonMap(),'Outlaw Gorge':()=>gorgeMap()};
 function builtinAdd(name){const make=BUILTIN[name];if(!make)return null;const s=libClean(make());return s?libAdd(name,s,false):null}
 function caveOpen(){const s=libClean(caveMap());if(!s)return;const m=libAdd('Rattlesnake Deep',s,true);if(m)libHide()}
-$('inistart').onclick=()=>{menuShow(false);iniStart()};$('libtour').onclick=tourOpen;$('tour').onclick=()=>{menuShow(false);tourOpen()};
-$('libcave').onclick=caveOpen;$('cave').onclick=()=>{menuShow(false);caveOpen()};
+$('inistart').onclick=()=>{menuShow(false);iniStart()};$('libtour').onclick=tourOpen;
+$('libcave').onclick=caveOpen;
 function canyonOpen(){const s=libClean(canyonMap());if(!s)return;const m=libAdd('Hunter’s canyon maze',s,true);if(m)libHide()}
-$('libcanyon').onclick=canyonOpen;$('canyon').onclick=()=>{menuShow(false);canyonOpen()};
+$('libcanyon').onclick=canyonOpen;
 function gorgeOpen(){const s=libClean(gorgeMap());if(!s)return;const m=libAdd('Outlaw Gorge',s,true);if(m)libHide()}
-$('libgorge').onclick=gorgeOpen;$('gorge').onclick=()=>{menuShow(false);gorgeOpen()};
+$('libgorge').onclick=gorgeOpen;
 // read-only peek for the tests
 window.__burning=()=>[...burnNow].map(([t,b])=>({s:t.s,i:st.tokens.indexOf(t.ref||t),k:b.k}));
 window.__vents=()=>({shown:ventsShown,puffs:(o,t)=>vaporPuffs(o,0,t)});

@@ -32,7 +32,6 @@ try{
   const sq=(f,cols,c,r)=>f&&f[r*cols+c];
 
   const dm=await open('u_dm',{owner:true,admin:true});
-  await dm.click('#more');await dm.click('#example');await dm.waitForTimeout(600);
   // two NPC tokens: one in the top-left corner (to be revealed), one far away (stays in fog)
   await dm.evaluate(()=>{const s=window.__dustmap().st;s.tokens.push({s:4,x:72,y:72,o:0},{s:5,x:552,y:392,o:0})});
   const p1=await open('u_p1');
