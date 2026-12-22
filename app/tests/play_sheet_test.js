@@ -66,7 +66,12 @@ try{
   const r2=(await p.evaluate(()=>window.__sheet.rolls()))[1];
   if(!/Dagger · piercing damage/.test(r2.l)||r2.e!=='1d4+3')fail('damage roll: '+JSON.stringify(r2));
   if(r1.nat===20&&r2.d.length!==2)fail('damage after a natural 20 is a critical');
+  // Init is plain text until initiative starts
+  if(await p.locator('#shinit.roll').count())fail('Init should not be a roll before initiative starts');
+  const nr=(await p.evaluate(()=>window.__sheet.rolls())).length;await p.click('#shinit');if((await p.evaluate(()=>window.__sheet.rolls())).length!==nr)fail('Init rolled before initiative started');
+  await p.evaluate(()=>window.__ini.start());await until(()=>p.locator('#shinit.roll').count(),'Init becomes a roll');
   await p.click('#shinit');const ri=(await p.evaluate(()=>window.__sheet.rolls())).pop();if(ri.e!=='1d20+5')fail('initiative: '+ri.e);
+  await p.evaluate(()=>window.__ini.end());await until(async()=>!(await p.locator('#shinit.roll').count()),'ending initiative hides the roll again');
   await p.click('#shtab-spl');
   const slotTxt=await p.textContent('.shslots');if(!/3\/4/.test(slotTxt)||!/Pact 1st/.test(slotTxt))fail('slots: '+slotTxt);
   if(/Detect Magic/.test(await p.textContent('#sheet .shbody')))fail('unprepared spells hidden by default');

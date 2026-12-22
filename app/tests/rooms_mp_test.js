@@ -54,7 +54,9 @@ try{
     await p.waitForTimeout(400);if(await p.locator('#mpmodal').isHidden())await p.click('#mpbtn');await p.locator('.mppick .tokbtn').nth(i).click();await p.click('#mpplay');
     await until(async()=>{const s=store.get('live/session');return s&&s.assign&&s.assign[String(i)]===p.id},'pick '+i);
     await until(async()=>p.evaluate(()=>document.getElementById('mpmodal').hidden),'picker closes')}
-  if(await dm.locator('#roomtabs').isVisible())fail('no room tabs while everyone is in one room');
+  // every map gets a tab now; while everyone is in one room only that tab counts players
+  if((await dm.locator('#roomtabs .roomtab').count())!==2)fail('a tab per map');
+  if(await dm.locator('#roomtabs .roomtab:has-text("Cellar") .rtc').count())fail('no player count on a map nobody is in');
 
   // Alex walks onto the door: Alex is in the Cellar, Sam stays home, the DM stays home
   const a0=(await S(p1)).st.tokens.find(t=>t.s===0);
@@ -65,7 +67,10 @@ try{
   if((await S(p2)).myRoom!==homeId)fail('Sam should stay home');
   await until(async()=>!(await S(p2)).st.tokens.some(t=>t.s===0),'Sam sees Alex go');
   if((await S(p1)).st.tokens.some(t=>t.s===1))fail('Alex must not see Sam, who is in another room');
-  await until(async()=>(await dm.locator('#roomtabs .roomtab').count())===2,'the DM gets a tab per room');
+  await until(async()=>(await dm.locator('#roomtabs .roomtab:has-text("Cellar") .rtc').textContent().catch(()=>''))==='1','the Cellar tab counts Alex');
+  // side by side: the DM watches the Cellar beside home
+  await dm.locator('#roomtabs .roomtab:has-text("Cellar") .rtb').click();
+  await until(async()=>dm.evaluate(()=>{const c=document.getElementById('peekcv');if(!c.width)return false;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=16)if(d[i]+d[i+1]+d[i+2]>200)n++;return n>d.length/160}),'the Cellar draws beside');
   await dm.screenshot({path:path.join(OUT,'rooms_dm_tabs.png')});
 
   // pings stay in their room: Sam's reaches the DM (who is home) but not Alex
@@ -81,6 +86,19 @@ try{
   if((await rolls(p1)).some(x=>x.startsWith('Home roll')))fail('Alex must not see a roll from home');
   if((await rolls(p2)).some(x=>x.startsWith('Cellar roll')))fail('Sam must not see a roll from the Cellar');
 
+  // initiative is per room: the DM starts it at home; Sam (home) sees it and can roll, Alex (Cellar) doesn't
+  const IG=p=>p.evaluate(()=>window.__ini.get());
+  await dm.evaluate(()=>window.__ini.start());
+  await until(async()=>(await IG(p2)).iniView,'Sam sees the home initiative');
+  await wait(500);if((await IG(p1)).iniView)fail('Alex must not see initiative from home');
+  await p2.evaluate(()=>window.__rooms.roll({w:'Sam',l:'Initiative',e:'1d20',d:[[20,11]],t:11,a:'',nat:0,s:1,ts:Date.now()}));
+  await p1.evaluate(()=>window.__rooms.roll({w:'Alex',l:'Initiative',e:'1d20',d:[[20,9]],t:9,a:'',nat:0,s:0,ts:Date.now()}));
+  await until(async()=>(await IG(dm)).ini.list.some(e=>e.s===1&&e.v===11),'Sam\'s roll joins the home order');
+  await wait(400);if((await IG(dm)).ini.list.some(e=>e.s===0))fail('a roll from a room without initiative must not join another room\'s order');
+  // a second roll from Sam doesn't count (one per combat)
+  await p2.evaluate(()=>window.__rooms.roll({w:'Sam',l:'Initiative',e:'1d20',d:[[20,19]],t:19,a:'',nat:0,s:1,ts:Date.now()}));
+  await wait(500);if(!(await IG(dm)).ini.list.some(e=>e.s===1&&e.v===11))fail('a second roll without the DM\'s say-so must not count');
+
   // Alex moves in the Cellar while the DM looks at home: the DM's page still commits it
   const a1=(await S(p1)).st.tokens.find(t=>t.s===0);
   await dragMap(p1,[a1.x,a1.y-10],[a1.x-64,a1.y+32-10]);
@@ -91,6 +109,17 @@ try{
   await dm.click('#roomtabs .roomtab:has-text("Cellar")');
   await until(async()=>await curName(dm)==='Cellar','DM views the Cellar');
   if((await S(dm)).rooms.length!==2)fail('home should still be a room');
+  await until(async()=>(await dm.locator('#roomtabs .roomtab.beside').textContent()).includes(home),'opening the map beside swaps: home goes beside');
+  // the Cellar has no fight yet; start one there: Alex sees it, Sam still sees home's, home keeps running
+  if(await dm.isVisible('#initrk'))fail('the Cellar has its own initiative (none yet)');
+  await dm.evaluate(()=>window.__ini.start());
+  await until(async()=>(await IG(p1)).iniView,'Alex sees the Cellar initiative');
+  await p1.evaluate(()=>window.__rooms.roll({w:'Alex',l:'Initiative',e:'1d20',d:[[20,9]],t:9,a:'',nat:0,s:0,ts:Date.now()}));
+  await until(async()=>(await IG(dm)).ini.list.some(e=>e.s===0&&e.v===9),'Alex\'s roll joins the Cellar order');
+  {const g=await IG(dm);if(!g.rooms[homeId]||!g.rooms[homeId].on||g.rooms[homeId].list.some(e=>e.s===0)||!g.rooms[homeId].list.some(e=>e.s===1))fail('home\'s order keeps running on its own: '+JSON.stringify(g.rooms[homeId]))}
+  {const v=await IG(p2);if(!v.iniView||v.iniView.list.some(e=>e.s===0)||!v.iniView.list.some(e=>e.s===1))fail('Sam still sees the home order: '+JSON.stringify(v.iniView))}
+  await dm.click('#iniend');await until(async()=>!(await IG(p1)).iniView,'ending the Cellar fight reaches Alex');
+  if(!(await IG(p2)).iniView)fail('ending the Cellar fight must not end home\'s');
   // what the DM places now goes on the Cellar: Alex sees it, Sam doesn't
   await dm.evaluate(()=>window.__rooms.addObj({k:'barrels',x:120,y:120,v:0}));
   await until(async()=>(await S(p1)).st.objects.some(o=>o.k==='barrels'&&o.x===120),'Alex sees what the DM put in the Cellar');
@@ -107,7 +136,7 @@ try{
   await until(async()=>(await S(p2)).myRoom===cellarId&&(await S(p2)).st.cols===20,'Sam gets the Cellar');
   await until(async()=>(await S(p2)).st.tokens.some(t=>t.s===0)&&(await S(p1)).st.tokens.some(t=>t.s===1),'they see each other again');
   await until(async()=>(await S(dm)).rooms.length===1,'one room again');
-  await until(async()=>dm.locator('#roomtabs').isHidden(),'tabs hide once the party is together');
+  await until(async()=>(await dm.locator('#roomtabs .roomtab:has-text("Cellar") .rtc').textContent().catch(()=>''))==='2'&&!(await dm.locator('#roomtabs .roomtab:not(:has-text("Cellar")) .rtc').count()),'the counts follow the party back together');
 
   for(const p of pages)if(p.errs.length)fail(p.id+' page errors: '+p.errs.join(' | '));
   console.log('PASS: split rooms in a live session');

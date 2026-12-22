@@ -56,6 +56,29 @@ kbd{font-family:ui-monospace,monospace;font-size:11px;background:var(--bg);borde
 .roomtab .rtn{max-width:160px;overflow:hidden;text-overflow:ellipsis}
 .roomtab .rtc{min-width:18px;height:18px;border-radius:9px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;background:#2b3a2b;color:#d8f0d3}
 #libbtn .chev{color:var(--muted);font-size:10px}
+.roomtab .rtb{margin-left:-2px;padding:0 3px;border-radius:4px;color:var(--muted);opacity:0;font-size:12px}.roomtab:hover .rtb,.roomtab:focus-visible .rtb{opacity:1}.roomtab .rtb:hover{background:var(--line);color:var(--fg)}
+.roomtab.beside{box-shadow:inset 0 -2px 0 #8fb6d9;color:var(--fg)}.roomtab.beside .rtb{opacity:1;color:#8fb6d9}
+.roomtab.extra{font-style:italic}
+.rtsep{width:1px;align-self:stretch;margin:4px 2px;background:var(--line);flex:none}
+.rtfold{flex:none;max-width:180px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:3px 6px;font:600 12px var(--ui);cursor:pointer}
+.app.split .stage{right:var(--peekw,45%)}
+.app.split .zoom{right:calc(var(--peekw,45%) + 6px)}
+.peek{top:calc(max(10px,env(safe-area-inset-top,0px)) + 52px);right:var(--gapr);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:calc(var(--peekw,45%) - var(--gapr) - 6px);display:flex;flex-direction:column;overflow:hidden;z-index:4}
+.peek[hidden]{display:none}
+.peekbar{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 8px;border-bottom:1px solid var(--line)}
+.peekbar .lbl{font-size:12px;color:var(--muted);white-space:nowrap}
+.peekbar select{flex:1 1 auto;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:4px 6px;font:600 13px var(--ui)}
+.peekbar .ib{width:30px;height:30px;font-size:16px}
+#peekcv{flex:1 1 auto;min-height:0;width:100%;display:block;cursor:grab;background:#120f14;border-radius:0 0 12px 12px}
+#peekcv.pan{cursor:grabbing}
+.peekgrip{position:absolute;left:0;top:0;bottom:0;width:7px;cursor:ew-resize;z-index:1}
+.peekgrip:hover{background:rgba(242,196,159,.25)}
+.libfold{display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.libfold:first-child{margin-top:0}
+.libfold .btn{padding:2px 7px;font-size:11px;text-transform:none;letter-spacing:0;font-weight:500}
+.libfold input{background:var(--bg);color:var(--fg);border:1px solid var(--accent);border-radius:5px;padding:3px 6px;font:600 12px var(--ui)}
+.libmap select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:3px 4px;font:12px var(--ui);max-width:130px}
+.libmap .fin{background:var(--bg);color:var(--fg);border:1px solid var(--accent);border-radius:5px;padding:3px 6px;font:12px var(--ui);width:130px}
 .topr{top:max(10px,env(safe-area-inset-top,0px));right:var(--gapr);display:flex;align-items:center;gap:2px;padding:4px;z-index:10}
 .vsep{width:1px;height:22px;background:var(--line);margin:0 4px;flex:none}
 .mpbtn{height:36px;border:0;border-radius:8px;padding:0 12px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:13px;background:var(--raised)}
@@ -185,6 +208,17 @@ body.notray .hint{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .signcard .plank::before,.signcard .plank::after{content:"";position:absolute;top:4px;width:4px;height:4px;background:#5c3b24;border-radius:1px}
 .signcard .plank::before{left:4px}.signcard .plank::after{right:4px}
 .signcard .plank.blank{font-family:var(--ui);font-size:12px;font-style:italic;color:#5c3b24}
+/* the same card in other materials: carved stone (gravestones, statues), parchment (scrolls, papers, books), cloth (banners), glowing runes (sigils) */
+.signcard .plank.m-stone{background:repeating-linear-gradient(115deg,rgba(0,0,0,0) 0 9px,rgba(40,40,48,.07) 9px 11px),linear-gradient(#a7a4a8,#87848c);border-color:#4a4850;border-radius:10px 10px 3px 3px;color:#2a2830;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 3px 0 #34323a,0 10px 22px rgba(0,0,0,.45)}
+.signcard .plank.m-parch{background:radial-gradient(ellipse at 50% 40%,rgba(255,250,232,.55),rgba(0,0,0,0) 70%),linear-gradient(#ecdcb4,#d8c08c);border:1px solid #9c8050;border-radius:3px;color:#3a2a18;font-family:var(--ui);font-size:14px;text-align:left;
+  box-shadow:inset 0 0 14px rgba(140,100,40,.35),0 10px 22px rgba(0,0,0,.45)}
+.signcard .plank.m-cloth{background:repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 3px,rgba(0,0,0,.06) 3px 4px),linear-gradient(#8c2a24,#6e1e1a);border-color:#3e100c;color:#f3dcae;
+  box-shadow:inset 0 2px 0 rgba(255,200,160,.2),0 3px 0 #2c0c08,0 10px 22px rgba(0,0,0,.45)}
+.signcard .plank.m-rune{background:radial-gradient(ellipse at 50% 50%,#3a1a14,#1c0f10);border:2px solid #b8502a;border-radius:8px;color:#ffb070;text-shadow:0 0 6px rgba(255,120,50,.8);
+  box-shadow:0 0 16px rgba(255,100,40,.35),0 10px 22px rgba(0,0,0,.5)}
+.signcard.wide{max-width:min(440px,calc(100% - 16px))}
+.signcard .plank:not(.m-wood)::before,.signcard .plank:not(.m-wood)::after{display:none}
 .signcard canvas{display:block;image-rendering:pixelated;max-width:100%}
 .sgtr{background:var(--glass);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12px;line-height:1.4;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:var(--shadow);max-width:100%}
 .sgtr b{color:var(--accent);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.06em;margin-right:7px}
@@ -197,6 +231,13 @@ body.notray .hint{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .signedit .seg canvas{width:26px;height:auto;image-rendering:pixelated}
 .portedit .seg canvas{width:22px}
 .portedit #ptnote{margin:0}.portedit #ptnote:empty{display:none}
+.moveedit{left:50%;top:110px;transform:translateX(-50%);width:min(300px,calc(100% - 16px))}
+.moveedit .mvhead{margin:0}.moveedit #mvnote{margin:0}.moveedit #mvnote:empty{display:none}
+.moveedit .mvwho{display:flex;flex-direction:column;gap:2px;max-height:220px;overflow-y:auto}
+.moveedit .mvwho label{display:flex;align-items:center;gap:8px;padding:3px 4px;border-radius:6px;font-size:13px;cursor:pointer}
+.moveedit .mvwho label:hover{background:var(--raised)}.moveedit .mvwho .mvwhere{margin-left:auto;color:var(--muted);font-size:12px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roomtabs .rtmove{border:0;border-radius:8px;padding:5px 10px;background:transparent;color:var(--muted);cursor:pointer;font-size:13px;white-space:nowrap;border-left:1px solid var(--line)}
+.roomtabs .rtmove:hover{background:var(--raised);color:var(--fg)}
 .zoneedit #zname,.walledit #wname{flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:inherit}
 .zoneedit .zsize{gap:4px}.zoneedit .zsize .btn{min-width:28px;padding:0 6px}.zoneedit .zsize span[id]{min-width:16px;text-align:center}
 .zoneedit.linking>*:not(.zlinkrow){display:none}.zoneedit.marking>*:not(.zmarkrow){display:none}.zoneedit.watching>*:not(.zwatchrow){display:none}.zoneedit #zwatched{flex:1}.zoneedit #zwatch[aria-pressed="true"]{background:var(--rust);color:#fff}.zoneedit #zmarked{flex:1}.zoneedit #zmark[aria-pressed="true"]{background:var(--rust);color:#fff}
@@ -219,7 +260,7 @@ body.notray .hint{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .modal .card>.row:first-child b{font-size:15px}
 .modal img{width:100%;height:auto;image-rendering:pixelated;border-radius:6px}
 /* Map library */
-.lib{width:min(620px,100%)}
+.lib{width:min(720px,100%)}
 .lib .acts{display:flex;gap:8px;flex-wrap:wrap}
 .libmaps{display:flex;flex-direction:column;gap:4px}
 .libmap{display:flex;align-items:center;gap:4px;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
@@ -372,6 +413,23 @@ body.mp-player .dmonly{display:none!important}
 .initrk .ilist b{font-variant-numeric:tabular-nums;min-width:16px;text-align:right}
 .initrk .ilist input{width:38px;padding:1px 3px;font-size:12px;font-weight:600;text-align:right}
 .initrk .ilist .ib{width:20px;height:20px;font-size:14px}
+.zoneedit .zxl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;max-height:140px;overflow-y:auto}
+.zoneedit .zxl li{display:flex;align-items:center;gap:6px;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 4px 2px 8px}
+.zoneedit .zxl li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zoneedit .zxl li.gone{opacity:.6}
+.zoneedit .zxl select{font-size:11.5px;padding:1px 2px}
+.zoneedit .zxl .ib{width:20px;height:20px;font-size:14px}
+.zoneedit.killing #zkill,.zoneedit.linking #zlink{box-shadow:0 0 0 1px var(--accent)}
+.zoneedit.linking #zkill,.zoneedit.killing #zlink,.zoneedit.killing #zlinked{display:none}
+.initrk .ilist .ib.rr{font-size:12px;opacity:.6}
+.initrk .ilist .ib.rr[aria-pressed="true"]{opacity:1;color:var(--accent)}
+.initrk .inipick{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:5px}
+.initrk .ipbar{display:flex;gap:6px;align-items:center}
+.initrk .ipbar .btn{padding:3px 8px;font-size:12px}
+.initrk .ipbar .btn.primary{margin-left:auto}
+.initrk .iplist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 10px;max-height:150px;overflow-y:auto;font-size:12.5px}
+.initrk .iplist li.hid{opacity:.75}
+.initrk .iplist .tag{margin-left:5px;font-size:10.5px;padding:0 5px;border:1px dashed var(--line);border-radius:999px;color:var(--muted,#b9a)}
 @media (max-width:1000px){.initrk{top:calc(max(10px,env(safe-area-inset-top,0px)) + 52px);max-width:calc(100% - 2*var(--gap))}}
 .shcall{display:flex;align-items:center;gap:8px;margin:0 10px 8px;padding:6px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--raised);font-size:12.5px}
 .shcall .btn{margin-left:auto}
@@ -379,6 +437,18 @@ body.mp-player .dmonly{display:none!important}
 @keyframes inipulse{50%{box-shadow:0 0 0 3px rgba(242,196,159,.35)}}
 @media (prefers-reduced-motion:reduce){.shstat.call{animation:none}}
 .rollfeed{position:absolute;left:calc(var(--gap) + 64px);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:6;width:min(270px,calc(100% - 2*var(--gap)));display:flex;flex-direction:column;gap:6px;max-height:calc(100% - 120px)}
+.tlogbtn{position:relative}
+.tlogbtn .tlogn{position:absolute;right:1px;top:1px;font:600 9.5px var(--ui);color:var(--accent);line-height:1}
+.triglog{background:rgba(29,27,34,.97);top:calc(max(10px,env(safe-area-inset-top,0px)) + 64px);right:var(--gapr,12px);width:min(340px,calc(100% - 2*var(--gap)));max-height:calc(100% - 220px);display:flex;flex-direction:column;gap:6px;padding:8px;z-index:8}
+.triglog[hidden]{display:none}
+.triglog .tlhd{display:flex;align-items:center;gap:6px}.triglog .tlhd b{font-family:var(--display);color:var(--accent);font-size:15px;margin-right:auto}
+.triglog .tllist{list-style:none;margin:0;padding:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px}
+.triglog .tl{background:var(--bg);border:1px solid var(--line);border-left:3px solid #b49cff;border-radius:8px;padding:5px 8px;font-size:12px;display:flex;flex-direction:column;gap:2px}
+.triglog .tl.quiet{border-left-color:var(--line)}.triglog .tl.undone{opacity:.6}
+.triglog .tltop{display:flex;gap:6px;color:var(--muted);font-size:11px}.triglog .tltop .mp{margin-left:auto}
+.triglog .what{font-weight:600}.triglog .by,.triglog .msg{color:var(--muted)}
+.triglog .tlact{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px}.triglog .tlact .btn{padding:2px 8px;font-size:11.5px}
+.triglog .cant{color:#e8a08f}
 .rollfeed.open{overflow-y:auto;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:var(--shadow)}
 .rlhead{align-self:flex-start;background:var(--glass);border:1px solid var(--line);border-radius:999px;color:var(--muted);font:500 12px var(--ui);padding:3px 10px;cursor:pointer;order:9}
 .rollfeed.open .rlhead{order:-1}
@@ -473,10 +543,19 @@ a.btn{text-decoration:none;color:var(--fg)}
     <button class="ib dmonly" id="newbtn" aria-label="New map" data-tip="New map" data-key="N" data-sub="Pick a size and ground, then start fresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
 
-  <div class="float roomtabs dmonly" id="roomtabs" role="tablist" aria-label="Rooms the party is in" hidden></div>
+  <div class="float roomtabs dmonly" id="roomtabs" role="tablist" aria-label="Maps" hidden></div>
+
+  <div class="float peek dmonly" id="peek" role="region" aria-label="Map shown beside" hidden>
+    <div class="peekgrip" id="peekgrip" title="Drag to resize"></div>
+    <div class="peekbar"><span class="lbl">Beside:</span><select id="peeksel" aria-label="Map shown beside"></select>
+      <button class="ib" id="peekswap" aria-label="Swap the two maps" data-tip="Swap" data-sub="Open this map for editing and move the current one here">⇄</button>
+      <button class="ib" id="peekclose" aria-label="Close side by side" data-tip="Close side by side">×</button></div>
+    <canvas id="peekcv" aria-label="The map shown beside, view only"></canvas>
+  </div>
 
   <div class="float topr">
     <button class="ib dmonly" id="undo" aria-label="Undo" data-tip="Undo" data-key="Ctrl Z"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
+    <button class="ib dmonly tlogbtn" id="tlogbtn" aria-label="Trigger log" aria-expanded="false" aria-controls="triglog" data-tip="Trigger log" data-sub="What your triggers, plates and levers did. Only you see it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span class="tlogn" id="tlogn"></span></button>
     <button class="ib dmonly" id="fogprev" aria-label="See what players see" aria-pressed="false" data-tip="See what players see" data-sub="Hidden ground turns dark, the way players see it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <span class="vsep dmonly"></span>
     <button class="mpbtn" id="mpbtn" hidden data-tip="Play together" data-sub="Run a live session: invite players, see who's here">Play together</button>
@@ -487,11 +566,6 @@ a.btn{text-decoration:none;color:var(--fg)}
         <label class="mrow dmonly" for="mbase"><span>Ground</span><select id="mbase" aria-label="Ground texture under the whole map"></select></label>
         <label class="mrow dmonly" for="rag"><span>Edges</span><input type="range" id="rag" min="0" max="9" step="1" value="5" aria-label="Edge roughness"></label>
         <button class="mi dmonly" id="reroll" role="menuitem">Reroll details</button>
-        <button class="mi dmonly" id="example" role="menuitem">Load example map</button>
-        <button class="mi dmonly" id="tour" role="menuitem">Open the tour map</button>
-        <button class="mi dmonly" id="cave" role="menuitem">Open the cave dungeon</button>
-        <button class="mi dmonly" id="canyon" role="menuitem">Open Hunter’s canyon maze</button>
-        <button class="mi dmonly" id="gorge" role="menuitem">Open Outlaw Gorge</button>
         <hr class="dmonly">
         <label class="mi check" for="grid"><input type="checkbox" id="grid" checked> Grid <kbd>G</kbd></label>
         <label class="mi check" for="anim"><input type="checkbox" id="anim" checked> Animate tokens</label>
@@ -570,12 +644,13 @@ a.btn{text-decoration:none;color:var(--fg)}
   <div class="hint" id="hint" role="status"></div>
   <div class="float sheet" id="sheet" role="complementary" aria-label="Character sheet" hidden></div>
   <div class="rollfeed" id="rollfeed" aria-live="polite" hidden></div>
+  <div class="float triglog dmonly" id="triglog" role="region" aria-label="Trigger log" hidden></div>
   <div class="float initrk" id="initrk" role="region" aria-label="Initiative order" hidden></div>
   <div class="rollstage" id="rollstage" aria-hidden="true" hidden></div>
   <div class="float selbar" id="selbar" hidden></div>
   <div class="float qmenu" id="qmenu" role="menu" hidden></div>
   <div class="signcard" id="signcard" hidden><div class="sgtr" id="sgtrn" hidden></div><div class="plank" id="sgplank"></div></div>
-  <div class="float signedit" id="signedit" hidden role="dialog" aria-label="Edit sign">
+  <div class="float signedit" id="signedit" hidden role="dialog" aria-label="Edit the writing">
     <textarea id="sgtext" maxlength="300" rows="3" placeholder="What does the sign say?" aria-label="Sign text" spellcheck="true"></textarea>
     <div class="row"><label class="note" for="sglang">Written in</label><select id="sglang"></select></div>
     <label class="check note" id="sgtrrow" for="sgtr"><input type="checkbox" id="sgtr"> Players can read the translation</label>
@@ -597,6 +672,14 @@ a.btn{text-decoration:none;color:var(--fg)}
     <div class="row"><button class="btn sm" id="ptgo">Send the party through</button><button class="btn primary sm" id="ptdone" style="margin-left:auto">Done</button></div>
   </div>
   <div class="float portmsg" id="portmsg" role="status" hidden></div>
+  <div class="float signedit moveedit" id="moveedit" hidden role="dialog" aria-label="Move to another map">
+    <p class="note mvhead">Who goes</p>
+    <div class="mvwho" id="mvwho" role="group" aria-label="Who goes"></div>
+    <div class="row"><label class="note" for="mvto">To</label><select id="mvto"></select></div>
+    <div class="row"><label class="note" for="mvat">Arrive</label><select id="mvat"></select></div>
+    <p class="note" id="mvnote"></p>
+    <div class="row"><button class="btn ghost sm" id="mvcancel">Cancel</button><button class="btn primary sm" id="mvgo" style="margin-left:auto">Move</button></div>
+  </div>
   <div class="float signedit zoneedit" id="zoneedit" hidden role="dialog" aria-label="Edit trigger zone">
     <div class="row"><label class="note" for="zname">Name</label><input id="zname" maxlength="40" autocomplete="off"></div>
     <div class="row zsize"><span class="note">Size</span>
@@ -607,7 +690,9 @@ a.btn{text-decoration:none;color:var(--fg)}
     <p class="note zhead" id="zhead">When a party token steps in or walks through:</p>
     <div class="row"><label class="note" for="zrv">Reveal</label><select id="zrv"><option value="0">Nothing</option><option value="2">An area I mark</option><option value="1">The whole hidden patch it touches</option></select></div>
     <div class="row zmarkrow" id="zmarkrow"><button class="btn sm" id="zmark" aria-pressed="false">Mark area…</button><span class="note" id="zmarked"></span><button class="btn ghost sm" id="zclear">Clear</button></div>
-    <div class="row zlinkrow"><button class="btn sm" id="zlink" aria-pressed="false">Link…</button><span class="note" id="zlinked"></span></div>
+    <div class="row zlinkrow"><button class="btn sm" id="zlink" aria-pressed="false" title="Click things on this map to link them. For something on another map, open that map (Maps dialog or a room tab) while linking, then click it there.">Link…</button><button class="btn sm" id="zkill" aria-pressed="false" title="Pick townsfolk or enemy tokens it kills when it goes off">Kill…</button><span class="note" id="zlinked"></span></div>
+    <p class="note" id="zkilled" hidden></p>
+    <ul class="zxl" id="zxl" hidden aria-label="Links to other maps"></ul>
     <div class="row" id="zenrow" hidden><label class="note" for="zen">Linked tokens</label><select id="zen"><option value="u">Spring up</option><option value="d">Drop in</option><option value="s">Appear in a puff of smoke</option></select></div>
     <p class="note" id="zfirenote" hidden>A linked light is already lit. Select it and use Put it out so the trigger can light it.</p>
     <div class="row" id="zdrrow" hidden><label class="note" for="zdr">Linked doors</label><select id="zdr"><option value="lock">Lock them</option><option value="unlock">Unlock them</option><option value="go">Send the party through</option></select></div>
@@ -1195,7 +1280,7 @@ function sprite(k,v,sz){v=(v||0)%12;const key=k+':'+v+(sz?':'+sz[0]+'x'+sz[1]:''
   else if(k==='iwall')wallSprite(put,R);
   else if(k==='lamp'||k==='lever')switchSprite(k,v,put,R,E,LN,w,h);
   else if(k==='chest'||k==='gold'||k==='plate'||k==='bones')lootSprite(k,v,put,R,E,LN,w,h);
-  else if(k==='door'||k==='stairsdown'||k==='stairsup'||k==='entrance'||k==='trapdoor'||k==='hole'||k==='landing')portalSprite(k,put,R,E,LN,w,h);
+  else if(k==='door'||k==='stairsdown'||k==='stairsup'||k==='entrance'||k==='trapdoor'||k==='hole'||k==='landing')portalSprite(k,put,R,E,LN,w,h,v);
   else if(k==='well'){E(8,8,8,8,(x,y)=>hash(x>>1,y>>1,3)>.5?C.stone:C.stoned);E(8,8,5,5,C.dark);E(8,8.5,3.5,3,C.water);put(7,7,C.water2);
     R(1,6,14,2,C.wood);R(1,5,2,4,C.woodd);R(13,5,2,4,C.woodd);put(8,8,[110,80,60])}
   else if(k==='wagon'){for(const x of [4,20]){R(x,0,7,2,C.wheel);R(x,h-2,7,2,C.wheel)}
@@ -1214,7 +1299,7 @@ function sprite(k,v,sz){v=(v||0)%12;const key=k+':'+v+(sz?':'+sz[0]+'x'+sz[1]:''
     for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){const i=y*sw+x;if(body[i]||ol[i]||px[i*4+3])continue;const xs=x-3,ys=y-2;if(xs<0||ys<0)continue;const q=ys*sw+xs;if(body[q]||ol[q])px.set(SHADOW,i*4)}}
   const s={sw,sh,px,gl};SPR.set(key,s);return s}
 // copy a sprite onto an RGBA buffer, blending its soft shadow
-function drawObject(data,DW,DH,o){if(isSpan(o))return spanDraw(data,DW,DH,o);const[w,h]=portBig(o)?osz(o):SIZE[o.k],s=sprite(o.k,o.v,portBig(o)?[w,h]:null),x0=Math.round(o.x-w/2)-1-s.gl,y0=Math.round(o.y-h/2)-1-s.gl;
+function drawObject(data,DW,DH,o){if(isSpan(o))return spanDraw(data,DW,DH,o);const[w,h]=portBig(o)?osz(o):SIZE[o.k],s=sprite(o.k,o.k==='door'?doorLook(o):o.v,portBig(o)?[w,h]:null),x0=Math.round(o.x-w/2)-1-s.gl,y0=Math.round(o.y-h/2)-1-s.gl;
   for(let y=0;y<s.sh;y++){const Y=y0+y;if(Y<0||Y>=DH)continue;for(let x=0;x<s.sw;x++){const X=x0+x;if(X<0||X>=DW)continue;const si=(y*s.sw+x)*4,a=s.px[si+3];if(!a)continue;const di=(Y*DW+X)*4;
     if(a===255||data[di+3]===0){data[di]=s.px[si];data[di+1]=s.px[si+1];data[di+2]=s.px[si+2];data[di+3]=a}
     else{const f=a/255;data[di]=data[di]*(1-f)+s.px[si]*f;data[di+1]=data[di+1]*(1-f)+s.px[si+1]*f;data[di+2]=data[di+2]*(1-f)+s.px[si+2]*f}}}}
@@ -1349,7 +1434,7 @@ function paintMap(img,R,seed,opts={}){
     // all rail shadows before any steel, so a track drawn upward looks the same as one drawn downward
     for(const[x,y,nx,ny]of smp)for(const side of [-3,3])P2(x+nx*side,y+ny*side+1,C.raild);
     for(const[x,y,nx,ny]of smp)for(const side of [-3,3])P2(x+nx*side,y+ny*side,C.rail)}
-  const cov=new Uint8Array(W*H);drawCastles(R,data,put,cov,seed,opts.noScatter?null:CPARTS);
+  const cov=new Uint8Array(W*H);drawCastles(R,data,put,cov,seed,opts.cparts!==undefined?opts.cparts:opts.noScatter?null:CPARTS);
   if(opts.noScatter)return gen;
   const emit=(pre,o,tw)=>{const key=`${pre}:${Math.round(o.x+OX)}:${Math.round(o.y+OY)}`;gen.push({key,o:{...o,x:o.x+OX,y:o.y+OY},...tw?{oi:tw.oi,sg:tw.sg,pre}:{}});if(!skip.has(key))drawObject(data,W,H,o)};
   // a town or citadel whose layout was kept (op.lk, see Keep buildings in place) puts back the same buildings in the same spots,
@@ -2168,7 +2253,7 @@ function draw(ts){
     if(hv){const t=(d==='r'||d==='l')?'Add 10 columns':'Add 10 rows';ctx.font='600 12px "Work Sans", system-ui, sans-serif';const tw=ctx.measureText(t).width;
       const tx=d==='l'?x:d==='r'?x+32-tw-12:x+16-(tw+12)/2,ty=d==='t'?y-26:y+38;ctx.fillStyle='rgba(29,27,34,.95)';ctx.beginPath();ctx.roundRect(tx,ty,tw+12,22,5);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(t,tx+6,ty+15)}
     edgeTabs.push({d,x,y})});
-  portalDraw();zoneDraw();wallDraw();spanMarks();
+  portalDraw();zoneDraw();wallDraw();spanMarks();readMarks();
   if(busy&&dRect){const op=st.ops[drag.i];if(op&&op.pts.length){
     if(op.kind==='poly'){pathPoly(op.pts.map(sc));ctx.closePath();ctx.fillStyle=paintRGBA(op,.5);ctx.fill()}
     else{ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=paintRGBA(op,.5);strokeOp(op)}}}
@@ -2279,7 +2364,7 @@ function toRaise(){if(!sculpt||sculpt.phase!=='paint')return;
   const base=levelUnder(sculpt.pts);
   Object.assign(sculpt,{phase:'raise',y0:sculpt.cy,base,delta:0});syncHint()}
 let last=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-function loop(ts){mpTick();zoneTick();if(sculpt&&sculpt.phase==='paint'&&performance.now()-sculpt.t>DWELL)toRaise();if($('anim').checked&&!reduce.matches&&ts-last>150){frame=(frame+1)%8;last=ts}blastTick();killTick();draw(ts);placeSelbar();signTick();portalTick();requestAnimationFrame(loop)}
+function loop(ts){mpTick();zoneTick();if(sculpt&&sculpt.phase==='paint'&&performance.now()-sculpt.t>DWELL)toRaise();if($('anim').checked&&!reduce.matches&&ts-last>150){frame=(frame+1)%8;last=ts}blastTick();killTick();draw(ts);peekDraw(ts);placeSelbar();signTick();portalTick();requestAnimationFrame(loop)}
 
 // ================= interaction =================
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -2581,7 +2666,6 @@ function setMapSize(cols,rows,ox,oy,keepView){if(cols===st.cols&&rows===st.rows)
   st.tokens.forEach(t=>{t.x=Math.max(8,Math.min(nw-8,t.x));t.y=Math.max(30,Math.min(nh-2,t.y))});
   if(keepView){cam.x+=dx;cam.y+=dy;clampCam()}else fit();save();syncUI()}
 $('reroll').onclick=()=>{push();st.seed=Math.floor(Math.random()*100000);st.ops.forEach(o=>o.sid=Math.floor(Math.random()*1000));dirty=true;save()};
-$('example').onclick=()=>{push();const ex=example();Object.assign(st,{ops:ex.ops,objects:ex.objects,tokens:ex.tokens,seed:ex.seed,cols:ex.cols,rows:ex.rows,skip:[],base:0});applySize();fit();save();syncUI()};
 const clr=$('clear');
 clr.onclick=()=>{if(!armedClear){armedClear=true;clr.textContent='Click again to clear';clr.classList.add('armed');setTimeout(()=>{armedClear=false;clr.textContent='Clear map';clr.classList.remove('armed')},3000);return}
   push();st.ops=[];st.objects=[];sel=null;draft=[];dirty=objDirty=true;armedClear=false;clr.textContent='Clear map';clr.classList.remove('armed');save();syncUI();menuShow(false)};
@@ -2589,7 +2673,7 @@ clr.onclick=()=>{if(!armedClear){armedClear=true;clr.textContent='Click again to
 function menuShow(on){$('menu').hidden=!on;$('more').setAttribute('aria-expanded',on)}
 $('more').onclick=e=>{e.stopPropagation();menuShow($('menu').hidden)};
 document.addEventListener('pointerdown',e=>{if(!$('menu').hidden&&!e.target.closest('.menuwrap'))menuShow(false)});
-['reroll','example','snap'].forEach(id=>$(id).addEventListener('click',()=>menuShow(false)));
+['reroll','snap'].forEach(id=>$(id).addEventListener('click',()=>menuShow(false)));
 $('rag').oninput=e=>{st.rag=+e.target.value;dirty=true};$('rag').onchange=save;
 $('fog-hide').onclick=()=>{fogMode='hide';syncUI()};$('fog-reveal').onclick=()=>{fogMode='reveal';syncUI()};
 $('fog-brush').onclick=()=>{fogShape='brush';syncUI()};$('fog-box').onclick=()=>{fogShape='box';syncUI()};
@@ -2776,7 +2860,7 @@ function kPres(){const k=kLive();if(!k)return null;const t=st.tokens[kTok()];if(
   return{id:t.id,n:k.n,p:k.path.map(q=>[Math.round(q[0]),Math.round(q[1])])}}
 
 // ================= UI sync =================
-function syncUI(){if(roomCtx)return;
+function syncUI(){if(roomCtx)return;if(iniShown!==lib.cur)iniRender();
   if(mp.role!=='player'&&tool==='attack')tool='select';
   const pl=mp.role==='player',r=railOf();document.body.classList.toggle('mp-player',pl);
   TOOLS.forEach(t=>{if(t.sep)return;const b=$('t-'+t.id),mv=pl&&t.id==='select',nm=mv?'Move':t.name;b.setAttribute('aria-pressed',String(r===t.id));b.hidden=pl?!!t.dm:!!t.pl;
@@ -2915,11 +2999,13 @@ function buildSelbar(){const bar=$('selbar');bar.replaceChildren();const add=(ic
   killSelbar(bar,add);
   hidSelbar(bar,add);
   tieSelbar(bar,add);
+  if(sel.type==='token'&&lib.maps.length>1){const i=sel.i;add('move','Move to another map','','Send it to another map, no door needed',()=>moveOpen(i))}
   if(sel.type==='obj'&&isPortal(sel.i)){const i=sel.i;add('go','Send the party through','','Everyone in the party goes to where it leads',()=>portalGo(i));add('portal','Edit door','Enter','Where it leads and where tokens arrive',()=>portalEdit(i));add('link','Link','','Click where it leads, here or on another map',()=>portalLinkStart(i))}
   zoneSelbar(bar,add);
   wallSelbar(bar,add);
   spanSelbar(bar,add);
-  if(sel.type==='obj'&&isSign(sel.i))add('sign','Edit sign','Enter','Write the message and pick its language',()=>signEdit(sel.i));
+  if(sel.type==='obj'&&isSign(sel.i)){const o=st.objects[sel.i],sign=o.k==='sign';
+    add(sign?'sign':'write',sign?'Edit sign':hasTxt(o)?'Edit the writing':'Write on it','Enter',sign?'Write the message and pick its language':'Players hover it to read it. Pick a language too',()=>signEdit(sel.i))}
   if(sel.type==='obj'||sel.type==='objs')add('stamp','Save as stamp','','Reuse this group from the Objects tray',saveStamp);
   add('trash','Delete','Del','',delSel,'danger')}
 function placeSelbar(){const bar=$('selbar'),b=tool==='select'&&sel&&!drag&&!boxSel&&mp.role!=='player'&&selBox();
@@ -2946,11 +3032,13 @@ function openQuick(cx,cy,p){const m=$('qmenu'),pl=mp.role==='player';m.replaceCh
       add('copy','Duplicate '+nm,()=>{pickIt();dupSel()});
       // objects with looks (a chest open or shut, a banner's colour...): one item per other look; new ones then take that look
       if(h.type==='obj'){const o=st.objects[h.i],L=LOOKS[o.k];if(L){const cur=lookOf(o);L.forEach((lk,j)=>{if(j!==cur)add('look',nm+': '+lk,()=>{push();o.v=(o.v||0)-cur+j;objLook[o.k]=j;objDirty=true;save()})})}}
-      if(h.type==='token'){hidQuick(add,h.i,nm);tieQuick(add,h.i,nm)}
+      if(h.type==='obj'&&readOf(st.objects[h.i])){const i=h.i;add('write',(hasTxt(st.objects[i])?'Edit the writing on ':'Write on ')+nm.toLowerCase(),()=>{setTool('select');setObjSel([i]);signEdit(i);syncUI()})}
+      if(h.type==='token'){hidQuick(add,h.i,nm);tieQuick(add,h.i,nm);if(lib.maps.length>1)add('move','Move '+nm+' to another map…',()=>moveOpen(h.i))}
       add('trash','Delete '+nm,()=>{pickIt();delSel()},'danger')}
     const ts=tokKind()>=0?tokKind():+lastTokKind.slice(4);
     if(TOKINFO[ts]){const cvs=tokSwatch(ts);add(cvs,'Place '+tokLabel(ts),()=>{push();const sn=v=>altDown?Math.round(v):Math.round(v/8)*8;st.tokens.push({s:ts,x:Math.max(8,Math.min(W-8,sn(p[0]))),y:Math.max(30,Math.min(H-1,sn(p[1]))),o:Math.floor(Math.random()*8),...placeFlags(ts)});save()})}
     hidAllQuick(add);
+    if(moveAny())add('move','Move players to another map…',()=>moveOpen());
     if(p[0]>=0&&p[1]>=0&&p[0]<W&&p[1]<H){if(fogAt(st.fog,p[0],p[1]))add('reveal','Reveal around here',()=>fogQuick(p,'0'));else add('hide','Hide around here',()=>fogQuick(p,'1'))}}
   m.hidden=false;const w=m.offsetWidth,hh=m.offsetHeight;m.style.left=Math.max(8,Math.min(innerWidth-w-8,cx))+'px';m.style.top=Math.max(8,Math.min(innerHeight-hh-8,cy))+'px'}
 cv.addEventListener('wheel',qClose,{passive:true});
@@ -2967,7 +3055,7 @@ const LIBKEY='dustmap-library',MAPKEY='dustmap-map:',FILEVER=1;
 const libId=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const libMeta=s=>({cols:s.cols,rows:s.rows,updated:Date.now()});
 const libCur=()=>lib.maps.find(m=>m.id===lib.cur);
-function libStore(){try{localStorage.setItem(LIBKEY,JSON.stringify(roomCtx?{...lib,cur:roomCtx.base.id}:lib));return true}catch(e){return false}}   // a room in the background is never the map that opens next time
+function libStore(){roomTabs();try{localStorage.setItem(LIBKEY,JSON.stringify(roomCtx?{...lib,cur:roomCtx.base.id}:lib));return true}catch(e){return false}}   // a room in the background is never the map that opens next time
 function libPut(id,j){try{localStorage.setItem(MAPKEY+id,j);return true}catch(e){return false}}
 function libGet(id){try{return libClean(JSON.parse(localStorage.getItem(MAPKEY+id)))}catch(e){return null}}
 function libSaved(j){if(!lib)return;const m=libCur();if(!m)return;Object.assign(m,libMeta(st));groupSync(m,j);
@@ -2996,9 +3084,15 @@ function libClean(s){s=migrate(s&&typeof s==='object'?s:null);if(!s||!Array.isAr
 // the four cowboys start near the middle, moved in whole squares so they stay snapped
 function blankMap(base,cols,rows){cols=cols||40;rows=rows||28;const ex=example(),dx=Math.round((cols*GRID/2-208)/GRID)*GRID,dy=Math.round((rows*GRID/2+56-374)/GRID)*GRID;
   return{v:3,cols,rows,base:BASES.includes(base)?base:0,seed:Math.floor(Math.random()*100000),rag:5,ops:[],objects:[],tokens:mp.role==='dm'?[]:ex.tokens.map(t=>({...t,x:t.x+dx,y:t.y+dy})),skip:[]}}   // in a live session the party is already somewhere: a new map starts empty
+// ---- folders: the DM files maps together (a dungeon's levels, a town's buildings); the map tabs show one folder ----
+const natCmp=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:'base'});
+const folderClean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,40);
+const folderOf=m=>m&&typeof m.folder==='string'?m.folder:'';
+const folderNames=()=>[...new Set(lib.maps.map(folderOf).filter(Boolean))].sort(natCmp);
+function folderSet(m,f){f=folderClean(f);if(f)m.folder=f;else delete m.folder}
 function libInit(){try{lib=JSON.parse(localStorage.getItem(LIBKEY))}catch(e){lib=null}
   if(!lib||!Array.isArray(lib.maps))lib={cur:null,maps:[]};
-  lib.maps=lib.maps.filter(m=>m&&typeof m.id==='string');lib.maps.forEach(m=>m.name=String(m.name||'Untitled map').slice(0,60));
+  lib.maps=lib.maps.filter(m=>m&&typeof m.id==='string');lib.maps.forEach(m=>{m.name=String(m.name||'Untitled map').slice(0,60);folderSet(m,m.folder)});
   // a first visit lands on the tour map (it's built here, once signs and every object kind are registered)
   const tour=fresh&&!lib.maps.length?libClean(tourMap()):null;if(tour){st=tour;applySize()}
   if(!libCur()){const id=libId();lib.maps.unshift({id,name:libUniq(tour?'Dustmap tour':lib.maps.length?'Recovered map':'My first map'),...libMeta(st)});lib.cur=id}
@@ -3006,12 +3100,12 @@ function libInit(){try{lib=JSON.parse(localStorage.getItem(LIBKEY))}catch(e){lib
   const j=JSON.stringify(st);try{localStorage.setItem('dustmap-v2',j)}catch(e){}libPut(m.id,j);libStore();libLabel()}
 function libLabel(){const m=libCur();$('libname').textContent=m?m.name:'';document.title=m?`${m.name} · Dustmap`:'Dustmap'}
 // replace the open map with s (already cleaned); undo history belongs to the old map
-function libOpen(id,s){if(!s){libSay('That map could not be read.');return false}mp.rooms.delete(id);
-  const old=libCur();if(old)libPut(old.id,JSON.stringify(st));
+function libOpen(id,s){if(!s){libSay('That map could not be read.');return false}trigLinkCarry(id);mp.rooms.delete(id);
+  const old=libCur();if(old)libPut(old.id,JSON.stringify(st));tabFolder=null;
   st=s;lib.cur=id;hist=[];updUndo();sel=null;draft=[];stroke=null;sculpt=null;drag=null;objDirty=true;measure=null;pings=[];fuses=fuses.filter(f=>f.o&&f.rm&&mp.role==='dm');blasts=[];
   try{localStorage.setItem('dustmap-v2',JSON.stringify(st))}catch(e){}libStore();
-  applySize();fit();syncUI();libLabel();mpChanged();return true}
-function libAdd(name,s,open){const id=libId(),m={id,name:libUniq(name),...libMeta(s)};lib.maps.push(m);
+  applySize();fit();syncUI();libLabel();mpChanged();trigLinkSay();if(peek.id===id)peekSet(old?old.id:null);return true}
+function libAdd(name,s,open,folder){const id=libId(),m={id,name:libUniq(name),...libMeta(s)};folderSet(m,folder);lib.maps.push(m);
   if(!libPut(id,JSON.stringify(s))){lib.maps.pop();libSay('Browser storage is full, so the map was not added.');return null}
   libStore();if(open)libOpen(id,s);return m}
 
@@ -3020,8 +3114,35 @@ let libRename=null,libArmed=null,libArmT=0;
 function libSay(t){$('libmsg').textContent=t||''}
 function ago(t){const s=(Date.now()-t)/1000;if(!(s>=0)||s<45)return'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';
   return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'})}
-function libRender(){const box=$('libmaps');box.replaceChildren();
-  [...lib.maps].sort((a,b)=>(b.id===lib.cur)-(a.id===lib.cur)||b.updated-a.updated).forEach(m=>{
+// maps are listed by folder (folders by name, their maps by name), then the maps in no folder (open one first, then newest)
+let libFoldRen=null;   // the folder being renamed
+function libRender(){const box=$('libmaps');box.replaceChildren();const folders=folderNames();
+  const sections=folders.map(f=>[f,lib.maps.filter(m=>folderOf(m)===f).sort((a,b)=>natCmp(a.name,b.name))]);
+  const loose=lib.maps.filter(m=>!folderOf(m)).sort((a,b)=>(b.id===lib.cur)-(a.id===lib.cur)||b.updated-a.updated);if(loose.length)sections.push(['',loose]);
+  sections.forEach(([f,ms])=>{if(folders.length)box.append(libFoldHead(f,ms));ms.forEach(m=>box.append(libRow(m,folders)))});
+  if(mp.gm)groupRender(box)}
+function libFoldHead(f,ms){const h=document.createElement('div');h.className='libfold';
+  if(f&&libFoldRen===f){const inp=document.createElement('input');inp.value=f;inp.maxLength=40;inp.setAttribute('aria-label','Folder name');
+    const done=keep=>{if(libFoldRen!==f)return;libFoldRen=null;const v=folderClean(inp.value);
+      if(keep&&v&&v!==f){lib.maps.forEach(m=>{if(folderOf(m)===f)folderSet(m,v)});if(tabFolder===f)tabFolder=v;libStore();libSay(`Renamed the folder to “${v}”.`)}libRender()};
+    inp.onkeydown=e=>{if(e.key==='Enter')done(true);else if(e.key==='Escape'){e.stopPropagation();done(false)}};inp.onblur=()=>done(true);
+    h.append(inp);setTimeout(()=>{inp.focus();inp.select()},0)}
+  else{const t=document.createElement('span');t.textContent=f||'Not in a folder';h.append(t)}
+  const n=document.createElement('span');n.className='note';n.textContent=`· ${ms.length} map${ms.length>1?'s':''}`;h.append(n);
+  const btn=(t,fn,tip)=>{const b=document.createElement('button');b.className='btn ghost';b.textContent=t;b.title=tip;b.onclick=fn;h.append(b);return b};
+  if(f&&libFoldRen!==f){btn('Rename',()=>{libFoldRen=f;libRender()},'Rename this folder');btn('Export',()=>libExport(ms,f),'Save every map in this folder to one file')}
+  return h}
+// a map's folder: pick one, or type a new one (moving the last map out of a folder removes the folder)
+function libFoldPick(row,m,folders){const sel=document.createElement('select');sel.setAttribute('aria-label','Folder for '+m.name);sel.title='Folder';
+  const opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)};
+  opt('','No folder');folders.forEach(f=>opt('f:'+f,f));opt('new','New folder…');sel.value=folderOf(m)?'f:'+folderOf(m):'';
+  sel.onchange=()=>{if(sel.value!=='new'){folderSet(m,sel.value.slice(2));libStore();libRender();return}
+    const inp=document.createElement('input');inp.className='fin';inp.maxLength=40;inp.placeholder='Folder name';inp.setAttribute('aria-label','New folder name');
+    let gone=false;const done=keep=>{if(gone)return;gone=true;const v=folderClean(inp.value);if(keep&&v){folderSet(m,v);libStore();libSay(`Moved “${m.name}” to “${v}”.`)}libRender()};
+    inp.onkeydown=e=>{if(e.key==='Enter')done(true);else if(e.key==='Escape'){e.stopPropagation();done(false)}};inp.onblur=()=>done(true);
+    sel.replaceWith(inp);inp.focus()};
+  row.append(sel)}
+function libRow(m,folders){{
     const row=document.createElement('div');row.className='libmap'+(m.id===lib.cur?' cur':'');
     const nm=document.createElement('div');nm.className='nm';
     if(libRename===m.id){const inp=document.createElement('input');inp.value=m.name;inp.maxLength=60;inp.setAttribute('aria-label','Map name');
@@ -3036,9 +3157,10 @@ function libRender(){const box=$('libmaps');box.replaceChildren();
     const btn=(t,fn,cls)=>{const b=document.createElement('button');b.className='btn '+(cls||'ghost');b.textContent=t;b.onclick=fn;row.append(b);return b};
     if(m.id===lib.cur){const p=document.createElement('span');p.className='pill';p.textContent='Open';row.insertBefore(p,nm.nextSibling)}
     else btn('Open',()=>{libSay('');if(mp.rooms.has(m.id)?roomView(m.id):libOpen(m.id,libGet(m.id)))libHide()},'primary');   // a room players are in: switch to it, like its tab
+    libFoldPick(row,m,folders);
     btn('Rename',()=>{libRename=m.id;libRender()});
     btn('Duplicate',()=>{const s=m.id===lib.cur?libClean(JSON.parse(JSON.stringify(st))):libGet(m.id);if(!s)return libSay('That map could not be read.');
-      if(libAdd(m.name+' copy',s,false)){libSay(`Made a copy of “${m.name}”.`);libRender()}});
+      if(libAdd(m.name+' copy',s,false,folderOf(m))){libSay(`Made a copy of “${m.name}”.`);libRender()}});
     btn('Export',()=>libExport([m]));
     if(mp.gm){const mine=m.gid&&m.gid.startsWith(mp.gm.me+'_');
       if(mine){const p=document.createElement('span');p.className='pill';p.textContent='In group';p.title='Your changes reach the group library automatically';row.append(p)}
@@ -3050,8 +3172,7 @@ function libRender(){const box=$('libmaps');box.replaceChildren();
       if(was){const next=[...lib.maps].sort((a,b)=>b.updated-a.updated)[0];lib.cur=null;libOpen(next.id,libGet(next.id)||blankMap())}
       libStore();libSay(`Deleted “${m.name}”.`);libRender()},libArmed===m.id?'warn':'ghost');
     if(lib.maps.length<2)del.disabled=true;
-    box.append(row)});
-  if(mp.gm)groupRender(box)}
+    return row}}
 // ---- group maps (Firebase): everyone in the room sees them; a copy opens in your own library ----
 let gArmed=null;
 const gLocal=gid=>lib.maps.find(m=>m.gid===gid);
@@ -3089,12 +3210,12 @@ function libHide(){$('libmodal').hidden=true;libRename=null;$('libbtn').focus()}
 const slug=n=>(n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)||'map');
 // export: through the artifact's downloads capability when there is one, else a normal browser download;
 // if neither works, the text goes in the box so it can be copied by hand
-async function libExport(ms){const now=new Date().toISOString();
+async function libExport(ms,label){const now=new Date().toISOString();
   const body=m=>m.id===lib.cur?JSON.parse(JSON.stringify(st)):libGet(m.id);
   let data,filename;
-  if(ms.length===1){const m=ms[0];data={format:'dustmap',kind:'map',version:FILEVER,name:m.name,exported:now,map:body(m)};filename=slug(m.name)+'.dustmap.json'}
-  else{data={format:'dustmap',kind:'library',version:FILEVER,exported:now,maps:ms.map(m=>({name:m.name,map:body(m)})).filter(x=>x.map)};filename='dustmap-maps-'+now.slice(0,10)+'.dustmap.json'}
-  const text=JSON.stringify(data);const what=ms.length===1?`“${ms[0].name}”`:`${ms.length} maps`;
+  if(ms.length===1){const m=ms[0];data={format:'dustmap',kind:'map',version:FILEVER,name:m.name,id:m.id,...(folderOf(m)?{folder:folderOf(m)}:{}),exported:now,map:body(m)};filename=slug(m.name)+'.dustmap.json'}
+  else{data={format:'dustmap',kind:'library',version:FILEVER,exported:now,maps:ms.map(m=>({name:m.name,id:m.id,...(folderOf(m)?{folder:folderOf(m)}:{}),map:body(m)})).filter(x=>x.map)};filename=(label?slug(label):'dustmap-maps-'+now.slice(0,10))+'.dustmap.json'}
+  const text=JSON.stringify(data);const what=ms.length===1?`“${ms[0].name}”`:label?`“${label}” (${ms.length} maps)`:`${ms.length} maps`;
   libSay('Saving '+what+'…');
   const dl=window.claude&&typeof window.claude.use==='function'?await window.claude.use('downloads').catch(()=>null):undefined;
   if(dl){try{await dl.save({filename,data:text});libSay(`Saved ${what} as ${filename}.`)}
@@ -3107,14 +3228,24 @@ function libFallback(text,what){$('libtx').open=true;const t=$('libtext');t.valu
 // import: never overwrites; every map comes in as a new entry, and a single map opens
 function libImport(text){let d;try{d=JSON.parse(text)}catch(e){return{n:0,bad:1}}
   let list=[];
-  if(d&&d.format==='dustmap'&&d.kind==='library'&&Array.isArray(d.maps))list=d.maps.map(x=>[x&&x.name,x&&x.map]);
-  else if(d&&d.format==='dustmap'&&d.map)list=[[d.name,d.map]];
+  if(d&&d.format==='dustmap'&&d.kind==='library'&&Array.isArray(d.maps))list=d.maps.map(x=>[x&&x.name,x&&x.map,x&&x.folder,x&&typeof x.id==='string'?x.id:'']);
+  else if(d&&d.format==='dustmap'&&d.map)list=[[d.name,d.map,d.folder,typeof d.id==='string'?d.id:'']];
   else if(d&&Array.isArray(d.ops))list=[['Imported map',d]];
   else if(Array.isArray(d))list=d.map(x=>[x&&x.name,x&&(x.map||x)]);
   let n=0,bad=0,last=null;
-  for(const[name,raw]of list){const s=libClean(JSON.parse(JSON.stringify(raw||null)));if(!s){bad++;continue}const m=libAdd(name,s,false);if(m){n++;last=m}else break}
-  if(!list.length)bad=1;return{n,bad,last}}
-function libImported(rs){const n=rs.reduce((a,r)=>a+r.n,0),bad=rs.reduce((a,r)=>a+r.bad,0),last=rs.filter(r=>r.last).pop();
+  const added=[];
+  for(const[name,raw,folder,oid]of list){const s=libClean(JSON.parse(JSON.stringify(raw||null)));if(!s){bad++;continue}const m=libAdd(name,s,false,typeof folder==='string'?folder:'');if(m){n++;last=m;added.push({m,name:String(name||''),oid})}else break}
+  if(!list.length)bad=1;return{n,bad,last,added}}
+// doors (to / toN) and trigger links to other maps (xl m / mN) in maps imported together point at the maps from that same
+// import, even when a map came in renamed (“Cellar (2)”): by the id the file carried, else by the name it had in the file
+function libRelink(added){if(added.length<1)return;const byId=new Map(),byName=new Map();
+  added.forEach(a=>{if(a.oid)byId.set(a.oid,a.m);if(a.name)byName.set(a.name,a.m)});
+  const pick=(id,nm)=>byId.get(id)||(nm?byName.get(nm):null);
+  for(const a of added){const s=libGet(a.m.id);if(!s)continue;let ch=false;
+    s.objects.forEach(o=>{if(isPortalK(o.k)&&o.to&&o.to!=='here'){const m=pick(o.to,o.toN);if(m&&(o.to!==m.id||o.toN!==m.name)){o.to=m.id;o.toN=m.name;ch=true}}
+      if(Array.isArray(o.xl))o.xl.forEach(e=>{if(!e||typeof e!=='object')return;const m=pick(e.m,e.mN);if(m&&(e.m!==m.id||e.mN!==m.name)){e.m=m.id;e.mN=m.name;ch=true}})});
+    if(ch)libPut(a.m.id,JSON.stringify(s))}}
+function libImported(rs){const n=rs.reduce((a,r)=>a+r.n,0),bad=rs.reduce((a,r)=>a+r.bad,0),last=rs.filter(r=>r.last).pop();libRelink(rs.flatMap(r=>r.added||[]));
   if(n===1&&last){libOpen(last.last.id,libGet(last.last.id))}
   libSay((n?`Imported ${n} map${n>1?'s':''}${n===1?' and opened it':''}.`:'Nothing was imported.')+(bad?` ${bad} file${bad>1?'s were':' was'} not a Dustmap map.`:''));libRender()}
 async function libFiles(files){const rs=[];for(const f of files){try{rs.push(libImport(await f.text()))}catch(e){rs.push({n:0,bad:1})}}libImported(rs)}
@@ -3137,7 +3268,7 @@ function newShow(){if(mp.role==='player')return;menuShow(false);$('newname').val
 function newHide(){$('newmodal').hidden=true;$('newbtn').focus()}
 function newCreate(){newPick.size=$('newsize').value;try{localStorage.setItem(NEWKEY,JSON.stringify(newPick))}catch(e){}
   const[c,r]=newPick.size.split('x').map(Number),name=$('newname').value.replace(/\s+/g,' ').trim()||'New map';
-  const m=libAdd(name,blankMap(newPick.base,c,r),true);if(!m){newHide();libShow();return}$('newmodal').hidden=true;$('map').focus&&$('map').focus()}
+  const m=libAdd(name,blankMap(newPick.base,c,r),true,tabFolderNow());if(!m){newHide();libShow();return}$('newmodal').hidden=true;$('map').focus&&$('map').focus()}
 $('newbtn').onclick=newShow;$('newclose').onclick=newHide;$('newgo').onclick=newCreate;
 $('newsize').onchange=e=>newPick.size=e.target.value;
 $('newmodal').onclick=e=>{if(e.target.id==='newmodal')newHide()};
@@ -3207,17 +3338,91 @@ function roomView(id){if(mp.role!=='dm'||roomCtx||id===lib.cur)return false;cons
 // which room each played token is in (the DM's map first)
 function roomWhere(){const a=(mp.sess||{assign:{}}).assign,w={};
   for(const k of Object.keys(a))for(const id of roomIds()){const m=id===lib.cur?st:mp.rooms.get(id);if(m&&m.tokens.some(t=>t.s===+k)){w[k]=id;break}}return w}
-// the room tabs: the DM's way between rooms, shown once the party has split up
-let roomTabsKey='';
-function roomTabs(){if(roomCtx)return;const box=$('roomtabs'),ids=mp.role==='dm'&&mp.rooms.size?roomIds():[],a=(mp.sess||{assign:{}}).assign;
-  const info=ids.map(id=>{const m=id===lib.cur?st:mp.rooms.get(id),who=m?m.tokens.filter(roomPlayed).map(t=>tokName(t.s)):[];return{id,name:roomName(id),who}});
-  const key=JSON.stringify([lib.cur,info]);if(key===roomTabsKey)return;roomTabsKey=key;box.replaceChildren();box.hidden=!ids.length;
-  info.forEach(r=>{const b=document.createElement('button');b.className='roomtab';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(r.id===lib.cur));
-    const n=document.createElement('span');n.className='rtn';n.textContent=r.name;const c=document.createElement('span');c.className='rtc';c.textContent=String(r.who.length);
-    b.append(n,c);b.dataset.tip=r.name;b.dataset.sub=r.who.length?r.who.join(', ')+(r.who.length>1?' are':' is')+' here':'Nobody is playing a token here';
-    if(r.id!==lib.cur&&!r.who.length){const x=document.createElement('span');x.className='rtx';x.textContent='×';x.setAttribute('role','button');x.setAttribute('aria-label','Close '+r.name);
+// the map tabs (DM): every map in one folder (the open map's, or the one picked at the left of the tabs), plus, after a
+// divider, the open map and any room the party is in when they're in another folder. A tab counts the players in it.
+// Shown once there are two maps or a folder. ⧉ on a tab shows that map beside the open one (see side by side).
+let roomTabsKey='',tabFolder=null;   // tabFolder: the folder the tabs show; null follows the open map
+const tabFolderNow=()=>tabFolder!==null&&(tabFolder===''?lib.maps.some(m=>!folderOf(m)):folderNames().includes(tabFolder))?tabFolder:folderOf(libCur());
+function roomTabs(){if(roomCtx||!lib)return;const box=$('roomtabs'),dm=mp.role!=='player',folders=dm?folderNames():[],f=tabFolderNow();
+  const inF=dm?lib.maps.filter(m=>folderOf(m)===f).sort((a,b)=>natCmp(a.name,b.name)).map(m=>m.id):[];
+  const extra=dm?[lib.cur,...(mp.role==='dm'?mp.rooms.keys():[])].filter((id,i,a)=>id&&a.indexOf(id)===i&&!inF.includes(id)):[];
+  const live=mp.role==='dm'&&!!(mp.sess&&mp.sess.live);
+  const info=(ids,x)=>ids.map(id=>{const m=id===lib.cur?st:mp.role==='dm'?mp.rooms.get(id):null,who=m?m.tokens.filter(roomPlayed).map(t=>tokName(t.s)):[];
+    return{id,name:roomName(id),who,room:mp.role==='dm'&&mp.rooms.has(id),x}});
+  const list=[...info(inF,0),...info(extra,1)],show=dm&&(list.length>1||folders.length>0||mp.role==='dm'&&mp.rooms.size>0);
+  const key=JSON.stringify([lib.cur,f,folders,list,peek.id,live,show,mp.role==='dm'&&mp.rooms.size>0]);if(key===roomTabsKey)return;roomTabsKey=key;box.replaceChildren();box.hidden=!show;peekOpts();if(!show)return;
+  if(folders.length){const sel=document.createElement('select');sel.className='rtfold';sel.setAttribute('aria-label','Folder the tabs show');sel.title='Folder';
+    folders.forEach(n=>{const o=document.createElement('option');o.value='f:'+n;o.textContent=n;sel.append(o)});
+    if(lib.maps.some(m=>!folderOf(m))){const o=document.createElement('option');o.value='';o.textContent='Not in a folder';sel.append(o)}
+    sel.value=f?'f:'+f:'';sel.onchange=()=>{tabFolder=sel.value.slice(2);roomTabs()};box.append(sel)}
+  list.forEach((r,i)=>{if(r.x&&!list[i-1].x){const d=document.createElement('span');d.className='rtsep';box.append(d)}
+    const b=document.createElement('button');b.className='roomtab'+(r.x?' extra':'')+(peek.id===r.id?' beside':'');b.setAttribute('role','tab');b.setAttribute('aria-selected',String(r.id===lib.cur));
+    const n=document.createElement('span');n.className='rtn';n.textContent=r.name;b.append(n);
+    if(r.who.length||live&&(r.room||r.id===lib.cur&&mp.rooms.size)){const c=document.createElement('span');c.className='rtc';c.textContent=String(r.who.length);b.append(c)}
+    b.dataset.tip=r.name;b.dataset.sub=r.who.length?r.who.join(', ')+(r.who.length>1?' are':' is')+' here':live?'Nobody is playing a token here':r.id===lib.cur?'The map you’re editing':'Click to open';
+    if(r.id!==lib.cur){const v=document.createElement('span');v.className='rtb';v.textContent='⧉';v.setAttribute('role','button');
+      const on=peek.id===r.id;v.setAttribute('aria-label',(on?'Stop showing ':'Show ')+r.name+' beside this map');v.title=on?'Stop showing it beside':'Show beside the open map (view only)';
+      v.onclick=e=>{e.stopPropagation();peekSet(on?null:r.id)};b.append(v)}
+    if(r.room&&r.id!==lib.cur&&!r.who.length){const x=document.createElement('span');x.className='rtx';x.textContent='×';x.setAttribute('role','button');x.setAttribute('aria-label','Close '+r.name);
       x.title='Close this room (nobody plays a token in it). The map stays in your maps.';x.onclick=e=>{e.stopPropagation();roomClose(r.id)};b.append(x)}
-    b.onclick=()=>{if(r.id!==lib.cur){portalSay('');roomView(r.id)}};box.append(b)})}
+    b.onclick=()=>tabOpen(r.id);box.append(b)})
+  if(mp.role==='dm'&&mp.rooms.size){const mv=document.createElement('button');mv.className='rtmove';mv.textContent='Move players…';mv.dataset.tip='Move players';mv.dataset.sub='Send anyone to another map, or bring them to this one';mv.onclick=()=>moveOpen();box.append(mv)}}
+
+// open a map from its tab: in a live session it's the DM switching rooms (the one they leave keeps running if the party is in it)
+function tabOpen(id){if(id===lib.cur||roomCtx)return;portalSay('');if(mp.role==='dm')return roomView(id);const s=libGet(id);return s?libOpen(id,s):false}
+// ---- side by side (DM): a second map beside the open one, view only. It shows what's there live (players moving in
+// another room, a door a trigger opened), with the DM's fog veil and hidden tokens. Scroll zooms it, drag pans it,
+// double-click or ⇄ swaps the two. It draws through its own layers, so the open map's terrain and caches are untouched.
+const PEEKW='dustmap-peekw';
+const peek={id:null,t:null,o:null,fog:null,sig:'',chk:0,lib:null,libT:-1,z:1,cx:0,cy:0,fitted:false,pan:null};
+try{const w=+localStorage.getItem(PEEKW);if(w>=25&&w<=70)document.documentElement.style.setProperty('--peekw',w+'%')}catch(e){}
+function peekSet(id){if(mp.role==='player'||id===lib.cur||!lib.maps.some(m=>m.id===id))id=null;if(id===peek.id)return;const was=!!peek.id;
+  Object.assign(peek,{id,sig:'',lib:null,libT:-1,fitted:false,pan:null});$('peek').hidden=!id;document.querySelector('.app').classList.toggle('split',!!id);
+  roomTabs();peekOpts();if(was!==!!id)requestAnimationFrame(()=>{sizeCanvas();fit()})}
+function peekOpts(){const sel=$('peeksel');if(!peek.id){sel.replaceChildren();return}const folders=folderNames();sel.replaceChildren();
+  const add=(par,m)=>{const o=document.createElement('option');o.value=m.id;o.textContent=m.name;par.append(o)};
+  const others=lib.maps.filter(m=>m.id!==lib.cur).sort((a,b)=>natCmp(a.name,b.name));
+  if(!folders.length)others.forEach(m=>add(sel,m));
+  else[...folders,''].forEach(f=>{const ms=others.filter(m=>folderOf(m)===f);if(!ms.length)return;const g=document.createElement('optgroup');g.label=f||'Not in a folder';ms.forEach(m=>add(g,m));sel.append(g)});
+  sel.value=peek.id}
+// the map beside: a room the party is in (live), else the saved copy (read again whenever it's saved)
+function peekMap(){const id=peek.id;if(!id||id===lib.cur)return null;if(mp.role==='dm'&&mp.rooms.has(id))return mp.rooms.get(id);
+  const m=lib.maps.find(m=>m.id===id);if(!m)return null;if(!peek.lib||peek.libT!==m.updated){peek.lib=libGet(id);peek.libT=m.updated}return peek.lib}
+function peekWith(s,fn){const was={st,W,H};st=s;W=s.cols*GRID;H=s.rows*GRID;try{return fn()}finally{st=was.st;W=was.W;H=was.H}}
+// terrain, objects and fog veil, painted again only when they change (checked a few times a second)
+function peekLayers(s,now){if(peek.t&&peek.sig&&now-peek.chk<400)return;peek.chk=now;
+  const sig=JSON.stringify([s.cols,s.rows,s.seed,s.rag,s.base,s.ops,s.skip,s.objects,s.fog]);if(sig===peek.sig)return;peek.sig=sig;
+  peekWith(s,()=>{const cv=()=>document.createElement('canvas'),t=peek.t||(peek.t=cv()),o=peek.o||(peek.o=cv()),fg=peek.fog||(peek.fog=cv());
+    t.width=o.width=fg.width=W;t.height=o.height=fg.height=H;
+    const img=new ImageData(W,H);paintMap(img,rasterize(st.ops,st.seed,st.rag,st.base),st.seed,{skip:new Set(st.skip||[]),cparts:new Map()});t.getContext('2d').putImageData(img,0,0);
+    const oi=new ImageData(W,H);st.objects.filter(objDrawn).sort(objOrder).forEach(q=>drawObject(oi.data,W,H,q));o.getContext('2d').putImageData(oi,0,0);
+    const f=st.fog,g=fg.getContext('2d');g.clearRect(0,0,W,H);if(f){g.fillStyle='rgba(20,14,30,.5)';for(let r=0;r<st.rows;r++)for(let c=0;c<st.cols;c++)if(f[r*st.cols+c]==='1')g.fillRect(c*GRID,r*GRID,GRID,GRID)}})}
+function peekDraw(ts){if(!peek.id)return;if(mp.role==='player'||peek.id===lib.cur)return peekSet(null);const s=peekMap();if(!s){if(!lib.maps.some(m=>m.id===peek.id))peekSet(null);return}
+  const c=$('peekcv'),vw=c.clientWidth,vh=c.clientHeight,w=Math.max(1,Math.round(vw*dpr)),h=Math.max(1,Math.round(vh*dpr));if(!vw||!vh)return;if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  peekLayers(s,ts);const MW=s.cols*GRID,MH=s.rows*GRID;
+  if(!peek.fitted){peek.z=Math.min(vw/MW,vh/MH)*.96;peek.cx=MW/2;peek.cy=MH/2;peek.fitted=true}   // cx,cy: the map point in the middle of the pane
+  const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.fillStyle='#120f14';g.fillRect(0,0,w,h);
+  const z=peek.z;g.setTransform(z*dpr,0,0,z*dpr,(vw/2-peek.cx*z)*dpr,(vh/2-peek.cy*z)*dpr);g.imageSmoothingEnabled=false;
+  g.drawImage(peek.t,0,0);g.drawImage(peek.o,0,0);
+  peekWith(s,()=>{drawFires(g,ts,null);drawLamps(g,ts,null);drawVents(g,ts,null);
+    st.tokens.filter(t=>tokSeen(null,t)).sort((a,b)=>a.y-b.y).forEach(t=>{tokAura(g,t);tokDraw(g,t,true,null,ts)})});
+  g.drawImage(peek.fog,0,0);
+  if($('grid').checked&&GRID*z>=6){g.strokeStyle='rgba(60,40,40,.18)';g.lineWidth=1/z;g.beginPath();for(let x=GRID;x<MW;x+=GRID){g.moveTo(x,0);g.lineTo(x,MH)}for(let y=GRID;y<MH;y+=GRID){g.moveTo(0,y);g.lineTo(MW,y)}g.stroke()}
+  g.strokeStyle='rgba(242,196,159,.35)';g.lineWidth=1/z;g.strokeRect(0,0,MW,MH)}
+{const c=$('peekcv');
+  c.addEventListener('wheel',e=>{e.preventDefault();if(!peek.fitted)return;const r=c.getBoundingClientRect(),sx=e.clientX-r.left-r.width/2,sy=e.clientY-r.top-r.height/2;
+    const wx=peek.cx+sx/peek.z,wy=peek.cy+sy/peek.z;peek.z=Math.max(.15,Math.min(6,peek.z*Math.exp(-e.deltaY*.0015)));peek.cx=wx-sx/peek.z;peek.cy=wy-sy/peek.z},{passive:false});
+  c.addEventListener('pointerdown',e=>{if(e.button!==0)return;peek.pan={x:e.clientX,y:e.clientY,cx:peek.cx,cy:peek.cy};c.setPointerCapture(e.pointerId);c.classList.add('pan')});
+  c.addEventListener('pointermove',e=>{const p=peek.pan;if(!p)return;peek.cx=p.cx-(e.clientX-p.x)/peek.z;peek.cy=p.cy-(e.clientY-p.y)/peek.z});
+  const up=()=>{peek.pan=null;c.classList.remove('pan')};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+  c.addEventListener('dblclick',()=>{if(peek.id)tabOpen(peek.id)});
+  $('peeksel').onchange=e=>peekSet(e.target.value);$('peekswap').onclick=()=>{if(peek.id)tabOpen(peek.id)};$('peekclose').onclick=()=>peekSet(null);
+  // the grip on the pane's left edge sets how much of the window it takes (25-70%), remembered
+  const grip=$('peekgrip');let gw=null;
+  grip.addEventListener('pointerdown',e=>{gw=true;grip.setPointerCapture(e.pointerId);e.preventDefault()});
+  grip.addEventListener('pointermove',e=>{if(!gw)return;const a=document.querySelector('.app').getBoundingClientRect();gw=Math.round(Math.max(25,Math.min(70,(a.right-e.clientX)/a.width*100)));
+    document.documentElement.style.setProperty('--peekw',gw+'%');peek.fitted=false});
+  grip.addEventListener('pointerup',()=>{if(typeof gw==='number')try{localStorage.setItem(PEEKW,String(gw))}catch(e){}gw=null})}
 // players: the room my token is in, else the lobby
 function roomMine(){const d=mp.roomsDoc,k=mySheet();if(!d||typeof d!=='object')return null;
   const w=d.where&&typeof d.where==='object'&&k!==null?d.where[k]:null;return roomOk(w)?w:roomOk(d.lobby)?d.lobby:null}
@@ -3511,7 +3716,7 @@ function mpSwapLook(from,to){const maps=[st,...mp.rooms.values()];
   if(from===to||maps.some(m=>m.tokens.some(t=>t.s===to))||!maps.some(m=>m.tokens.some(t=>t.s===from)))return false;
   for(const id of roomIds())inRoom(id,()=>{let n=0;for(const t of st.tokens)if(t.s===from){t.s=to;n++}if(n&&id!==lib.cur)save()});
   if(chars[from]&&!chars[to]){chars[to]=chars[from];delete chars[from];saveChars()}
-  if(ini.list.some(e=>e.s===from)){ini.list.forEach(e=>{if(e.s===from)e.s=to});iniChanged()}
+  let ic=false;inis.forEach(I=>I.list.forEach(e=>{if(e.s===from){e.s=to;ic=true}}));if(ic)iniChanged()
   return true}
 // a free square near the other tokens (or the middle of the map)
 function mpFreeSpot(){const ts=st.tokens,cx=ts.length?ts.reduce((q,t)=>q+t.x,0)/ts.length:W/2,cy=ts.length?ts.reduce((q,t)=>q+t.y,0)/ts.length:H/2;
@@ -4022,7 +4227,7 @@ function rollPeer(key,rl,by){if(!Array.isArray(rl))rl=[];const seen=rlSeen.get(k
     if(mp.role==='player'&&!roomSees(e.rm))continue;   // rolls stay in their room; the DM sees every room's
     const s=v=>typeof v==='string'?v.slice(0,60):'',dice=Array.isArray(e.d)?e.d.slice(0,50).filter(x=>Array.isArray(x)&&x.length>=2&&x.length<=3&&x.every(fin)).map(x=>x.map(Number)):[];
     const sh2=Number.isInteger(e.s)&&e.s>=0&&e.s<SHEETS.length?e.s:null;
-    rollAdd({w:s(e.w)||'Someone',l:s(e.l),e:typeof e.e==='string'&&diceParse(e.e)?e.e:'',d:dice,t:fin(e.t)?Math.round(+e.t):null,a:e.a==='a'||e.a==='d'?e.a:'',nat:e.nat===20||e.nat===1?e.nat:0,s:sh2,p:mpName(by)+(mp.role==='dm'&&roomOk(e.rm)&&e.rm!==lib.cur?' · in '+roomName(e.rm):''),ts:fin(e.ts)?+e.ts:0,sd:fin(e.sd)?Math.floor(+e.sd)%99999:1},false)}}
+    rollAdd({w:s(e.w)||'Someone',l:s(e.l),e:typeof e.e==='string'&&diceParse(e.e)?e.e:'',d:dice,t:fin(e.t)?Math.round(+e.t):null,a:e.a==='a'||e.a==='d'?e.a:'',nat:e.nat===20||e.nat===1?e.nat:0,s:sh2,p:mpName(by)+(mp.role==='dm'&&roomOk(e.rm)&&e.rm!==lib.cur?' · in '+roomName(e.rm):''),ts:fin(e.ts)?+e.ts:0,sd:fin(e.sd)?Math.floor(+e.sd)%99999:1,rm:roomOk(e.rm)?e.rm:null},false)}}
 function rlRender(){const box=$('rollfeed'),now=performance.now();box.replaceChildren();
   const list=(rlOpen?rolls.slice(-30):rolls.filter(r=>now-r.at<16000).slice(-4)).filter(r=>r.ready);
   if(rolls.length){const h=el('button','rlhead',rlOpen?'Hide roll history':'Rolls ('+rolls.length+')');h.setAttribute('aria-expanded',String(rlOpen));h.onclick=()=>{rlOpen=!rlOpen;rlRender()};box.append(h)}
@@ -4119,15 +4324,16 @@ function shRender(){const box=$('sheet');if(box.hidden||sh.s===null)return;const
   const stat=(lbl,val,fn,tip)=>{const d=el(fn?'button':'div','shstat'+(fn?' roll':''));d.append(el('span','lbl',lbl),el('b',null,val));if(fn){d.onclick=fn;d.dataset.tip=tip||'Roll';}top.append(d);return d};
   const hp=stat('HP',`${c.hp.cur}${c.hp.tmp?'+'+c.hp.tmp:''}/${c.hp.max}`,()=>openChar(s),'Change hit points');hp.classList.add('hp');hp.style.setProperty('--hpc',hpCol(c));hp.id='shhp';
   stat('AC',String(c.ac));
-  const init=ps?ps.init:abMod(c.ab[1]),rollIni=e=>rollDo(c,s,'Initiative','1d20'+sgn(init).replace('−','-'),'d20','',e),called=edit&&!iniRolled(s);
-  const ib=stat('Init',sgn(init),rollIni,'Roll initiative');ib.id='shinit';ib.dataset.sub='1d20'+sgn(init)+'. Shift-click for advantage';if(called)ib.classList.add('call');
+  const init=ps?ps.init:abMod(c.ab[1]),may=iniCanRoll(s),rollIni=e=>{if(iniCanRoll(s))rollDo(c,s,'Initiative','1d20'+sgn(init).replace('−','-'),'d20','',e)},called=edit&&may&&!iniRolled(s);
+  // initiative rolls only once the DM has called for it (and a player only once per combat): until then Init is just the modifier
+  const ib=stat('Init',sgn(init),may?rollIni:null,'Roll initiative');ib.id='shinit';ib.dataset.sub=may?'1d20'+sgn(init)+'. Shift-click for advantage':'';if(!may){ib.dataset.tip=iniNow()?'You’ve rolled this combat':'Initiative modifier';ib.dataset.sub=iniNow()?'The DM can let you roll again':'You roll when the DM starts initiative'}if(called)ib.classList.add('call');
   stat('Speed',c.spd+' ft');if(ps)stat('Prof',sgn(ps.prof));box.append(top);
-  if(called){const cl=el('div','shcall');cl.append(el('span',null,'Initiative! Roll to get your place in the order.'));const b=el('button','btn primary sm','Roll initiative '+sgn(init));b.id='shinitgo';b.onclick=rollIni;cl.append(b);box.append(cl)}
+  if(called){const I0=iniNow(),k0=s==='me'?mySheet():s,re=!!I0&&I0.list.some(e=>e.s===k0);const cl=el('div','shcall');cl.append(el('span',null,re?'The DM is letting you roll initiative again.':'Initiative! Roll to get your place in the order.'));const b=el('button','btn primary sm','Roll initiative '+sgn(init));b.id='shinitgo';b.onclick=rollIni;cl.append(b);box.append(cl)}
   // advantage for the next d20s, and (DM) private rolls
   const bar=el('div','shbar'),seg=el('div','seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','d20 rolls');
   [['','Normal'],['a','Advantage'],['d','Disadvantage']].forEach(([k,n])=>{const b=el('button',null,n);b.setAttribute('aria-pressed',String(sh.adv===k));b.dataset.tip=k?n+' on every d20':'One d20';b.dataset.sub=k?'Shift-click a roll for advantage, Alt-click for disadvantage':'';b.onclick=()=>{sh.adv=k;shRender()};seg.append(b)});bar.append(seg);
   if(mp.role==='dm'){const l=el('label','check note'),cb=el('input');cb.type='checkbox';cb.checked=sh.priv;cb.id='shpriv';cb.onchange=()=>{sh.priv=cb.checked;try{localStorage.setItem('dustmap-rollpriv',sh.priv?'1':'0')}catch(e){}};l.append(cb,' Roll privately');bar.append(l)}
-  if(iniOwner()&&!ini.on){const ib2=el('button','btn sm shinibtn','Initiative');ib2.id='shinistart';ib2.dataset.tip='Start initiative';ib2.dataset.sub='Everyone rolls from their sheet; the order shows at the top';ib2.onclick=iniStart;bar.append(ib2)}
+  if(iniOwner()&&!roomCtx&&!iniOf().on){const ib2=el('button','btn sm shinibtn','Initiative');ib2.id='shinistart';ib2.dataset.tip='Start initiative';ib2.dataset.sub='Everyone rolls from their sheet; the order shows at the top';ib2.onclick=iniStart;bar.append(ib2)}
   box.append(bar);
   const tabs=el('div','shtabs');tabs.setAttribute('role','tablist');
   const TABS=[['act','Actions'],['spl','Spells'],['inv','Inventory'],['chk','Checks'],['dice','Dice']].filter(t=>t[0]!=='spl'||ps&&ps.sp.list.length);if(!TABS.some(t=>t[0]===sh.tab))sh.tab='act';
@@ -4361,54 +4567,94 @@ function shDice(body,c,s){const g=el('div','shdice');
 $('sheet').addEventListener('keydown',e=>{if(e.key==='Escape'){shClose();e.stopPropagation()}});
 window.__sheet={ddbPlay,diceParse,diceRoll,rolls:()=>rolls.map(r=>({...r})),open:shOpen};
 // ================= initiative =================
-// The DM (or anyone playing alone) starts initiative; everyone's "Initiative" rolls from their sheet after that land in the
-// order on the DM's page, and the DM can roll for every other token on the map in one click. The DM's page owns the order
-// and sends it in its presence (ini), so players see the same strip at the top and whose turn it is (a ring on the map).
-// Tokens the DM has hidden stay off the players' copy.
-let ini={on:false,n:0,at:0,list:[],turn:-1,rd:1},iniView=null;
+// The DM (or anyone playing alone) starts initiative; players can't roll it from their sheet until then (the sheet shows the
+// Init modifier as plain text). Each player rolls once per combat unless the DM allows a reroll. The DM rolls for the other
+// tokens through a picker (nothing ticked, the selected token pre-ticked, hidden ones marked) and can add more mid-combat.
+// Initiative is per room (map id, lib.cur on the DM's screen), so a split party can run separate fights. The DM's page owns
+// every room's order and sends them in its presence (ini:{r:{<room>:…}}); each player reads the one for their room. Tokens the
+// DM has hidden stay off the players' copy.
+const inis=new Map();let iniN=0,iniView=null,iniShown=null;
+const iniBlank=()=>({on:false,n:0,at:0,list:[],turn:-1,rd:1,rr:[]});
+// the order for a room (the room on screen when none is given)
+function iniOf(rm){rm=rm||lib.cur;let I=inis.get(rm);if(!I){I=iniBlank();inis.set(rm,I)}return I}
 const iniOwner=()=>mp.role!=='player';
-const iniSort=()=>{const cur=ini.list[ini.turn];ini.list.sort((a,b)=>b.v-a.v||(b.dx||0)-(a.dx||0)||a.nm.localeCompare(b.nm));if(cur)ini.turn=ini.list.indexOf(cur)};
-function iniChanged(){iniSort();if(mp.role==='dm')mp.pres.ini=iniPres();iniRender();shRender()}
-function iniStart(){ini={on:true,n:ini.n+1,at:netNow(),list:[],turn:-1,rd:1};rollPost({w:mp.role==='dm'?'DM':'Initiative',l:'Roll for initiative!',e:'',d:[],t:null,a:'',nat:0,s:null});iniChanged()}
-function iniEnd(){ini.on=false;ini.list=[];ini.turn=-1;iniChanged()}
-// an Initiative roll from anyone's sheet (mine or a peer's) joins the order, replacing that token's earlier roll
-function iniTake(r){if(!iniOwner()||!ini.on||r.l!=='Initiative'||r.t===null||r.priv&&!r.me)return;if(r.ts&&r.ts<ini.at-3000)return;
-  const tk=Number.isInteger(r.s)?st.tokens.find(t=>t.s===r.s):null,c=Number.isInteger(r.s)?charFor(r.s):null;
-  const e={id:tk&&tk.id||'',s:Number.isInteger(r.s)?r.s:null,nm:String(r.w||'Someone').slice(0,24),v:r.t,dx:c?abMod(c.ab[1]):0,hd:tk&&tk.hd?1:0};
-  const i=ini.list.findIndex(q=>e.s!==null?q.s===e.s:q.nm===e.nm);if(i>=0)ini.list[i]={...ini.list[i],v:e.v};else if(ini.list.length<30)ini.list.push(e);iniChanged()}
-// everyone on the map who hasn't rolled: d20 + DEX (from their character, if they have one)
-function iniRest(){const named=new Map();
-  for(const t of st.tokens){if(ini.list.length>=30)break;if(ini.list.some(q=>q.id&&q.id===t.id||!q.npc&&q.s===t.s))continue;   // a character's own roll covers its token
-    if(mp.role==='dm'&&mp.sess&&mp.sess.live&&mp.sess.assign[t.s])continue;   // players roll their own
-    const c=charFor(t.s),dx=c?abMod(c.ab[1]):0,base=c?c.name:tokLabel(t.s),k=(named.get(base)||0)+1;named.set(base,k);
-    const same=st.tokens.filter(q=>(charFor(q.s)?charFor(q.s).name:tokLabel(q.s))===base).length;
-    ini.list.push({id:t.id||'',s:t.s,nm:(same>1?base+' '+k:base).slice(0,24),v:rnd(20)+dx,dx,hd:t.hd?1:0,npc:1})}
-  iniChanged()}
-function iniStep(d){const n=ini.list.length;if(!n)return;if(ini.turn<0){ini.turn=0;ini.rd=1}else{let t=ini.turn+d;if(t>=n){t=0;ini.rd++}if(t<0){t=n-1;ini.rd=Math.max(1,ini.rd-1)}ini.turn=t}iniChanged()}
-// what players get: the visible entries and whose turn it is (-1 when it's a hidden monster's)
-function iniPres(){if(!ini.on)return null;const vis=ini.list.filter(e=>!e.hd),cur=ini.list[ini.turn];
-  return{n:ini.n,rd:ini.rd,c:cur&&!cur.hd?vis.indexOf(cur):-1,l:vis.slice(0,30).map(e=>[e.id,e.s===null?-1:e.s,e.nm,e.v])}}
-function iniPeer(p){let v=null;
+const iniSort=I=>{const cur=I.list[I.turn];I.list.sort((a,b)=>b.v-a.v||(b.dx||0)-(a.dx||0)||a.nm.localeCompare(b.nm));if(cur)I.turn=I.list.indexOf(cur)};
+function iniChanged(){inis.forEach(iniSort);if(mp.role==='dm')mp.pres.ini=iniPres();iniRender();shRender()}
+function iniStart(){if(roomCtx)return;const I=iniOf();Object.assign(I,{on:true,n:++iniN,at:netNow(),list:[],turn:-1,rd:1,rr:[]});iniPick=null;
+  rollPost({w:mp.role==='dm'?'DM':'Initiative',l:'Roll for initiative!',e:'',d:[],t:null,a:'',nat:0,s:null});iniChanged()}
+function iniEnd(){const I=iniOf();Object.assign(I,{on:false,list:[],turn:-1,rr:[]});iniPick=null;iniChanged()}
+// an Initiative roll from anyone's sheet (mine or a peer's) joins the order of the room it was rolled in.
+// A player gets one roll per combat; another one only counts if the DM allowed a reroll (rr). My own rolls (the DM, or solo) always count.
+function iniTake(r){if(!iniOwner()||r.l!=='Initiative'||r.t===null||r.priv&&!r.me)return;
+  const rm=roomOk(r.rm)?r.rm:lib.cur,I=inis.get(rm);if(!I||!I.on)return;if(r.ts&&r.ts<I.at-3000)return;
+  const sk=Number.isInteger(r.s)?r.s:null;let tk=null;if(sk!==null)inRoom(rm,()=>{tk=st.tokens.find(t=>t.s===sk)||null});
+  const c=sk!==null?charFor(sk):null,e={id:tk&&tk.id||'',s:sk,nm:String(r.w||'Someone').slice(0,24),v:r.t,dx:c?abMod(c.ab[1]):0,hd:tk&&tk.hd?1:0};
+  const i=I.list.findIndex(q=>e.s!==null?q.s===e.s:q.nm===e.nm),again=sk!==null&&I.rr.includes(sk);
+  if(i>=0&&!r.me&&!again)return;   // already rolled this combat
+  if(again)I.rr=I.rr.filter(k=>k!==sk);
+  if(i>=0)I.list[i]={...I.list[i],v:e.v};else if(I.list.length<30)I.list.push(e);iniChanged()}
+// the DM lets a player roll again (once)
+function iniReroll(s){const I=iniOf();if(!I.on||!Number.isInteger(s))return;if(!I.rr.includes(s))I.rr.push(s);iniChanged()}
+// may this sheet roll initiative now? Only while initiative is on in its room, and for a player only once (or after a reroll is allowed)
+function iniCanRoll(s){const I=iniNow();if(!I||!I.on)return false;if(iniOwner())return true;const k=s==='me'?mySheet():s;
+  return !I.list.some(e=>e.s===k)||(I.rr||[]).includes(k)}
+// tokens the DM rolls for: everyone on the map on screen without a player who isn't in the order yet
+function iniCands(){const I=iniOf(),a=mp.role==='dm'&&mp.sess&&mp.sess.live?mp.sess.assign||{}:{};
+  return st.tokens.map((t,i)=>({t,i})).filter(({t})=>!a[t.s]&&!I.list.some(q=>q.id&&q.id===t.id||!q.npc&&q.s===t.s))}
+// roll d20 + DEX for the ticked tokens (token indexes on the map on screen); works mid-combat too
+function iniRollFor(idx){const I=iniOf();if(!I.on)return 0;const named=new Map();let n=0;
+  const base=t=>charFor(t.s)?charFor(t.s).name:tokLabel(t.s);
+  I.list.forEach(q=>{if(q.npc){const m=/^(.*?)(?: (\d+))?$/.exec(q.nm);if(m)named.set(m[1],Math.max(named.get(m[1])||0,+(m[2]||1)))}});
+  for(const i of idx){const t=st.tokens[i];if(!t||I.list.length>=30)continue;if(!t.id)t.id=tokId();if(I.list.some(q=>q.id===t.id))continue;
+    const c=charFor(t.s),dx=c?abMod(c.ab[1]):0,b=base(t),same=st.tokens.filter(q=>base(q)===b).length,k=(named.get(b)||0)+1;named.set(b,k);
+    I.list.push({id:t.id,s:t.s,nm:(same>1?b+' '+k:b).slice(0,24),v:rnd(20)+dx,dx,hd:t.hd?1:0,npc:1});n++}
+  if(n)save();iniChanged();return n}
+// the picker: null (closed) or {tick:Set of token ids}
+let iniPick=null;
+function iniPickOpen(){const s=sel&&sel.type==='token'&&tool==='select'?st.tokens[sel.i]:null;iniPick={tick:new Set()};
+  for(const{t}of iniCands())if(t===s){if(!t.id)t.id=tokId();iniPick.tick.add(t.id)}iniRender()}
+function iniStep(d){const I=iniOf(),n=I.list.length;if(!n)return;if(I.turn<0){I.turn=0;I.rd=1}else{let t=I.turn+d;if(t>=n){t=0;I.rd++}if(t<0){t=n-1;I.rd=Math.max(1,I.rd-1)}I.turn=t}iniChanged()}
+// what players get: per room, the visible entries, whose turn it is (-1 when it's a hidden monster's) and who may reroll
+function iniPres1(I){const vis=I.list.filter(e=>!e.hd),cur=I.list[I.turn];
+  return{n:I.n,rd:I.rd,c:cur&&!cur.hd?vis.indexOf(cur):-1,l:vis.slice(0,30).map(e=>[e.id,e.s===null?-1:e.s,e.nm,e.v]),rr:I.rr.slice(0,12)}}
+function iniPres(){const r={};let k=0;for(const[id,I]of inis)if(I.on&&k++<6)r[id]=iniPres1(I);return k?{r,d:lib.cur}:null}
+function iniPeer(p){let v=null;const want=mp.myRoom||(p&&p.d);p=p&&typeof p==='object'&&p.r&&typeof p.r==='object'?p.r[want]:null;
   if(p&&typeof p==='object'&&Array.isArray(p.l)){const l=p.l.slice(0,30).filter(e=>Array.isArray(e)&&e.length===4&&fin(e[3])).map(e=>({id:typeof e[0]==='string'?e[0].slice(0,40):'',s:Number.isInteger(e[1])&&e[1]>=0?e[1]:null,nm:typeof e[2]==='string'?e[2].slice(0,24):'?',v:Math.round(+e[3])}));
-    v={n:fin(p.n)?+p.n:0,rd:fin(p.rd)?Math.max(1,Math.round(+p.rd)):1,turn:Number.isInteger(p.c)&&p.c<l.length?p.c:-1,list:l,on:true}}
+    v={n:fin(p.n)?+p.n:0,rd:fin(p.rd)?Math.max(1,Math.round(+p.rd)):1,turn:Number.isInteger(p.c)&&p.c<l.length?p.c:-1,list:l,on:true,rr:Array.isArray(p.rr)?p.rr.filter(Number.isInteger).slice(0,12):[]}}
   const was=JSON.stringify(iniView);iniView=v;if(JSON.stringify(v)!==was){iniRender();shRender()}}
-const iniNow=()=>iniOwner()?(ini.on?ini:null):iniView;
+const iniNow=()=>{if(!iniOwner())return iniView;const I=inis.get(lib.cur);return I&&I.on?I:null};
 // has this sheet's token rolled yet?
-const iniRolled=s=>{const I=iniNow();if(!I)return true;const k=s==='me'?mySheet():s;return I.list.some(e=>e.s===k)};
-function iniRender(){const box=$('initrk'),I=iniNow();if(!I){box.hidden=true;box.replaceChildren();return}box.hidden=false;box.replaceChildren();
+const iniRolled=s=>{const I=iniNow();if(!I)return true;const k=s==='me'?mySheet():s;return I.list.some(e=>e.s===k)&&!(I.rr||[]).includes(k)};
+function iniRender(){if(roomCtx)return;const box=$('initrk'),I=iniNow();iniShown=lib.cur;if(!I){box.hidden=true;box.replaceChildren();return}box.hidden=false;box.replaceChildren();
   const own=iniOwner(),hd=el('div','ihd');hd.append(el('b',null,'Initiative'),el('span','note',I.turn>=0?'Round '+I.rd:I.list.length?'Waiting to start':'Waiting for rolls'));
   if(own){const b=(t,tip,fn,id)=>{const x=el('button','btn sm',t);x.dataset.tip=tip;x.onclick=fn;if(id)x.id=id;hd.append(x);return x};
-    b('Roll for the rest','Every token without a player rolls d20 + DEX',iniRest,'inirest');
+    const ap=b(iniPick?'Close':'Add tokens…',iniPick?'Close the token list':'Pick which other tokens roll d20 + DEX',()=>{if(iniPick){iniPick=null;iniRender()}else iniPickOpen()},'iniadd');ap.setAttribute('aria-expanded',String(!!iniPick));
     if(I.list.length){b('◀','Back a turn',()=>iniStep(-1),'iniprev').setAttribute('aria-label','Previous turn');b(I.turn<0?'Start':'Next ▶',I.turn<0?'First turn: top of the order':'Next turn',()=>iniStep(1),'ininext')}
     b('End','End combat and clear the order',iniEnd,'iniend')}
-  box.append(hd);const row=el('ol','ilist');
-  if(!I.list.length)row.append(el('li','note',own?'Players roll from their sheet (Init). Use “Roll for the rest” for everyone else.':'Roll initiative from your sheet.'));
+  box.append(hd);
+  if(own&&iniPick){const cands=iniCands(),pk=el('div','inipick');pk.id='inipick';
+    cands.forEach(({t})=>{if(!t.id)t.id=tokId()});for(const id of[...iniPick.tick])if(!cands.some(c=>c.t.id===id))iniPick.tick.delete(id);
+    const tb=el('div','ipbar');const btn=(t,id,fn)=>{const x=el('button','btn sm',t);x.id=id;x.onclick=fn;tb.append(x);return x};
+    btn('Select all','inipall',()=>{cands.forEach(c=>iniPick.tick.add(c.t.id));iniRender()});btn('Clear','inipnone',()=>{iniPick.tick.clear();iniRender()});
+    const go=btn('Roll '+iniPick.tick.size,'iniproll',()=>{const ids=iniPick.tick;const idx=st.tokens.map((t,i)=>ids.has(t.id)?i:-1).filter(i=>i>=0);iniPick=null;iniRollFor(idx)});
+    go.classList.add('primary');go.disabled=!iniPick.tick.size;pk.append(tb);
+    const ul=el('ul','iplist');if(!cands.length)ul.append(el('li','note','Every other token is in the order.'));
+    const base=t=>charFor(t.s)?charFor(t.s).name:tokLabel(t.s),cnt=new Map();
+    cands.forEach(({t})=>{const b=base(t),k=(cnt.get(b)||0)+1;cnt.set(b,k);const same=cands.filter(c=>base(c.t)===b).length;
+      const li=el('li',t.hd?'hid':''),lb=el('label','check'),cb=el('input');cb.type='checkbox';cb.checked=iniPick.tick.has(t.id);cb.dataset.id=t.id;
+      cb.onchange=()=>{if(cb.checked)iniPick.tick.add(t.id);else iniPick.tick.delete(t.id);iniRender()};
+      lb.append(cb,' '+(same>1?b+' '+k:b));if(t.hd)lb.append(el('span','tag','hidden'));li.append(lb);ul.append(li)});
+    pk.append(ul);box.append(pk)}
+  const row=el('ol','ilist');
+  if(!I.list.length)row.append(el('li','note',own?'Players roll from their sheet (Init). Use “Add tokens…” for everyone else.':'Roll initiative from your sheet.'));
   I.list.forEach((e,i)=>{const li=el('li',i===I.turn?'cur':'');if(e.hd)li.classList.add('hid');
     if(own){const v=el('input');v.type='number';v.value=String(e.v);v.setAttribute('aria-label','Initiative for '+e.nm);v.onkeydown=ev=>ev.stopPropagation();
       v.onchange=()=>{const n=Math.round(+v.value);if(Number.isFinite(n)&&Math.abs(n)<100){e.v=n;iniChanged()}};li.append(v)}
     else li.append(el('b',null,String(e.v)));
     li.append(el('span','nm',e.nm+(e.hd?' (hidden)':'')));
-    if(own){const x=el('button','ib','×');x.setAttribute('aria-label','Take '+e.nm+' out');x.onclick=()=>{const cur=ini.list[ini.turn];ini.list.splice(i,1);ini.turn=cur?ini.list.indexOf(cur):-1;if(ini.turn<0&&cur)ini.turn=Math.min(i,ini.list.length-1);iniChanged()};li.append(x)}
+    if(own&&!e.npc&&e.s!==null&&mp.role==='dm'){const on=I.rr.includes(e.s),x=el('button','ib rr','↻');x.setAttribute('aria-label',(on?'Reroll allowed for ':'Let ')+e.nm+(on?'':' roll again'));
+      x.dataset.tip=on?'Reroll allowed':'Allow a reroll';x.dataset.sub=on?'Waiting for '+e.nm+' to roll again':e.nm+' can roll initiative once more';x.setAttribute('aria-pressed',String(on));x.onclick=()=>iniReroll(e.s);li.append(x)}
+    if(own){const x=el('button','ib','×');x.setAttribute('aria-label','Take '+e.nm+' out');x.onclick=()=>{const cur=I.list[I.turn];I.list.splice(i,1);I.turn=cur?I.list.indexOf(cur):-1;if(I.turn<0&&cur)I.turn=Math.min(i,I.list.length-1);iniChanged()};li.append(x)}
     row.append(li)});
   box.append(row);const cur=row.querySelector('.cur');if(cur)cur.scrollIntoView({block:'nearest',inline:'nearest'})}
 // a ring at the feet of whoever's turn it is
@@ -4416,7 +4662,7 @@ function iniDraw(){const I=iniNow();if(!I||I.turn<0)return;const e=I.list[I.turn
   const t=st.tokens.find(t=>e.id?t.id===e.id:e.s!==null&&t.s===e.s);if(!t||!tokSeen(fogView(),t))return;
   const q=(performance.now()%1400)/1400,r=(9+2*Math.sin(q*Math.PI*2))*Z*tsz(t.s)/32*1.4;
   ctx.save();ctx.strokeStyle='#f2c49f';ctx.lineWidth=2;ctx.globalAlpha=.9;ctx.beginPath();ctx.ellipse(t.x*Z,t.y*Z,r,r*.45,0,0,Math.PI*2);ctx.stroke();ctx.restore()}
-window.__ini={get:()=>JSON.parse(JSON.stringify({ini,iniView})),start:iniStart};
+window.__ini={get:()=>JSON.parse(JSON.stringify({ini:iniOf(),rooms:Object.fromEntries(inis),iniView})),start:iniStart,end:iniEnd,rollFor:iniRollFor,canRoll:iniCanRoll,selTok:i=>{setTool('select');sel={type:'token',i};syncUI()}};
 // ================= signs =================
 // A signpost is an object like any other ({k:'sign',x,y,v}) that also carries its message: txt (what the DM typed),
 // lang (a SCRIPTS id) and tr (1 = players may read the plain text under the script). v picks the board: 0 plank, 1 arrow right, 2 arrow left.
@@ -4426,6 +4672,23 @@ window.__ini={get:()=>JSON.parse(JSON.stringify({ini,iniView})),start:iniStart};
 OBJ.push({k:'sign',name:'Signpost',sub:'Hover to read. Double-click to write it.',g:'Signs'});
 SIZE.sign=[13,15];
 ICON.sign='M12 21v-8 M4 4h13l3 3.5-3 3.5H4z';
+ICON.write='M4 20l4-1L19 8l-3-3L5 16z M14 7l3 3';
+// Other props carry writing the same way (txt, lang, tr): an epitaph on a gravestone, a letter among scattered papers,
+// a page of a book. Only signposts show a blank card; the others show nothing until the DM writes on them.
+// m = the card's material, max = longest message.
+const READ={sign:{n:'sign',m:'wood',max:300,ask:'What does the sign say?'},
+  grave:{n:'gravestone',m:'stone',max:300,ask:'What does the headstone say?'},
+  coffin:{n:'coffin',m:'wood',max:300,ask:'What’s carved on the lid?'},
+  dstatue:{n:'statue',m:'stone',max:300,ask:'What’s carved on the plinth?'},
+  banner:{n:'banner',m:'cloth',max:200,ask:'What’s stitched on the banner?'},
+  sigil:{n:'sigil',m:'rune',max:200,ask:'What do the runes say?'},
+  scroll:{n:'scroll',m:'parch',max:1000,ask:'What’s written on the scroll?'},
+  papers:{n:'papers',m:'parch',max:1000,ask:'What do the notes say?'},
+  books:{n:'book',m:'parch',max:1000,ask:'What’s written in the book?'}};
+const readOf=o=>o&&READ[o.k]||null;
+const hasTxt=o=>!!String(o&&o.txt||'').trim();
+// a card is worth showing: there's writing, or it's a blank signpost and the DM is looking
+const readShow=o=>hasTxt(o)||o.k==='sign'&&mp.role!=='player';
 const SCRIPTS=[
  {id:'common',name:'Common',sub:'Plain text, everyone can read it'},
  {id:'abyssal',name:'Abyssal',ink:'#6e1410',sub:'Demons'},
@@ -4484,34 +4747,41 @@ function scriptCanvas(text,id,s=2,maxW=128){const g=glyphs(id),sc=scriptOf(id),g
   return c}
 // ---- the card ----
 let signPin=null,signEd=null,signShown='';
-const signAt=p=>{if(!p)return-1;for(let i=st.objects.length-1;i>=0;i--){const o=st.objects[i];if(o.k!=='sign')continue;const[w,h]=SIZE.sign;if(Math.abs(p[0]-o.x)<=w/2+1&&Math.abs(p[1]-o.y)<=h/2+1)return i}return-1};
-const isSign=i=>i!=null&&i>=0&&st.objects[i]&&st.objects[i].k==='sign';
+const signAt=p=>{if(!p)return-1;for(let i=st.objects.length-1;i>=0;i--){const o=st.objects[i];if(!READ[o.k])continue;const[w,h]=osz(o);if(Math.abs(p[0]-o.x)<=w/2+1&&Math.abs(p[1]-o.y)<=h/2+1)return i}return-1};
+const isSign=i=>i!=null&&i>=0&&!!readOf(st.objects[i]);
 // players (and the DM previewing) can't read a sign standing in fog
 const signHidden=o=>{const f=fogView();return!!f&&fogAt(f,o.x,o.y)};
 function signTarget(){if(signEd&&isSign(signEd.i))return signEd.i;
   if(!$('libmodal').hidden||!$('mpmodal').hidden||!$('modal').hidden)return-1;
-  if(isSign(signPin)&&!signHidden(st.objects[signPin])&&(st.objects[signPin].txt||mp.role!=='player'))return signPin;
-  if(tool==='select'&&sel&&sel.type==='obj'&&isSign(sel.i)&&mp.role!=='player'&&!drag)return sel.i;
+  if(isSign(signPin)&&!signHidden(st.objects[signPin])&&readShow(st.objects[signPin]))return signPin;
+  if(tool==='select'&&sel&&sel.type==='obj'&&isSign(sel.i)&&mp.role!=='player'&&!drag&&readShow(st.objects[sel.i]))return sel.i;
   if(drag||panning||boxSel)return-1;
   if(!['select','measure','ping','pan'].includes(tool)&&mp.role!=='player')return-1;
-  const i=signAt(hover);if(i<0)return-1;const o=st.objects[i];if(signHidden(o))return-1;if(!o.txt&&mp.role==='player')return-1;return i}
+  const i=signAt(hover);if(i<0)return-1;const o=st.objects[i];if(signHidden(o)||!readShow(o))return-1;return i}
 function signCard(o){const card=$('signcard'),pl=$('sgplank'),tr=$('sgtrn'),sc=scriptOf(o.lang),dm=mp.role!=='player'&&!fogPreview,txt=String(o.txt||'');
-  const key=[o.lang,txt,o.tr,dm].join('|');if(key===signShown)return;signShown=key;pl.replaceChildren();tr.replaceChildren();tr.hidden=true;
-  if(!txt.trim()){pl.classList.add('blank');pl.textContent=dm?'A blank sign. Double-click it to write on it.':'';return}
-  pl.classList.remove('blank');
+  const key=[o.k,o.lang,txt,o.tr,dm].join('|');if(key===signShown)return;signShown=key;pl.replaceChildren();tr.replaceChildren();tr.hidden=true;
+  pl.className='plank m-'+readOf(o).m;$('signcard').classList.toggle('wide',readOf(o).m==='parch');
+  if(!txt.trim()){pl.classList.add('blank');pl.textContent=dm?'A blank '+readOf(o).n+'. Double-click it to write on it.':'';return}
   if(sc.id==='common'){pl.textContent=txt}
-  else{pl.append(scriptCanvas(txt,sc.id));tr.hidden=false;const b=document.createElement('b');b.textContent=sc.name;tr.append(b);
+  else{pl.append(scriptCanvas(txt,sc.id,2,readOf(o).m==='parch'?200:128));tr.hidden=false;const b=document.createElement('b');b.textContent=sc.name;tr.append(b);
     if(dm||o.tr)tr.append(document.createTextNode(txt));else tr.append(document.createTextNode('You can’t read this script.'));
     if(dm&&!o.tr){const n=document.createElement('i');n.textContent=' Only you see the translation.';tr.append(n)}}}
 function signTick(){const card=$('signcard'),i=signTarget();cv.classList.toggle('onsign',i>=0&&!signEd&&signAt(hover)===i);
   if(i<0){card.hidden=true;signShown='';signPlaceEd();return}
-  const o=st.objects[i],[w,h]=SIZE.sign;signCard(o);card.hidden=false;
+  const o=st.objects[i],[w,h]=osz(o);signCard(o);card.hidden=false;
   const sx=(o.x-cam.x)*Z,sy=(o.y-h/2-cam.y)*Z-6,cw=card.offsetWidth,ch=card.offsetHeight;
   card.style.left=Math.max(cw/2+8,Math.min(viewW-cw/2-8,sx))+'px';card.style.top=Math.max(ch+8,sy)+'px';signPlaceEd()}
+// a slow twinkle at the corner of a prop that has writing on it, so players know to hover it (signposts don't need one)
+function readMarks(){const t=performance.now()/1000,s=Math.max(1.5,Math.min(4,Z*.9));
+  st.objects.forEach((o,i)=>{if(o.k==='sign'||!READ[o.k]||!hasTxt(o)||signHidden(o))return;const[w,h]=osz(o),x=(o.x+w/2-1)*Z,y=(o.y-h/2+1)*Z;
+    const a=.45+.4*Math.sin(t*2.2+i*1.7),r=s*(1.6+.5*Math.sin(t*2.2+i*1.7));
+    ctx.globalAlpha=a;ctx.fillStyle='#fff3c8';ctx.beginPath();ctx.moveTo(x,y-r*1.6);ctx.lineTo(x+r*.4,y-r*.4);ctx.lineTo(x+r*1.6,y);ctx.lineTo(x+r*.4,y+r*.4);
+    ctx.lineTo(x,y+r*1.6);ctx.lineTo(x-r*.4,y+r*.4);ctx.lineTo(x-r*1.6,y);ctx.lineTo(x-r*.4,y-r*.4);ctx.closePath();ctx.fill()});ctx.globalAlpha=1}
 // ---- the DM's editor: text, script, who can read it, board shape ----
 function signEdit(i){if(!isSign(i)||mp.role==='player')return;signClose();const o=st.objects[i];
   signEd={i,before:JSON.stringify(st),start:JSON.stringify([o.txt||'',o.lang||'common',o.tr||0,o.v])};
-  $('sgtext').value=o.txt||'';$('sglang').value=scriptOf(o.lang).id;$('sgtr').checked=!!o.tr;signSyncEd();$('signedit').hidden=false;signPlaceEd();
+  const r=readOf(o),ta=$('sgtext');ta.maxLength=r.max;ta.placeholder=r.ask;ta.setAttribute('aria-label','Text on the '+r.n);$('sgstyle').hidden=o.k!=='sign';
+  ta.value=o.txt||'';$('sglang').value=scriptOf(o.lang).id;$('sgtr').checked=!!o.tr;signSyncEd();$('signedit').hidden=false;signPlaceEd();
   setTimeout(()=>{$('sgtext').focus();$('sgtext').select()},0)}
 function signSyncEd(){if(!signEd)return;const o=st.objects[signEd.i];if(!o)return;$('sgtrrow').hidden=scriptOf(o.lang).id==='common';
   [...$('sgstyle').children].forEach((b,k)=>b.setAttribute('aria-pressed',String(o.v%3===k)))}
@@ -4520,14 +4790,16 @@ function signClose(){if(!signEd)return;const e=signEd;signEd=null;$('signedit').
   const o=st.objects[e.i];if(o&&JSON.stringify([o.txt||'',o.lang||'common',o.tr||0,o.v])!==e.start){hist.push(e.before);if(hist.length>80)hist.shift();updUndo()}
   if(document.activeElement&&$('signedit').contains(document.activeElement))document.activeElement.blur()}
 function signPlaceEd(){const ed=$('signedit');if(!signEd)return;if(!isSign(signEd.i)){signClose();return}
-  const o=st.objects[signEd.i],[w,h]=SIZE.sign,sx=(o.x-cam.x)*Z,sy=(o.y+h/2-cam.y)*Z+10,ew=ed.offsetWidth,eh=ed.offsetHeight;
+  const o=st.objects[signEd.i],[w,h]=osz(o),sx=(o.x-cam.x)*Z,sy=(o.y+h/2-cam.y)*Z+10,ew=ed.offsetWidth,eh=ed.offsetHeight;
   ed.style.left=Math.max(8,Math.min(viewW-ew-8,sx-ew/2))+'px';ed.style.top=Math.max(64,Math.min(viewH-eh-8,sy))+'px'}
 function signInit(o){if(o.k==='sign'){o.v=0;o.txt=o.txt||'';o.lang=o.lang||'common'}return o}
 {const ls=$('sglang');SCRIPTS.forEach(s=>{const op=document.createElement('option');op.value=s.id;op.textContent=s.name;op.title=s.sub;ls.append(op)});
  ['Plank','Arrow right','Arrow left'].forEach((nm,k)=>{const b=document.createElement('button');const c=document.createElement('canvas');const sp=sprite('sign',k);
    c.width=sp.sw;c.height=sp.sh;const g=c.getContext('2d'),im=g.createImageData(sp.sw,sp.sh);im.data.set(sp.px);g.putImageData(im,0,0);b.append(c);
    b.setAttribute('aria-label',nm);b.dataset.tip=nm;b.onclick=()=>signApply(o=>{o.v=k});$('sgstyle').append(b)});
- $('sgtext').addEventListener('input',e=>signApply(o=>{o.txt=e.target.value.slice(0,300)}));
+ $('sgtext').addEventListener('input',e=>signApply(o=>{o.txt=e.target.value.slice(0,readOf(o).max)}));
+ // the Objects tray tells the DM which props take writing
+ Object.keys(READ).forEach(k=>{const d=OBJ.find(q=>q.k===k);if(d&&k!=='sign'&&!/write on it/.test(d.sub||''))d.sub=(d.sub?d.sub+'. ':'')+'Double-click to write on it'});
  ls.onchange=e=>signApply(o=>{o.lang=e.target.value});$('sgtr').onchange=e=>signApply(o=>{o.tr=e.target.checked?1:0});
  $('sgdone').onclick=signClose;
  $('signedit').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'||(e.key==='Enter'&&(e.ctrlKey||e.metaKey))){e.preventDefault();signClose()}});
@@ -5361,6 +5633,7 @@ OBJ.push({k:'geyser',name:'Fire geyser',sub:'An iron grate that goes off when th
   {k:'keg',name:'Brimstone keg',sub:'Light it to blast a crater, like dynamite',g:'Hell'});
 ICON.portal='M6 21V4h12v17 M3 21h18 M14 12h.5';
 ICON.go='M5 12h12 M12 6l6 6-6 6';
+ICON.move='M3 4h7v16H3z M13 12h8 M18 9l3 3-3 3';
 ICON.link='M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1 M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1';
 const isPortalK=k=>PORTALS.some(p=>p.k===k);
 // ---- size: a door, stairs or hole can cover several squares ({w, h} in squares, 1 to PMAX; left out when 1×1) ----
@@ -5395,11 +5668,22 @@ const objId=()=>'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6
 const portalParty=t=>!!t&&((TOKINFO[t.s]||{}).group==='Party'||!!(mp.sess&&mp.sess.live&&mp.sess.assign[t.s]));
 const cellOf=(x,y)=>[Math.floor(x/GRID),Math.floor(y/GRID)];
 // drawn front-on like the buildings: one square, the cave entrance two
-function portalSprite(k,put,R,E,LN,w,h){const st1=C.stone,st2=C.stoned,dk=C.dark,wd=C.wood,wdd=C.woodd;
-  if(w!==16||h!==16)return portalSpriteBig(k,put,R,E,LN,w,h);
+// a door shows what players can do with it: closed (leads nowhere yet), open (unlocked and leads somewhere) or locked
+const DOOR_CLOSED=0,DOOR_OPEN=1,DOOR_LOCKED=2;
+function doorLook(o){return o.lock?DOOR_LOCKED:o.to?DOOR_OPEN:DOOR_CLOSED}
+function portalSprite(k,put,R,E,LN,w,h,v){const st1=C.stone,st2=C.stoned,dk=C.dark,wd=C.wood,wdd=C.woodd;
+  if(w!==16||h!==16)return portalSpriteBig(k,put,R,E,LN,w,h,v);
   if(k==='door'){R(0,0,16,16,st2);for(let y=0;y<16;y+=3)for(let x=(y/3&1)*2;x<16;x+=4)R(x,y,3,2,st1);
-    R(3,3,10,13,C.door);R(3,3,10,1,mix(C.door,LIGHT,.25));for(const x of [5,8,11])R(x,4,1,12,mix(C.door,DARK,.3));
-    R(4,6,8,1,mix(C.door,LIGHT,.18));R(4,12,8,1,mix(C.door,LIGHT,.18));put(10,9,[214,180,96]);R(2,15,12,1,wdd)}
+    if(v===DOOR_OPEN){   // swung open: a dark way through, the plank leaf folded back against the left jamb
+      R(2,2,12,1,wdd);for(let y=3;y<16;y++)R(3,y,10,1,mix([24,18,20],[70,54,46],(y-3)/14));R(6,13,6,2,mix([70,54,46],[150,116,80],.35));
+      R(3,3,3,13,C.door);R(3,3,3,1,mix(C.door,LIGHT,.25));R(4,4,1,12,mix(C.door,DARK,.3));R(6,4,1,12,[20,14,16]);
+      put(5,6,C.metal);put(5,12,C.metal);put(5,9,[214,180,96]);R(2,15,12,1,wdd)}
+    else{R(3,3,10,13,C.door);R(3,3,10,1,mix(C.door,LIGHT,.25));for(const x of [5,8,11])R(x,4,1,12,mix(C.door,DARK,.3));
+      R(4,6,8,1,mix(C.door,LIGHT,.18));R(4,12,8,1,mix(C.door,LIGHT,.18));put(10,9,[214,180,96]);R(2,15,12,1,wdd);
+      if(v===DOOR_LOCKED){   // barred: an iron bar across both jambs and a brass padlock hanging from it
+        R(1,7,14,2,C.metal);R(1,7,14,1,C.metall);R(1,7,1,2,mix(C.metal,DARK,.35));R(14,7,1,2,mix(C.metal,DARK,.35));
+        put(6,6,C.metall);put(7,5,C.metall);put(8,5,C.metall);put(9,6,C.metall);
+        R(5,9,6,4,[214,180,96]);R(5,9,6,1,[250,224,140]);R(5,12,6,1,[176,132,52]);put(7,10,DARK);put(7,11,DARK);put(8,10,DARK)}}}
   else if(k==='stairsdown'){R(0,0,16,16,st2);R(1,0,14,1,st1);
     for(let j=0;j<6;j++){const y=1+j*2,c=mix(st1,DARK,j*.14);R(2,y,12,2,c);R(2,y,12,1,mix(c,LIGHT,.18))}R(2,13,12,3,dk);R(1,1,1,15,mix(st2,DARK,.2));R(14,1,1,15,mix(st2,DARK,.2))}
   else if(k==='stairsup'){R(1,0,2,16,wdd);R(13,0,2,16,wdd);
@@ -5419,25 +5703,36 @@ function portalSprite(k,put,R,E,LN,w,h){const st1=C.stone,st2=C.stoned,dk=C.dark
   else if(k==='hole'){E(8,8,8,7.5,(x,y)=>x+y<12?mix(C.rockd,LIGHT,.15):C.rockd);E(8,8.5,6,5.6,[52,40,38]);E(8,9.5,4.6,4,[30,22,24]);E(8,10.5,2.8,2.4,[14,10,12])}
   else{R(4,1,1,13,wdd);R(5,1,7,4,[196,86,62]);R(5,1,7,1,[222,120,90]);E(5,14,4,1.6,[242,196,159])}}   // landing: a little flag
 // a door, stairs or hole bigger than one square (w × h pixels): drawn at full size, not scaled up, so it keeps fine detail
-function portalSpriteBig(k,put,R,E,LN,w,h){const st1=C.stone,st2=C.stoned,dk=C.dark,wd=C.wood,wdd=C.woodd,fx=w/16,fy=h/16;
+function portalSpriteBig(k,put,R,E,LN,w,h,v){const st1=C.stone,st2=C.stoned,dk=C.dark,wd=C.wood,wdd=C.woodd,fx=w/16,fy=h/16;
   const bricks=()=>{R(0,0,w,h,st2);for(let y=0;y<h;y+=3)for(let x=(y/3&1)*2;x<w;x+=4)R(x,y,3,2,st1)};
   if(k==='door'){bricks();
     // an arched gate: a stone arch, plank doors (two leaves when it's wide), iron bands and ring pulls
     const m=Math.max(2,Math.round(w*.12)),dx=m,dw=w-2*m,rx=dw/2,ry=Math.min(rx,h*.32),top=Math.max(2,Math.round(h*.1)),sy=top+ry,cx=w/2,bot=h-1;
     E(cx,sy,rx+1.6,ry+1.6,(x,y)=>((x+y)&3)?mix(st1,LIGHT,.12):mix(st2,DARK,.1));R(dx-2,Math.floor(sy),dw+4,bot-Math.floor(sy),mix(st1,LIGHT,.12));   // arch stones
     const inDoor=(x,y)=>x>=dx&&x<dx+dw&&y<bot&&(y>=sy||((x+.5-cx)/rx)**2+((y+.5-sy)/ry)**2<=1);
-    const two=dw>=14,seam=Math.floor(cx);
+    const two=dw>=14,seam=Math.floor(cx),open=v===DOOR_OPEN,lw=Math.max(2,Math.round(dw*(two?.14:.22)));
+    // open: the leaves fold back against the jambs and the arch shows a dark way through, lit a little at the floor
+    const leaf=x=>!open||x<dx+lw||two&&x>=dx+dw-lw;
     for(let y=0;y<bot;y++)for(let x=dx;x<dx+dw;x++){if(!inDoor(x,y))continue;let c=C.door;
+      if(!leaf(x)){const f=(y-sy+ry)/(bot-sy+ry),lit=Math.max(0,1-Math.abs(x+.5-cx)/(dw/2-lw))*Math.max(0,(y-bot+h*.25)/(h*.25));
+        c=mix(mix([24,18,20],[70,54,46],Math.max(0,f)),[150,116,80],lit*.35);if(x===dx+lw||two&&x===dx+dw-lw-1)c=[20,14,16];put(x,y,c);continue}
       if(two&&(x===seam||x===seam-1))c=x===seam?mix(C.door,DARK,.45):mix(C.door,LIGHT,.12);
-      else if(((x-dx)%3)===2)c=mix(C.door,DARK,.3);
+      else if(open?((x-dx)%3)===1:((x-dx)%3)===2)c=mix(C.door,DARK,.3);
       else if(!inDoor(x,y-1))c=mix(C.door,LIGHT,.25);
       put(x,y,c)}
-    const band=y=>{for(let x=dx;x<dx+dw;x++)if(inDoor(x,y)){put(x,y,C.metal);if(inDoor(x,y+1))put(x,y+1,mix(C.metal,DARK,.25))}};
+    const band=y=>{for(let x=dx;x<dx+dw;x++)if(inDoor(x,y)&&leaf(x)){put(x,y,C.metal);if(inDoor(x,y+1))put(x,y+1,mix(C.metal,DARK,.25))}};
     const by0=Math.round(sy+(bot-sy)*.22),by1=Math.round(sy+(bot-sy)*.7);band(by0);band(by1);
-    for(const y of [by0,by1])for(let x=dx+1;x<dx+dw;x+=4)if(inDoor(x,y))put(x,y,C.metall);   // rivets
+    for(const y of [by0,by1])for(let x=dx+1;x<dx+dw;x+=4)if(inDoor(x,y)&&leaf(x))put(x,y,C.metall);   // rivets
     const ry0=Math.round(sy+(bot-sy)*.45),rr=Math.max(1.2,Math.min(2.4,w/24));
-    (two?[seam-2-rr,seam+1+rr]:[dx+dw-3]).forEach(x=>{E(x,ry0,rr,rr,[214,180,96]);E(x,ry0,Math.max(.5,rr-1),Math.max(.5,rr-1),mix(C.door,DARK,.2))});
-    R(dx-2,bot,dw+4,1,wdd)}
+    if(!open)(two?[seam-2-rr,seam+1+rr]:[dx+dw-3]).forEach(x=>{E(x,ry0,rr,rr,[214,180,96]);E(x,ry0,Math.max(.5,rr-1),Math.max(.5,rr-1),mix(C.door,DARK,.2))});
+    R(dx-2,bot,dw+4,1,wdd);
+    if(v===DOOR_LOCKED){   // barred: an iron bar across the whole gate in brackets, and a brass padlock at its middle
+      const bt=Math.max(2,Math.round(h/12)),by=Math.round(sy+(bot-sy)*.36);R(dx-3,by,dw+6,bt,C.metal);R(dx-3,by,dw+6,1,C.metall);R(dx-3,by+bt-1,dw+6,1,mix(C.metal,DARK,.3));
+      for(const x of [dx-3,dx+dw+1])R(x,by-1,2,bt+2,mix(C.metal,DARK,.4));
+      const lw2=Math.max(6,Math.round(w/5)),lh=Math.max(4,Math.round(lw2*.8)),lx=Math.round(cx-lw2/2),ly=by+bt;
+      const sr=Math.max(1.5,lw2*.3);for(let a=0;a<=Math.PI;a+=.08)put(cx-.5-Math.cos(a)*sr,by+.5-Math.sin(a)*sr*1.2,C.metall);   // shackle over the bar
+      R(lx,ly,lw2,lh,[214,180,96]);R(lx,ly,lw2,1,[250,224,140]);R(lx,ly+lh-1,lw2,1,[176,132,52]);R(lx,ly,1,lh,[236,204,120]);
+      const kx=Math.round(cx-.5),ky=ly+Math.max(1,Math.round(lh*.3));R(kx,ky,1,Math.max(2,Math.round(lh*.5)),DARK);if(lw2>=8){put(kx+1,ky,DARK);put(kx-1,ky,DARK)}}}
   else if(k==='stairsdown'){bricks();const sw=Math.max(1,Math.round(fx)),sh=Math.max(2,Math.round(2*fy));
     R(sw,0,w-2*sw,h,st1);const n=Math.max(2,Math.floor((h-4)/sh));
     for(let j=0;j<n;j++){const y=1+j*sh,c=mix(st1,DARK,j/n*.84);R(sw+1,y,w-2*sw-2,sh,c);R(sw+1,y,w-2*sw-2,1,mix(c,LIGHT,.18))}
@@ -5540,12 +5835,87 @@ function portalFollow(id){if(mp.role==='dm'&&(id===lib.cur||roomView(id))){porta
   const s=libGet(id);if(!s)return portalSay('That map could not be read.');portalLast=null;portalFade();libOpen(id,s);portalArrive();save();
   const sp=s.tokens.filter(portalParty).map(t=>[t.x,t.y]);portalLook(sp);portalSay(`Now on “${(libCur()||{}).name||''}”.`)}
 // take the last trip back: they return to where they stood before it
-function portalBack(){const L=portalLast;portalLast=null;if(!L||mp.role==='player')return;const sheets=new Set(L.sheets);
+function portalBack(){const L=portalLast;portalLast=null;if(!L||mp.role==='player')return;if(L.mv)return moveBack(L);const sheets=new Set(L.sheets);
   if(L.split){if(lib.cur!==L.from)return;const s=roomGet(L.to);if(s){s.tokens=s.tokens.filter(t=>!sheets.has(t.s));roomPut(L.to,s)}
     st.tokens=[...st.tokens.filter(t=>!sheets.has(t.s)),...L.before];save();syncUI();return portalSay('Back where they were.')}
   if(lib.cur!==L.to)return;const s=roomGet(L.from);if(!s)return portalSay('That map could not be read.');
   st.tokens=st.tokens.filter(t=>!sheets.has(t.s));save();
   s.tokens=[...s.tokens.filter(t=>!sheets.has(t.s)),...L.before];portalFade();libOpen(L.from,s);mp.walkLast.clear();save();portalSay('Back where they were.')}
+// ---- the DM moves tokens to another map, no door needed ----
+// Pick who goes (party tokens on every map with players on it, or the token you right-clicked) and which map they go to.
+// They arrive at the spot picked, else the map's landing spot, else beside the party already there, else its middle.
+// In a live session each moved player's screen follows their token; the DM's screen stays put (Follow offers the switch).
+let mvEd=null;   // {pre: token ids ticked when it opened}
+// the maps the DM can move tokens from: every room in a live session, else the map on screen
+const moveRooms=()=>mp.role==='dm'?roomIds():[lib.cur];
+const moveMap=id=>id===lib.cur?st:mp.rooms.get(id);
+function moveWho(pre){const out=[];for(const id of moveRooms()){const s=moveMap(id);if(!s)continue;mpIds(s);
+    s.tokens.forEach(t=>{if(portalParty(t)||pre.includes(t.id))out.push({id:t.id,s:t.s,room:id,played:roomPlayed(t)})})}
+  return out.sort((a,b)=>(b.played-a.played)||(a.room===lib.cur?0:1)-(b.room===lib.cur?0:1)||tokName(a.s).localeCompare(tokName(b.s)))}
+const moveAny=()=>mp.role!=='player'&&lib.maps.length>1&&moveWho([]).length>0;
+// i = a token on the map on screen to start with ticked (none = every player)
+function moveOpen(i){if(mp.role==='player'||roomCtx)return;if(lib.maps.length<2)return portalSay('Make another map first, then you can move tokens to it.');
+  portalClose();qClose();const t=i!=null?st.tokens[i]:null;if(t)mpIds(st);
+  const pre=t?[t.id]:moveWho([]).filter(w=>w.played).map(w=>w.id);mvEd={pre:pre.length?pre:moveWho([]).map(w=>w.id)};
+  const who=$('mvwho');who.replaceChildren();const rooms=new Set(moveWho(mvEd.pre).map(w=>w.room));
+  moveWho(mvEd.pre).forEach(w=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=w.id;c.dataset.room=w.room;c.dataset.s=w.s;c.checked=mvEd.pre.includes(w.id);c.onchange=moveSync;
+    const n=document.createElement('span');n.textContent=tokName(w.s)||'A token';l.append(c,n);
+    if(rooms.size>1||w.room!==lib.cur){const r=document.createElement('span');r.className='mvwhere';r.textContent=roomName(w.room);l.append(r)}who.append(l)});
+  const to=$('mvto');to.replaceChildren();const from=t?lib.cur:null;
+  lib.maps.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(m=>{const q=document.createElement('option');q.value=m.id;q.textContent=m.name+(m.id===lib.cur?' (on screen)':'');to.append(q)});
+  // start on a map they aren't on: the first other map for one token, or the DM's map if someone is elsewhere
+  const away=moveWho(mvEd.pre).some(w=>mvEd.pre.includes(w.id)&&w.room!==lib.cur);
+  to.value=!from&&away?lib.cur:(lib.maps.filter(m=>m.id!==lib.cur).sort((a,b)=>a.name.localeCompare(b.name))[0]||{}).id;
+  moveSyncAt();moveSync();$('moveedit').hidden=false;setTimeout(()=>$('mvto').focus(),0)}
+function moveClose(){if(!mvEd)return;mvEd=null;$('moveedit').hidden=true;if(document.activeElement&&$('moveedit').contains(document.activeElement))document.activeElement.blur()}
+const movePicked=()=>[...$('mvwho').querySelectorAll('input:checked')].map(c=>({id:c.value,room:c.dataset.room}));
+function moveSync(){if(!mvEd)return;const to=$('mvto').value,pk=movePicked(),there=pk.filter(w=>w.room===to).length,go=pk.length-there;
+  $('mvgo').disabled=!go||!to;$('mvgo').textContent=go>1?`Move ${go}`:'Move';
+  $('mvnote').textContent=!pk.length?'Tick who goes.':there?(there===pk.length?(pk.length>1?'They are':'That token is')+' already on that map.':`${there} already there will stay put.`):''}
+// the spots on the chosen map to arrive at: its landing spots and doors
+function moveSyncAt(){const at=$('mvat'),id=$('mvto').value,s=id?roomGet(id):null;at.replaceChildren();
+  const opt=(v,t)=>{const q=document.createElement('option');q.value=v;q.textContent=t;at.append(q)};
+  opt('','Automatic (landing spot, else by the party)');opt('mid','The middle of the map');
+  if(s){let n=0;(s.objects||[]).forEach(q=>{const[c,r]=cellOf(q.x,q.y);
+    if(q.k==='landing'){n++;if(q.id)opt(q.id,`Landing spot ${n} (square ${c+1}, ${r+1})`)}
+    else if(isPortalK(q.k)&&q.id)opt(q.id,`Beside the ${portalName(q).toLowerCase()} at square ${c+1}, ${r+1}`)})}
+  at.disabled=!s}
+function moveAnchor(s,at){const objs=s.objects||[];
+  if(at==='mid')return{x:s.cols*GRID/2,y:s.rows*GRID/2};
+  if(at){const q=objs.find(q=>q.id===at);if(q)return isPortalK(q.k)?{x:q.x,y:q.y,door:true,w:pw(q),h:ph(q)}:{x:q.x,y:q.y}}
+  const ld=objs.find(q=>q.k==='landing');if(ld)return{x:ld.x,y:ld.y};
+  const pt=s.tokens.filter(portalParty);if(pt.length)return{x:pt.reduce((a,t)=>a+t.x,0)/pt.length,y:pt.reduce((a,t)=>a+t.y,0)/pt.length};
+  return{x:s.cols*GRID/2,y:s.rows*GRID/2}}
+// picked = [{id, room}] (token id, map it's on now); to = map id; at = '' | 'mid' | a landing spot or door id there
+function moveGo(picked,to,at,quiet){if(mp.role==='player'||roomCtx)return false;const s=roomGet(to);const m=lib.maps.find(m=>m.id===to);if(!s||!m){portalSay('That map could not be read.');return false}
+  const go=picked.filter(w=>w.room!==to),ids=new Set(go.map(w=>w.id)),froms=[...new Set(go.map(w=>w.room))];if(!go.length)return false;
+  // they leave the maps they're on...
+  const movers=[],before=[];
+  for(const f of froms){const run=fn=>f===lib.cur?fn():inRoom(f,fn);run(()=>{const out=st.tokens.filter(t=>ids.has(t.id));if(!out.length)return;
+    before.push({room:f,toks:out.map(t=>({...t}))});movers.push(...out);st.tokens=st.tokens.filter(t=>!ids.has(t.id));save()})}
+  if(!movers.length)return false;
+  // ...and arrive on the next one, replacing any copy of the same character there (party tokens only: a bandit can have many twins)
+  const sheets=new Set(movers.filter(portalParty).map(t=>t.s)),dest=to===lib.cur?st:s,keep=dest.tokens.filter(t=>!sheets.has(t.s)||!portalParty(t)),
+    sp=portalSpots(dest,moveAnchor(dest,at),movers.length,keep),arrived=movers.map((t,k)=>({...t,x:sp[k][0],y:sp[k][1]}));
+  if(mp.role==='dm')arrived.forEach(t=>roomAhead.add(t.id));
+  const replaced=dest.tokens.filter(t=>!keep.includes(t));dest.tokens=[...keep,...arrived];
+  if(to===lib.cur){arrived.forEach(t=>fogWalk(t,[t.x,t.y],[t.x,t.y]));save();portalLook(sp)}
+  else{roomPut(to,s);if(mp.role==='dm')inRoom(to,()=>{if(arrived.map(t=>fogWalk(t,[t.x,t.y],[t.x,t.y])).some(Boolean))save();if(!quiet)bmEmit({f:2,x:Math.round(sp[0][0]),y:Math.round(sp[0][1]),m:`${movers.length>1?'The party':tokName(movers[0].s)||'A token'} arrived.`})})}
+  if(mp.role==='dm'){roomPrune();roomTabs();mpChanged()}
+  portalLast={mv:1,to,before,ids:[...ids],replaced,t:Date.now()};
+  const nm=movers.length===1?(tokName(movers[0].s)||'A token'):movers.length+' tokens';
+  if(!quiet)portalSay(`${nm} moved to “${m.name}”.`,true,to===lib.cur?null:to);syncUI();return true}
+// Take it back: the moved tokens go back to where they stood, and anyone they replaced comes back
+function moveBack(L){const ids=new Set(L.ids),s=roomGet(L.to);if(s){const dest=L.to===lib.cur?st:s;dest.tokens=[...dest.tokens.filter(t=>!ids.has(t.id)),...(L.replaced||[])];if(L.to===lib.cur)save();else roomPut(L.to,s)}
+  for(const b of L.before){const back=s2=>{s2.tokens=[...s2.tokens.filter(t=>!ids.has(t.id)),...b.toks]};
+    if(b.room===lib.cur){back(st);save()}else if(mp.role==='dm'&&mp.rooms.has(b.room))inRoom(b.room,()=>{back(st);save()});else{const s2=roomGet(b.room);if(s2){back(s2);roomPut(b.room,s2)}}}
+  if(mp.role==='dm'){roomTabs();mpChanged()}syncUI();portalSay('Back where they were.')}
+{$('mvto').onchange=()=>{moveSyncAt();moveSync()};
+ $('mvcancel').onclick=moveClose;
+ $('mvgo').onclick=()=>{if(!mvEd)return;const pk=movePicked(),to=$('mvto').value,at=$('mvat').value;moveClose();moveGo(pk,to,at)};
+ $('moveedit').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();moveClose()}});
+ $('moveedit').addEventListener('pointerdown',e=>e.stopPropagation());
+ cv.addEventListener('pointerdown',()=>{if(mvEd)moveClose()})}
 // centre the view on the arrival if it's off screen
 function portalLook(sp){if(roomCtx||!sp.length)return;const x=sp.reduce((a,q)=>a+q[0],0)/sp.length,y=sp.reduce((a,q)=>a+q[1],0)/sp.length;
   const vx=(x-cam.x)*Z,vy=(y-cam.y)*Z;if(vx<80||vy<80||vx>viewW-80||vy>viewH-80){cam.x=x-viewW/Z/2;cam.y=y-viewH/Z/2;clampCam()}}
@@ -5725,6 +6095,54 @@ const trigLive=o=>isZone(o)||isLever(o)||isPlate(o)&&!!o.id&&!!(String(o.msg||''
 function zoneHit(p){if(mp.role==='player'||fogPreview||!p)return-1;for(let i=st.objects.length-1;i>=0;i--)if((isZone(st.objects[i])||isWall(st.objects[i]))&&zoneIn(st.objects[i],p[0],p[1]))return i;return-1}
 const zoneTargets=o=>(o.tg||[]).map(id=>st.objects.find(q=>q.id===id)).filter(zoneLinkable);
 const zoneTokens=o=>(Array.isArray(o.tk)?o.tk:[]).map(id=>st.tokens.find(t=>t.id===id)).filter(Boolean);
+// kt: ids of townsfolk or enemy tokens on this map that die when it goes off (Kill…)
+const zoneKills=o=>(Array.isArray(o.kt)?o.kt:[]).map(id=>st.tokens.find(t=>t.id===id)).filter(Boolean);
+// ---- links to other maps ----
+// xl: [{m: map id, mN: its name (the fallback when ids change after export / import), id: an object's id | t: a token's id, a?}]
+//   a: 'k' kill the token (else a token is hidden until it goes off, then revealed); for a trigger 'on' only switches it on
+//   (else it sets it off, so its message and reveal play in its own room)
+// Made with Link… like a door's: open the other map while linking and click the target there.
+const XL_MAX=24;
+const trigXl=o=>(Array.isArray(o&&o.xl)?o.xl:[]).filter(e=>e&&typeof e==='object'&&(typeof e.m==='string'||typeof e.mN==='string')&&(typeof e.id==='string'||typeof e.t==='string'));
+// the library map a link points at: its id, else a map with its name (fixing the id), else null
+function xlMapId(e){if(lib.maps.some(m=>m.id===e.m))return e.m;const m=e.mN?lib.maps.find(m=>m.name===e.mN):null;if(m){e.m=m.id;return m.id}return null}
+// run fn with map id as the open map (st, lib.cur, W, H), wherever it is: on screen, an open room, or only in the library.
+// A library-only map is read, changed and written back (save() inside fn writes its library copy); roomCtx.lib marks it.
+function inMap(id,fn){if(!id)return;if(id===lib.cur)return fn();const b=roomBase();
+  if(mp.role==='dm'&&id!==b.id&&mp.rooms.has(id))return inRoom(id,fn);
+  const s=id===b.id?b.st:libGet(id);if(!s)return;
+  const was={st,cur:lib.cur,W,H,ctx:roomCtx};st=s;lib.cur=id;W=s.cols*GRID;H=s.rows*GRID;roomCtx=id===b.id?null:{base:b,lib:1};
+  try{return fn()}finally{st=was.st;lib.cur=was.cur;W=was.W;H=was.H;roomCtx=was.ctx}}
+const mapAway=()=>!!(roomCtx&&roomCtx.lib);   // the map in hand is only in the library: nobody is watching it
+// dynamite on a map nobody is watching goes off at once (there's no screen or room to burn a fuse in), chain and all
+function dynNow(o){dynExplode(o);for(let k=0;k<20;k++){const due=fuses.filter(f=>f.o&&f.rm===lib.cur&&st.objects.includes(f.o));if(!due.length)break;
+  fuses=fuses.filter(f=>!due.includes(f));due.forEach(f=>dynExplode(f.o))}}
+// trigger o (on the map in hand) went off (down) or a lever went back up (!down): do its links on other maps.
+// Returns what it did, per map, for the DM's message (and the trigger log).
+function trigCross(o,down,depth,en){const by=new Map(),out=[];
+  trigXl(o).forEach(e=>{const id=xlMapId(e);if(!id||id===lib.cur)return;if(!by.has(id))by.set(id,[]);by.get(id).push(e)});
+  for(const[id,es]of by){const nm=roomName(id);es.forEach(e=>{e.mN=nm});
+    const said=inMap(id,()=>{recTouch();const said=[],cnt={};let ch=false,k=0;const n=(w,c=1)=>{cnt[w]=(cnt[w]||0)+c};
+      for(const e of es){
+        if(typeof e.t==='string'){const i=st.tokens.findIndex(t=>t.id===e.t),t=st.tokens[i];if(!t||!down)continue;
+          if(e.a==='k'){if(killable(t)){tokKill(i,klStyle(t),true);n('killed');ch=true}}
+          else if(t.hd&&!tokPlayed(t)){tokUnhide(t,(k++)*ENT_GAP,ENT[en]?en:entStyle);n('revealed');ch=true}
+          continue}
+        const q=st.objects.find(x=>x.id===e.id);if(!q)continue;
+        if(isDyn(q)){if(down){if(mapAway())dynNow(q);else dynLight([q]);n('fuse');ch=true}}
+        else if(isLight(q)){if(!!q.off===down){if(down)delete q.off;else q.off=1;n(down?'lit':'put out');ch=true}}
+        else if(isPortalK(q.k)){const dr0=o.dr||'lock',dr=down?dr0:dr0==='lock'?'unlock':dr0==='unlock'?'lock':'';
+          if(dr==='lock'&&!q.lock){q.lock=1;n('locked');ch=true}else if(dr==='unlock'&&q.lock){delete q.lock;n('unlocked');ch=true}}
+        else if(isWall(q)){if(!q.off===down){if(down)q.off=1;else delete q.off;n(down?'wall off':'wall on');ch=true}}
+        else if(isTrig(q)){
+          if(e.a==='on'){if(down&&(q.off||q.done)){delete q.off;delete q.done;n('switched on');ch=true}}
+          else if(depth<4&&(down||isLever(q)&&q.v)){delete q.off;delete q.done;zoneFire(q,false,true,depth+1);n(isLever(q)?(down?'pulled':'pushed up'):'set off');ch=true}}}
+      if(ch){objDirty=true;save()}
+      const W2={killed:'killed %',revealed:'revealed %',fuse:'lit % fuse',lit:'lit % light','put out':'put out % light',locked:'locked % door',unlocked:'unlocked % door','wall off':'turned off % invisible wall','wall on':'turned on % invisible wall','switched on':'switched on % trigger','set off':'set off % trigger',pulled:'pulled % lever','pushed up':'pushed % lever back up'};
+      for(const w in cnt){const c=cnt[w];let t=W2[w].replace('%',c);if(c>1&&!/killed|revealed/.test(w))t=t.replace(/(fuse|light|door|wall|trigger|lever)/,'$1s');if(w==='killed'||w==='revealed')t+=c>1?' tokens':' token';said.push(t)}
+      return said});
+    if(said&&said.length)out.push(`on “${nm}” ${said.join(', ')}`)}
+  return out}
 // ---- going off ----
 // a party token moved along path (map points, standing point first): every zone it enters from outside goes off.
 // A token already inside that shuffles around doesn't set it off again.
@@ -5736,15 +6154,22 @@ const zoneWait=[];   // zones waiting for the DM's Fire / Skip
 // the DM's page: where each player-dragged token has been during the drag (start first), so a zone it crosses goes off
 const zonePaths=new Map();
 function zonePathAdd(t,gp){let a=zonePaths.get(t.id);if(!a){a=[[t.x,t.y]];zonePaths.set(t.id,a)}a.push(gp);if(a.length>400)a.splice(1,a.length-400)}
-function zoneTrip(o,t){if(o.ask){zoneWait.push({id:o.id,who:tokName(t.s)||'A party token',rm:lib.cur});zoneAskShow();return}zoneFire(o)}
+function zoneTrip(o,t){if(o.ask){zoneWait.push({id:o.id,who:tokName(t.s)||'A party token',by:trigWho(t),rm:lib.cur});zoneAskShow();return}trigBy=trigWho(t);zoneFire(o)}
 // ---- death triggers ----
 const trigDie=o=>!!o&&o.on==='die';
 const zoneWatched=o=>Array.isArray(o.dk)?o.dk:[];
 // the DM's page (or a room it runs): token t was just killed; every armed trigger watching it goes off (or asks first)
 function zoneDeath(t){if(mp.role==='player'||!t||!t.id)return;
   st.objects.filter(o=>isTrig(o)&&!isLever(o)&&trigDie(o)&&zoneWatched(o).includes(t.id)&&!o.done&&!o.off&&!zoneWait.some(w=>w.id===o.id)).forEach(o=>{
-    if(o.ask){zoneWait.push({id:o.id,who:tokName(t.s)||'A character',die:1,rm:lib.cur});zoneAskShow()}else zoneFire(o,false,true)})}
-function zoneFire(o,test,np){if(mp.role==='player'||!o||st.objects.indexOf(o)<0)return;if(!np)push();const said=[];
+    if(o.ask){zoneWait.push({id:o.id,who:tokName(t.s)||'A character',by:(tokName(t.s)||'A character')+' died',die:1,rm:lib.cur});zoneAskShow()}else{trigBy=(tokName(t.s)||'A character')+' died';zoneFire(o,false,true)}})}
+// every trigger that goes off is recorded for the DM's trigger log: what it changed on each map it touched (diffed from a
+// snapshot of each map taken as it's first touched), so the log can undo it later
+function zoneFire(o,test,np,depth){if(mp.role==='player'||!o||st.objects.indexOf(o)<0)return;
+  if(trigRec){recTouch();return zoneFire0(o,test,np,depth)}
+  const rec=trigRec={maps:new Map(),cant:new Set(),by:trigBy||'DM',said:null,msg:''};trigBy=null;const rm=lib.cur,id=o.id,nm=trigName(o),lv=isLever(o),down=!lv||!o.v;
+  try{recTouch();zoneFire0(o,test,np,depth)}finally{trigRec=null}
+  trigLogFire(rec,rm,id,nm,lv?(down?'pulled':'pushed up'):'fired',test)}
+function zoneFire0(o,test,np,depth){if(!np)push();const said=[];depth=depth||0;
   // a lever flips each pull: pulled down (v 1) it does everything; pushed back up it puts its lights out again, undoes its
   // door lock / unlock and turns its invisible walls back on (one-way things, like fuses and reveals, only happen going down)
   const lv=isLever(o),down=!lv||!o.v;if(lv)o.v=down?1:0;
@@ -5757,12 +6182,18 @@ function zoneFire(o,test,np){if(mp.role==='player'||!o||st.objects.indexOf(o)<0)
   const tks=down?zoneTokens(o).filter(t=>t.hd&&!tokPlayed(t)).sort((a,b)=>a.x-b.x):[];
   if(tks.length){const e=ENT[o.en]?o.en:entStyle;tks.forEach((t,k)=>tokUnhide(t,k*ENT_GAP,e));said.push(`revealed ${tks.length} hidden token${tks.length>1?'s':''}`)}
   if(!o.rep&&!test)o.done=1;
+  // Kill…: the linked townsfolk and enemies die (going down only)
+  const kls=down?zoneKills(o).filter(killable):[];
+  // links on other maps (done before this map saves, so a fixed-up map id in xl is kept)
+  const far=trigCross(o,down,depth,o.en);
   objDirty=true;save();
+  if(kls.length){kls.forEach(t=>{const i=st.tokens.indexOf(t);if(i>=0)tokKill(i,klStyle(t),true)});said.push(`killed ${kls.length} token${kls.length>1?'s':''}`)}
+  said.push(...far);
   if(dyn.length){dynLight(dyn);said.push(`lit ${dyn.length} fuse${dyn.length>1?'s':''}`)}
   const msg=String(o.msg||'').trim().slice(0,ZMSG_MAX);if(msg)bmEmit({f:2,x:Math.round(o.x),y:Math.round(o.y),m:msg});
-  zoneFlash.push({id:o.id,t0:performance.now()});
+  zoneFlash.push({id:o.id,t0:performance.now()});if(trigRec&&!depth){trigRec.said=said.slice();trigRec.msg=msg}
   portalSay(`“${trigName(o)}” ${lv?(down?'was pulled down':'was pushed back up'):'went off'}`+(said.length?': '+said.join(', '):'')+'.'+(msg?` Everyone sees: “${msg}”`:''));
-  if(doors.length&&dr==='go'){const id=doors[0].id,rm=lib.cur;setTimeout(()=>inRoom(rm,()=>{const j=st.objects.findIndex(q=>q.id===id);if(j>=0)portalGo(j)}),msg?900:150)}
+  if(doors.length&&dr==='go'){if(trigRec)trigRec.cant.add('sending the party through the door');const id=doors[0].id,rm=lib.cur;setTimeout(()=>inRoom(rm,()=>{const j=st.objects.findIndex(q=>q.id===id);if(j>=0)portalGo(j)}),msg?900:150)}
   syncUI()}
 // rv 2: clear the squares the DM marked (ra: [[c0,r0,c1,r1],...], inclusive) and nothing else
 const zoneAreas=o=>(Array.isArray(o.ra)?o.ra:[]).filter(a=>Array.isArray(a)&&a.length===4&&a.every(Number.isInteger));
@@ -5785,13 +6216,13 @@ function zoneAskShow(){const card=$('zoneask');const w=zoneWait[0];if(!w){card.h
   const away=mp.role==='dm'&&w.rm&&w.rm!==roomBase().id,m=away?roomGet(w.rm):roomBase().st,o=m&&m.objects.find(q=>q.id===w.id);
   if(!o){zoneWait.shift();return zoneAskShow()}
   $('zatext').textContent=(away?`In “${roomName(w.rm)}”: `:'')+(w.die?`${w.who} died, which sets off “${trigName(o)}”.`:(isLever(o)?`${w.who} wants to pull “${trigName(o)}”.`:`${w.who} stepped ${isPlate(o)?'on':'into'} “${trigName(o)}”.`))+(zoneWait.length>1?` (${zoneWait.length-1} more waiting)`:'');card.hidden=false}
-function zoneAnswer(go){const w=zoneWait.shift();if(w&&go)inRoom(w.rm,()=>{const o=st.objects.find(q=>q.id===w.id);if(o)zoneFire(o)});zoneAskShow()}
+function zoneAnswer(go){const w=zoneWait.shift();if(w)inRoom(w.rm,()=>{const o=st.objects.find(q=>q.id===w.id);if(!o)return;if(go){trigBy=w.by||w.who;zoneFire(o)}else trigLogNote('skip',o,w.by||w.who)});zoneAskShow()}
 // ---- the DM's editor ----
-let zoneEd=null,zoneLinking=false,zoneMarking=false,zoneWatching=false,zoneMarkDrag=null;const zoneFlash=[];
-const zoneKey=o=>JSON.stringify([o.nm,o.w,o.h,o.x,o.y,o.rv,o.ra,o.tg,o.tk,o.en,o.dr,o.msg,o.rep,o.ask,o.done,o.off,o.on,o.dk,(o.tk||[]).map(id=>{const t=st.tokens.find(q=>q.id===id);return t&&t.hd})]);
+let zoneEd=null,zoneLinking=false,zoneMarking=false,zoneWatching=false,zoneKilling=false,zoneMarkDrag=null;const zoneFlash=[];let zoneXlNames=new Map();
+const zoneKey=o=>JSON.stringify([o.nm,o.w,o.h,o.x,o.y,o.rv,o.ra,o.tg,o.tk,o.kt,o.xl,o.en,o.dr,o.msg,o.rep,o.ask,o.done,o.off,o.on,o.dk,(o.tk||[]).map(id=>{const t=st.tokens.find(q=>q.id===id);return t&&t.hd})]);
 const isZoneI=i=>i!=null&&i>=0&&isTrig(st.objects[i]);   // zones and pressure plates share the editor
 function zoneEdit(i){if(!isZoneI(i)||mp.role==='player')return;signClose();portalClose();zoneClose();const o=zoneInit(st.objects[i]);
-  zoneEd={i,before:JSON.stringify(st),start:zoneKey(o)};zoneSync();$('zoneedit').hidden=false;zonePlace()}
+  zoneEd={i,before:JSON.stringify(st),start:zoneKey(o)};zoneXlNames=new Map();zoneSync();$('zoneedit').hidden=false;zonePlace()}
 function zoneSync(){if(!zoneEd)return;const o=st.objects[zoneEd.i];if(!isTrig(o))return;const pl=isPlate(o);
   const lv=isLever(o);$('zoneedit').querySelector('.zsize').hidden=pl||isSq(o);$('zonrow').hidden=lv;const die=!lv&&trigDie(o);
   $('zhead').textContent=lv?'When a player pulls it down (pushed back up, it puts its lights out and undoes its doors and walls):':die?'When it goes off:':pl?'When a party token steps on it:':'When a party token steps in or walks through:';$('zon').value=die?'die':'';$('zon').options[0].textContent=pl?'The party steps on it':'The party steps in';$('zoneedit').setAttribute('aria-label',lv?'Edit lever':pl?'Edit pressure plate':'Edit trigger zone');$('ztest').textContent=lv?(o.v?'Push it back up':'Pull it now'):'Set it off now';
@@ -5800,11 +6231,14 @@ function zoneSync(){if(!zoneEd)return;const o=st.objects[zoneEd.i];if(!isTrig(o)
   $('zw').textContent=zw(o);$('zh').textContent=zh(o);$('zrv').value=String(o.rv===2?2:o.rv?1:0);$('zrep').value=o.rep?'1':'0';$('zask').checked=!!o.ask;$('zoff').checked=!!o.off;
   const tg=zoneTargets(o),n=f=>tg.filter(f).length,parts=[],nd=n(isDyn),nf=n(isFire),nl=n(isLamp),np=n(q=>isPortalK(q.k)),nz=n(isTrig),nw=n(isWall),nt=zoneTokens(o).length;
   if(nd)parts.push(`${nd} dynamite`);if(nf)parts.push(`${nf} fire${nf>1?'s':''}`);if(nl)parts.push(`${nl} lamp${nl>1?'s':''}`);if(np)parts.push(`${np} door${np>1?'s':''}`);if(nz)parts.push(`${nz} trigger${nz>1?'s':''} (switched on)`);if(nw)parts.push(`${nw} invisible wall${nw>1?'s':''} (turned off)`);if(nt)parts.push(`${nt} token${nt>1?'s':''} (hidden until it goes off)`);
-  $('zlinked').textContent=zoneLinking?'Click dynamite, doors, lamps, torches, campfires, invisible walls, other triggers or tokens on the map to link or unlink them. A linked token stays hidden until this goes off.':parts.length?'Linked: '+parts.join(', ')+'.':'Nothing linked yet.';
+  $('zlinked').textContent=zoneLinking?'Click dynamite, doors, lamps, torches, campfires, invisible walls, other triggers or tokens on the map to link or unlink them. A linked token stays hidden until this goes off.':parts.length?'Linked: '+parts.join(', ')+'.':trigXl(o).length?'Linked on other maps:':'Nothing linked yet.';
   const wt=zoneWatched(o).map(id=>st.tokens.find(t=>t.id===id)).filter(Boolean);$('zwatchrow').hidden=!die;
   $('zwatched').textContent=zoneWatching?'Click townsfolk or enemy tokens to watch or stop watching them. It goes off when any of them is killed.':wt.length?'Watching: '+wt.map(t=>tokName(t.s)).join(', ')+'.':'Nobody picked yet.';
   $('zwatch').textContent=zoneWatching?'Done picking':'Pick…';$('zwatch').setAttribute('aria-pressed',String(zoneWatching));$('zoneedit').classList.toggle('watching',zoneWatching);
-  $('zoneedit').classList.toggle('linking',zoneLinking);$('zoneedit').classList.toggle('marking',zoneMarking);
+  $('zoneedit').classList.toggle('linking',zoneLinking);$('zoneedit').classList.toggle('killing',zoneKilling);
+  const kt=zoneKills(o);$('zkill').textContent=zoneKilling?'Done picking':'Kill…';$('zkill').setAttribute('aria-pressed',String(zoneKilling));
+  $('zkilled').hidden=!zoneKilling&&!kt.length;$('zkilled').textContent=zoneKilling?'Click townsfolk or enemy tokens it kills when it goes off. For another map, open it from the Maps dialog while this is on.':kt.length?'Kills: '+kt.map(t=>tokName(t.s)).join(', ')+'.':'';
+  zoneXlSync(o);$('zoneedit').classList.toggle('marking',zoneMarking);
   const ar=zoneAreas(o),sq=ar.reduce((a,[c0,r0,c1,r1])=>a+(c1-c0+1)*(r1-r0+1),0);$('zmarkrow').hidden=o.rv!==2;$('zclear').hidden=zoneMarking||!ar.length;
   $('zmarked').textContent=zoneMarking?'Drag over the squares it reveals. Click an area to remove it.':ar.length?`${ar.length} area${ar.length>1?'s':''}, ${sq} square${sq>1?'s':''}.`:'Nothing marked yet.';
   $('zmark').textContent=zoneMarking?'Done marking':'Mark area…';$('zmark').setAttribute('aria-pressed',String(zoneMarking));
@@ -5812,10 +6246,21 @@ function zoneSync(){if(!zoneEd)return;const o=st.objects[zoneEd.i];if(!isTrig(o)
   $('zdrrow').hidden=!np;$('zdr').value=o.dr||'lock';$('zenrow').hidden=!nt;$('zen').value=ENT[o.en]?o.en:entStyle;
   $('zfirenote').hidden=lv||!tg.some(q=>isLight(q)&&!q.off);
   $('zspent').hidden=!o.done}
-function zoneApply(fn){if(!zoneEd||!isZoneI(zoneEd.i))return;const o=st.objects[zoneEd.i];fn(o);
+// the editor's list of links to other maps: what each one is (read from that map once per editor), what it does, ×
+function zoneXlName(e){const id=xlMapId(e),key=(id||'?')+'|'+(e.id||'t:'+e.t);if(zoneXlNames.has(key))return zoneXlNames.get(key);
+  let r={nm:'(gone)',gone:true,trig:false};const m=id?(mp.role==='dm'?roomGet(id):(id===lib.cur?st:libGet(id))):null;
+  if(m){if(e.t){const t=m.tokens.find(t=>t.id===e.t);if(t)r={nm:tokName(t.s)+(e.a==='k'?' (kill)':' (hidden until it goes off)'),gone:false}}
+    else{const q=m.objects.find(q=>q.id===e.id);if(q)r={nm:isTrig(q)?trigName(q):isWall(q)?(q.nm||'Invisible wall'):isPortalK(q.k)?portalName(q):((OBJ.find(x=>x.k===q.k)||{}).name||q.k),gone:false,trig:isTrig(q)}}}
+  zoneXlNames.set(key,r);return r}
+function zoneXlSync(o){const ul=$('zxl'),xl=trigXl(o);ul.hidden=!xl.length;ul.replaceChildren();
+  xl.forEach((e,i)=>{const r=zoneXlName(e),li=el('li',r.gone?'gone':'');const nm=el('span','nm','On “'+(e.mN||roomName(e.m))+'”: '+r.nm);nm.title=nm.textContent;li.append(nm);
+    if(r.trig){const sl=el('select');sl.setAttribute('aria-label','What it does to '+r.nm);[['','Set it off'],['on','Switch it on']].forEach(([v,t])=>{const op=el('option',null,t);op.value=v;sl.append(op)});sl.value=e.a==='on'?'on':'';
+      sl.onchange=()=>zoneApply(o=>{const x=trigXl(o)[i];if(x){if(sl.value)x.a='on';else delete x.a}});li.append(sl)}
+    const x=el('button','ib','×');x.setAttribute('aria-label','Unlink '+r.nm);x.onclick=()=>zoneApply(o=>{const l=trigXl(o);l.splice(i,1);o.xl=l});li.append(x);ul.append(li)})}
+function zoneApply(fn){if(!zoneEd||!isZoneI(zoneEd.i))return;const o=st.objects[zoneEd.i];fn(o);if(Array.isArray(o.kt)&&!o.kt.length)delete o.kt;if(Array.isArray(o.xl)&&!o.xl.length)delete o.xl;
   ['rep','ask','done','off','on'].forEach(k=>{if(!o[k])delete o[k]});if(!trigDie(o)||Array.isArray(o.dk)&&!o.dk.length)delete o.dk;if(Array.isArray(o.ra)&&!o.ra.length)delete o.ra;if(Array.isArray(o.tk)&&!o.tk.length){delete o.tk;delete o.en}if(!o.msg)delete o.msg;if(!o.dr||o.dr==='lock')delete o.dr;
   objDirty=true;zoneSync();save()}
-function zoneClose(){if(!zoneEd)return;const e=zoneEd;zoneEd=null;zoneLinking=false;zoneMarking=false;zoneWatching=false;zoneMarkDrag=null;$('zoneedit').hidden=true;const o=st.objects[e.i];
+function zoneClose(){if(!zoneEd)return;const e=zoneEd;zoneEd=null;zoneLinking=false;zoneMarking=false;zoneWatching=false;zoneKilling=false;zoneMarkDrag=null;$('zoneedit').hidden=true;const o=st.objects[e.i];
   if(o&&zoneKey(o)!==e.start){hist.push(e.before);if(hist.length>80)hist.shift();updUndo()}
   if(document.activeElement&&$('zoneedit').contains(document.activeElement))document.activeElement.blur()}
 function zonePlace(){const ed=$('zoneedit');if(!zoneEd)return;if(!isZoneI(zoneEd.i)){zoneClose();return}
@@ -5868,14 +6313,17 @@ function zoneDraw(){if(mp.role==='player'||fogPreview)return;const now=performan
   if(trigDie(z))zoneWatched(z).map(id=>st.tokens.find(t=>t.id===id)).filter(Boolean).forEach(t=>{const tx=t.x*Z,ty=(t.y-12)*Z;ctx.setLineDash([2,4]);ctx.strokeStyle='rgba(29,27,34,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(tx,ty);ctx.stroke();
     ctx.strokeStyle='#ff7a6a';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ff7a6a';ctx.lineWidth=2;{const k=tsz(t.s)/32;ctx.strokeRect((t.x-13*k)*Z,(t.y-31*k)*Z,26*k*Z,(31*k+3)*Z)}
     ctx.font='600 11px "Work Sans", system-ui, sans-serif';ctx.fillStyle='rgba(29,27,34,.85)';ctx.beginPath();const kk=tsz(t.s)/32;ctx.roundRect((t.x-13*kk)*Z,(t.y-31*kk)*Z-18,16,16,4);ctx.fill();ctx.fillStyle='#ffb0a6';ctx.fillText('☠',(t.x-13*kk)*Z+3,(t.y-31*kk)*Z-6)});
+  zoneKills(z).forEach(t=>{const tx=t.x*Z,ty=(t.y-12)*Z,k=tsz(t.s)/32;ctx.setLineDash([3,3]);ctx.strokeStyle='rgba(29,27,34,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(tx,ty);ctx.stroke();
+    ctx.strokeStyle='#ff5a4a';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ff5a4a';ctx.lineWidth=2;ctx.strokeRect((t.x-13*k)*Z,(t.y-31*k)*Z,26*k*Z,(31*k+3)*Z);
+    ctx.font='600 11px "Work Sans", system-ui, sans-serif';ctx.fillStyle='rgba(29,27,34,.85)';ctx.beginPath();ctx.roundRect((t.x+13*k)*Z-16,(t.y-31*k)*Z-18,16,16,4);ctx.fill();ctx.fillStyle='#ff8a7a';ctx.fillText('✕',(t.x+13*k)*Z-13,(t.y-31*k)*Z-6)});
   zoneTokens(z).forEach(t=>{const tx=t.x*Z,ty=(t.y-12)*Z;ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(29,27,34,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(tx,ty);ctx.stroke();
     ctx.strokeStyle='#ffb4d8';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ffb4d8';ctx.lineWidth=2;const k=tsz(t.s)/32;ctx.strokeRect((t.x-13*k)*Z,(t.y-31*k)*Z,26*k*Z,(31*k+3)*Z)})}
 {$('zname').oninput=e=>zoneApply(o=>{o.nm=e.target.value.slice(0,40)});
  $('zmsg').oninput=e=>zoneApply(o=>{o.msg=e.target.value.slice(0,ZMSG_MAX)});
  $('zrv').onchange=e=>{zoneApply(o=>{o.rv=+e.target.value});const o=zoneEd&&st.objects[zoneEd.i];if(o&&o.rv===2&&!zoneAreas(o).length){zoneMarking=true;zoneLinking=false;zoneSync()}};
- $('zmark').onclick=()=>{zoneMarking=!zoneMarking;zoneLinking=zoneWatching=false;zoneMarkDrag=null;zoneSync()};
+ $('zmark').onclick=()=>{zoneMarking=!zoneMarking;zoneLinking=zoneWatching=zoneKilling=false;zoneMarkDrag=null;zoneSync()};
  $('zon').onchange=e=>{zoneApply(o=>{if(e.target.value==='die')o.on='die';else delete o.on});const o=zoneEd&&st.objects[zoneEd.i];if(o&&trigDie(o)&&!zoneWatched(o).length){zoneWatching=true;zoneLinking=zoneMarking=false;zoneSync()}};
- $('zwatch').onclick=()=>{zoneWatching=!zoneWatching;zoneLinking=zoneMarking=false;zoneMarkDrag=null;zoneSync()};
+ $('zwatch').onclick=()=>{zoneWatching=!zoneWatching;zoneLinking=zoneMarking=zoneKilling=false;zoneMarkDrag=null;zoneSync()};
  $('zclear').onclick=()=>zoneApply(o=>{o.ra=[]});
  $('zrep').onchange=e=>zoneApply(o=>{o.rep=e.target.value==='1'?1:0;if(o.rep)o.done=0});
  $('zask').onchange=e=>zoneApply(o=>{o.ask=e.target.checked?1:0});
@@ -5883,11 +6331,12 @@ function zoneDraw(){if(mp.role==='player'||fogPreview)return;const now=performan
  $('zdr').onchange=e=>zoneApply(o=>{o.dr=e.target.value});
  $('zen').onchange=e=>zoneApply(o=>{o.en=ENT[e.target.value]?e.target.value:'u'});
  $('zwm').onclick=()=>zoneResize(-1,0);$('zwp').onclick=()=>zoneResize(1,0);$('zhm').onclick=()=>zoneResize(0,-1);$('zhp').onclick=()=>zoneResize(0,1);
- $('zlink').onclick=()=>{zoneLinking=!zoneLinking;zoneMarking=zoneWatching=false;zoneSync()};
+ $('zlink').onclick=()=>{zoneLinking=!zoneLinking;zoneMarking=zoneWatching=zoneKilling=false;zoneSync()};
+ $('zkill').onclick=()=>{zoneKilling=!zoneKilling;zoneLinking=zoneMarking=zoneWatching=false;zoneMarkDrag=null;zoneSync()};
  $('zrearm').onclick=()=>zoneApply(o=>{o.done=0});
  $('ztest').onclick=()=>{if(zoneEd){zoneFire(st.objects[zoneEd.i],true);zoneSync()}};$('zdone').onclick=zoneClose;
  $('zafire').onclick=()=>zoneAnswer(true);$('zaskip').onclick=()=>zoneAnswer(false);
- $('zoneedit').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();if(zoneLinking||zoneMarking||zoneWatching){zoneLinking=zoneMarking=zoneWatching=false;zoneMarkDrag=null;zoneSync()}else zoneClose()}});
+ $('zoneedit').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();if(zoneLinking||zoneMarking||zoneWatching||zoneKilling){zoneLinking=zoneMarking=zoneWatching=zoneKilling=false;zoneMarkDrag=null;zoneSync()}else zoneClose()}});
  $('zoneedit').addEventListener('pointerdown',e=>e.stopPropagation());
  // linking: clicks on the map pick objects instead of doing what the tool does
  cv.addEventListener('pointerdown',e=>{if(!zoneEd)return;
@@ -5895,6 +6344,10 @@ function zoneDraw(){if(mp.role==='player'||fogPreview)return;const now=performan
    if(zoneWatching&&e.button===0){e.stopImmediatePropagation();e.preventDefault();const p=toMap(e);
      for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(!tokUnder(t,p))continue;if(!killable(t))return;
        if(!t.id)t.id=tokId();zoneApply(o=>{const l=zoneWatched(o).filter(id=>st.tokens.some(x=>x.id===id));o.dk=l.includes(t.id)?l.filter(id=>id!==t.id):[...l,t.id]});return}
+     return}
+   if(zoneKilling&&e.button===0){e.stopImmediatePropagation();e.preventDefault();const p=toMap(e);
+     for(let i=st.tokens.length-1;i>=0;i--){const t=st.tokens[i];if(!tokUnder(t,p))continue;if(!killable(t))return;
+       if(!t.id)t.id=tokId();zoneApply(o=>{const l=(Array.isArray(o.kt)?o.kt:[]).filter(id=>st.tokens.some(x=>x.id===id));o.kt=l.includes(t.id)?l.filter(id=>id!==t.id):[...l,t.id]});return}
      return}
    if(!zoneLinking||e.button!==0){if(e.button===0)zoneClose();return}
    e.stopImmediatePropagation();e.preventDefault();const p=toMap(e);let j=-1;
@@ -5910,6 +6363,109 @@ function zoneDraw(){if(mp.role==='player'||fogPreview)return;const now=performan
    fresh.forEach(zoneInit);objDirty=true;save();if(st.objects.length-zoneN===1)zoneEdit(zoneN)});
  cv.addEventListener('dblclick',e=>{if(tool!=='select'||mp.role==='player')return;const p=toMap(e),h=hit(p);if(h&&h.type==='obj'&&isZoneI(h.i)){e.preventDefault();setObjSel([h.i]);zoneEdit(h.i);syncUI()}});
  window.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target!==document.body&&e.target.tagName!=='CANVAS')return;if(tool==='select'&&sel&&sel.type==='obj'&&isZoneI(sel.i)&&mp.role!=='player'){e.preventDefault();zoneEdit(sel.i)}})}
+// ---- linking a trigger to things on another map ----
+// While a trigger's editor is linking (Link…) or picking tokens to kill (Kill…), opening another map (Maps dialog or a
+// room tab) carries the linking over: the next click there picks the target, the link is written into the trigger's map
+// ({m, mN, id|t, a?} in xl), and the DM goes back to the trigger with its editor open. Esc or Cancel stops.
+let trigLink=null;   // {map: the trigger's map id, id: the trigger's id, kill: picking tokens to kill}
+function trigLinkCarry(to){if(trigLink&&to===trigLink.map){trigLink=null;return}
+  if(!zoneEd||!(zoneLinking||zoneKilling)||roomCtx||to===lib.cur)return;const o=st.objects[zoneEd.i];if(!isTrig(o))return;if(!o.id)o.id=objId();
+  trigLink={map:lib.cur,id:o.id,kill:zoneKilling,nm:trigName(o)};zoneClose();save()}
+function trigLinkSay(){if(!trigLink||trigLink.map===lib.cur)return;
+  portalSay(trigLink.kill?`Click a townsfolk or enemy token here that “${trigLink.nm}” kills. Esc cancels.`:`Click what “${trigLink.nm}” links to here: dynamite, a door, a light, an invisible wall, a trigger or a token (it stays hidden until it goes off). Esc cancels.`,false,null,trigLinkCancel)}
+function trigLinkCancel(){trigLink=null;portalSay('')}
+function trigLinkAt(p){const L=trigLink;if(!L||L.map===lib.cur)return;let e=null,what='';
+  for(let i=st.tokens.length-1;i>=0&&!e;i--){const t=st.tokens[i];if(!tokUnder(t,p))continue;
+    if(L.kill?!killable(t):tokPlayed(t))return portalSay(L.kill?'Only townsfolk and enemies can be killed that way.':'A token someone plays can’t be linked.',false,null,trigLinkCancel);
+    if(!t.id)t.id=tokId();e={t:t.id};if(L.kill)e.a='k';else if(!t.hd){push();t.hd=1;delete t.rv;delete t.re}what=tokName(t.s)}
+  if(!e&&L.kill)return;
+  if(!e)for(const zz of[false,true]){for(let i=st.objects.length-1;i>=0;i--){const q=st.objects[i];if(!zoneLinkable(q)||(isZone(q)||isWall(q))!==zz)continue;const[w,h]=osz(q),m=zz?0:3;
+      if(Math.abs(p[0]-q.x)<=w/2+m&&Math.abs(p[1]-q.y)<=h/2+m){if(!q.id)q.id=objId();e={id:q.id};what=isTrig(q)?trigName(q):isWall(q)?(q.nm||'Invisible wall'):isPortalK(q.k)?portalName(q):((OBJ.find(x=>x.k===q.k)||{}).name||q.k);break}}if(e)break}
+  if(!e)return;objDirty=true;save();
+  const here=lib.cur,hereN=(libCur()||{}).name||'';e.m=here;e.mN=hereN;
+  const src=mp.role==='dm'?roomGet(L.map):libGet(L.map),o=src&&src.objects.find(q=>q.id===L.id);if(!o){trigLink=null;return portalSay('That trigger is gone, so nothing was linked.')}
+  const l=trigXl(o),j=l.findIndex(x=>xlMapId(x)===here&&(e.t?x.t===e.t&&(x.a==='k')===(e.a==='k'):x.id===e.id)),un=j>=0;
+  if(un)l.splice(j,1);else if(l.length<XL_MAX)l.push(e);o.xl=l;if(!o.xl.length)delete o.xl;libStoreMap(L.map,src);trigLink=null;
+  // back to the trigger, its editor open
+  if(!(mp.role==='dm'&&roomView(L.map)))libOpen(L.map,libGet(L.map));
+  const k=st.objects.findIndex(q=>q.id===L.id);if(k>=0){setTool('select');setObjSel([k]);syncUI();zoneEdit(k)}
+  portalSay(un?`Unlinked ${what} on “${hereN}”.`:`Linked: “${L.nm}” ${e.a==='k'?'kills':'reaches'} ${what} on “${hereN}”.`)}
+{cv.addEventListener('pointerdown',e=>{if(!trigLink||trigLink.map===lib.cur||e.button!==0||mp.role==='player')return;e.stopImmediatePropagation();e.preventDefault();trigLinkAt(toMap(e))},true);
+ window.addEventListener('keydown',e=>{if(trigLink&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();trigLinkCancel()}},true)}
+// ================= trigger log (DM only) =================
+// A history of triggers on the DM's page, like the roll history: time, map, trigger, who set it off (or DM) and what
+// changed, on every map it reached. Skipped "Ask me first" cards and pulls on jammed levers are logged too. Each entry has
+// Go to (opens that map at the trigger) and Undo (puts back what it changed on each map and re-arms it; what can't be
+// undone, like a blast, is named). It lives only on the DM's page (localStorage 'dustmap-triglog'), never in a shared
+// document or presence, so players never get it.
+const TLOG_KEY='dustmap-triglog',TLOG_MAX=60;let trigRec=null,trigBy=null,tlog=[],tlogOpen=false,tlogN=0;
+try{const a=JSON.parse(localStorage.getItem(TLOG_KEY)||'[]');if(Array.isArray(a))tlog=a.filter(e=>e&&typeof e==='object'&&fin(e.n)).slice(-TLOG_MAX);tlogN=Math.max(0,...tlog.map(e=>+e.n))}catch(e){}
+function tlogSave(){try{localStorage.setItem(TLOG_KEY,JSON.stringify(tlog))}catch(e){}}
+const trigWho=t=>{const n=tokName(t.s)||'A party token',a=mp.sess&&mp.sess.live&&mp.sess.assign[t.s];return a&&a!==mp.me?`${n} (${mpName(a)})`:n};
+// a light snapshot of the map in hand: the fields triggers change on objects that have ids, tokens with ids, the fog
+function trigSnap(){const o={},t={};st.objects.forEach(q=>{if(q.id)o[q.id]={k:q.k,off:q.off,lock:q.lock,done:q.done,v:isLever(q)?q.v:undefined}});
+  st.tokens.forEach(q=>{if(q.id)t[q.id]=JSON.stringify(q)});return{o,t,fog:st.fog,ops:st.ops.length}}
+function recTouch(){if(trigRec&&!trigRec.maps.has(lib.cur))trigRec.maps.set(lib.cur,trigSnap())}
+const TF=['off','lock','done','v'];
+// what changed on the map in hand since snapshot b, and what of it can't be undone
+function trigDiff(b,cant,id){const a=trigSnap(),c={objs:[],shows:[],kills:[],fog:[]};
+  for(const k in b.o){const x=b.o[k],y=a.o[k];
+    if(!y){cant.add(x.k==='dynamite'?'the dynamite blast':'what a blast destroyed');continue}
+    if(x.k==='dynamite'&&fuses.some(f=>f.o&&f.o.id===k&&f.rm===id))cant.add('the dynamite blast');
+    TF.forEach(f=>{if(x[f]!==y[f])c.objs.push([k,f,x[f]===undefined?null:x[f]])})}
+  if(a.ops>b.ops)cant.add('the dynamite blast');
+  for(const k in b.t){const x=JSON.parse(b.t[k]);if(!a.t[k]){c.kills.push(b.t[k]);continue}const y=JSON.parse(a.t[k]);if(!!x.hd!==!!y.hd)c.shows.push(k)}
+  const C=st.cols*st.rows;if(b.fog&&b.fog.length===C)for(let i=0;i<C;i++)if(b.fog[i]==='1'&&(!a.fog||a.fog[i]!=='1'))c.fog.push(i);
+  return c}
+function trigLogFire(rec,rm,id,nm,act,test){if(mp.role==='player')return;const ch=[];
+  for(const[m,b]of rec.maps)inMap(m,()=>{const c=trigDiff(b,rec.cant,m);if(c.objs.length||c.shows.length||c.kills.length||c.fog.length)ch.push({m,mN:roomName(m),...c})});
+  if(ch.some(c=>c.kills.length))rec.cant.add('the blood left where tokens died');
+  trigLogPush({kind:act,rm,id,nm,by:rec.by,said:(rec.said||[]).slice(0,12),msg:rec.msg||'',ch,cant:[...rec.cant],test:test?1:0})}
+// a skipped Ask me first card, or a pull on a jammed lever: nothing changed, so there's nothing to undo
+function trigLogNote(kind,o,by){if(mp.role==='player')return;trigLogPush({kind,rm:lib.cur,id:o.id,nm:trigName(o),by:by||'DM',said:[],msg:'',ch:[],cant:[]})}
+function trigLogPush(e){e.n=++tlogN;e.at=Date.now();e.mN=roomName(e.rm);tlog.push(e);if(tlog.length>TLOG_MAX)tlog.shift();tlogSave();tlogRender()}
+// Undo: put back each change on each map (re-hiding revealed squares and tokens, bringing killed tokens back), which re-arms it
+function trigUndo(n){const e=tlog.find(x=>x.n===n);if(!e||e.undone||!e.ch.length)return;
+  for(const c of e.ch){const id=lib.maps.some(m=>m.id===c.m)?c.m:(lib.maps.find(m=>m.name===c.mN)||{}).id;if(!id)continue;
+    inMap(id,()=>{if(!roomCtx)push();
+      c.objs.forEach(([k,f,v])=>{const q=st.objects.find(x=>x.id===k);if(!q)return;if(v===null)delete q[f];else q[f]=v});
+      c.shows.forEach(k=>{const t=st.tokens.find(x=>x.id===k);if(t&&!tokPlayed(t)){t.hd=1;delete t.rv;delete t.re}});
+      c.kills.forEach(j=>{const t=JSON.parse(j);if(!st.tokens.some(x=>x.id===t.id))st.tokens.push(t)});
+      if(c.fog.length){const C=st.cols*st.rows,f=(st.fog&&st.fog.length===C?st.fog:'0'.repeat(C)).split('');c.fog.forEach(i=>{if(i<C)f[i]='1'});st.fog=f.join('')}
+      objDirty=true;save()})}
+  e.undone=1;tlogSave();tlogRender();syncUI();
+  portalSay(`Undid “${e.nm}”${e.mN&&e.rm!==lib.cur?' on “'+e.mN+'”':''}.`+(e.cant.length?` Couldn’t undo ${e.cant.join(', ')}.`:''))}
+// Go to: open that map (a room tab, or from the library) with the trigger selected and in view
+function trigGoTo(n){const e=tlog.find(x=>x.n===n);if(!e)return;let id=lib.maps.some(m=>m.id===e.rm)?e.rm:(lib.maps.find(m=>m.name===e.mN)||{}).id;
+  if(!id)return portalSay('That map is gone.');
+  if(id!==lib.cur){if(!(mp.role==='dm'&&roomView(id))&&!libOpen(id,libGet(id)))return}
+  const j=st.objects.findIndex(q=>q.id===e.id);if(j<0)return portalSay(`“${e.nm}” isn’t on this map any more.`);
+  const o=st.objects[j];setTool('select');setObjSel([j]);cam.x=o.x-viewW/Z/2;cam.y=o.y-viewH/Z/2;clampCam();syncUI()}
+const tlogTime=t=>{const d=new Date(t);return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+const TL_ACT={fired:'went off',pulled:'was pulled down','pushed up':'was pushed back up',skip:'was skipped (Ask me first)',jam:'is jammed: the pull did nothing'};
+function tlogRender(){const btn=$('tlogbtn'),box=$('triglog');if(!btn)return;const own=mp.role!=='player';
+  $('tlogn').textContent=tlog.length?String(tlog.length):'';box.hidden=!own||!tlogOpen;btn.setAttribute('aria-expanded',String(tlogOpen&&own));if(box.hidden)return;
+  box.replaceChildren();const hd=el('div','tlhd');hd.append(el('b',null,'Trigger log'));
+  if(tlog.length){const c=el('button','btn ghost sm','Clear');c.id='tlogclear';c.onclick=()=>{tlog=[];tlogSave();tlogRender()};hd.append(c)}
+  const x=el('button','ib','×');x.setAttribute('aria-label','Close the trigger log');x.onclick=()=>{tlogOpen=false;tlogRender()};hd.append(x);box.append(hd);
+  if(!tlog.length){box.append(el('p','note','Nothing has gone off yet. Triggers, plates and levers show up here, with what they changed. Only you see this.'));return}
+  const ul=el('ul','tllist');
+  for(const e of tlog.slice().reverse()){const li=el('li','tl'+(e.undone?' undone':'')+(e.kind==='skip'||e.kind==='jam'?' quiet':''));li.dataset.n=e.n;
+    const top=el('div','tltop');top.append(el('span','tm',tlogTime(e.at)),el('span','mp',e.mN||'?'));li.append(top);
+    li.append(el('div','what','“'+e.nm+'” '+(TL_ACT[e.kind]||e.kind)+(e.test?' (Set it off now)':'')));
+    li.append(el('div','by','By '+e.by));
+    if(e.said.length)li.append(el('div','ch',e.said.join('; ')+'.'));else if(e.kind!=='skip'&&e.kind!=='jam')li.append(el('div','ch','Nothing changed.'));
+    if(e.msg)li.append(el('div','msg','“'+e.msg+'”'));
+    const row=el('div','tlact'),go=el('button','btn sm','Go to');go.className+=' tlgo';go.onclick=()=>trigGoTo(e.n);row.append(go);
+    if(e.ch.length){const u=el('button','btn sm tlundo',e.undone?'Undone':'Undo');u.disabled=!!e.undone;u.onclick=()=>trigUndo(e.n);row.append(u)}
+    else if(e.kind!=='skip'&&e.kind!=='jam')row.append(el('span','note','Nothing to undo'));
+    if(e.cant.length&&!e.undone)row.append(el('span','note cant','Can’t undo '+e.cant.join(', ')));
+    li.append(row);ul.append(li)}
+  box.append(ul)}
+$('tlogbtn').onclick=()=>{tlogOpen=!tlogOpen;tlogRender()};$('triglog').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){tlogOpen=false;tlogRender();$('tlogbtn').focus()}});
+$('triglog').addEventListener('pointerdown',e=>e.stopPropagation());
+tlogRender();
+window.__tlog={get:()=>JSON.parse(JSON.stringify(tlog)),undo:trigUndo,go:trigGoTo};
 // ================= invisible walls =================
 // An invisible wall (Objects → Doors & stairs) is a box of whole squares that players' tokens can't walk into, like a
 // locked door nobody can see. Only the DM sees it (a dashed red box with its name); it's never drawn into the map image,
@@ -6008,12 +6564,13 @@ function drawLamps(g,ts,fv){const list=st.objects.filter(o=>isLamp(o)&&!o.off&&!
   list.forEach((o,i)=>lampLit(g,o,still?1:.92+.08*Math.sin((ts||0)*.004+i*1.7)))}
 // players: clicking a lever, or a light they may switch, next to your own token asks the DM's page to use it
 function switchAsk(i){const o=st.objects[i];if(!o)return;const lv=isLever(o),what=lv?'lever':o.k==='campfire'?'campfire':o.k==='torch'?'torch':'lamp';
-  if(lv&&(o.off||o.done))return portalSay('The lever won’t budge.');
   const mine=st.tokens.filter(t=>mp.sess&&mp.sess.assign[t.s]===mp.me);if(!mine.some(t=>portalNear(t,o)))return portalSay(`Walk up to the ${what} first.`);
+  // a jammed lever doesn't move, but the pull still goes to the DM's page, so it shows in the DM's trigger log
+  if(lv&&(o.off||o.done)){mp.pres.go={id:o.id,n:++myGo};return portalSay('The lever won’t budge.')}
   mp.pres.go={id:o.id,n:++myGo};portalSay(lv?(o.v?'You push the lever back up…':'You pull the lever…'):o.off?`You light the ${what}.`:`You put the ${what} out.`)}
 // the DM's page (or a room it runs): token t's player used a lever or a light beside it
 function switchUse(id,t){const o=st.objects.find(q=>q.id===id);if(!switchable(o))return;
-  if(isLever(o)){if(o.off||o.done||zoneWait.some(w=>w.id===o.id))return;zoneTrip(o,t);return}
+  if(isLever(o)){if(o.off||o.done){trigLogNote('jam',o,trigWho(t));return}if(zoneWait.some(w=>w.id===o.id))return;zoneTrip(o,t);return}
   push();if(o.off)delete o.off;else o.off=1;objDirty=true;save();if(!roomCtx){selKey='';syncUI()}
   portalSay(`${tokName(t.s)||'A player'} ${o.off?'put out':'lit'} the ${o.k==='lamp'?'lamp':o.k}.`)}
 {cv.addEventListener('pointerdown',e=>{if(mp.role!=='player'||e.button!==0)return;const p=toMap(e),h=hit(p);if(h&&h.type==='token'&&mpMayMove(st.tokens[h.i],mp.me))return;
@@ -6371,16 +6928,17 @@ function canyonMap(){return JSON.parse(JSON.stringify(CANYON))}
 const BUILTIN={'Dustmap tour':()=>tourMap(),'Rattlesnake Deep':()=>caveMap(),'Hunter’s canyon maze':()=>canyonMap(),'Outlaw Gorge':()=>gorgeMap()};
 function builtinAdd(name){const make=BUILTIN[name];if(!make)return null;const s=libClean(make());return s?libAdd(name,s,false):null}
 function caveOpen(){const s=libClean(caveMap());if(!s)return;const m=libAdd('Rattlesnake Deep',s,true);if(m)libHide()}
-$('inistart').onclick=()=>{menuShow(false);iniStart()};$('libtour').onclick=tourOpen;$('tour').onclick=()=>{menuShow(false);tourOpen()};
-$('libcave').onclick=caveOpen;$('cave').onclick=()=>{menuShow(false);caveOpen()};
+$('inistart').onclick=()=>{menuShow(false);iniStart()};$('libtour').onclick=tourOpen;
+$('libcave').onclick=caveOpen;
 function canyonOpen(){const s=libClean(canyonMap());if(!s)return;const m=libAdd('Hunter’s canyon maze',s,true);if(m)libHide()}
-$('libcanyon').onclick=canyonOpen;$('canyon').onclick=()=>{menuShow(false);canyonOpen()};
+$('libcanyon').onclick=canyonOpen;
 function gorgeOpen(){const s=libClean(gorgeMap());if(!s)return;const m=libAdd('Outlaw Gorge',s,true);if(m)libHide()}
-$('libgorge').onclick=gorgeOpen;$('gorge').onclick=()=>{menuShow(false);gorgeOpen()};
+$('libgorge').onclick=gorgeOpen;
 // read-only peek for the tests
 window.__burning=()=>[...burnNow].map(([t,b])=>({s:t.s,i:st.tokens.indexOf(t.ref||t),k:b.k}));
 window.__vents=()=>({shown:ventsShown,puffs:(o,t)=>vaporPuffs(o,0,t)});
 window.__terrain=()=>({cv:tcan,L:lastR.L,Hm:lastR.Hm,W,H});
+window.__objLayer=()=>{if(objDirty)renderObjects();return ocan};
 window.__cparts=()=>[...CPARTS].map(([i,c])=>({i,parts:c.parts}));
 window.__genKeys=()=>(lastGen||[]).map(g=>g.key);   // tests: keys of the auto-placed items
 window.__walk={rule:()=>walkRule(),level:(x,y)=>walkHeights(walkRaster())[walkIx(x,y)],reach:(a,b)=>walkReach(a,b),line:(a,b)=>walkLine(a,b),along:(a,b)=>walkAlong(a,b),save(){objDirty=true;save()},moved(){mpMoved(st.tokens.find(t=>t.s===0))}};   // tests

@@ -14,7 +14,7 @@ const G=16,ctr=(c,r)=>[c*G+G/2,r*G+G/2];
 try{const p=await b.newPage({viewport:{width:1600,height:1060}});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto(PAGE);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(1500);
-await p.click('#more');await p.uncheck('#anim');await p.click('#gorge');await p.waitForTimeout(2500);
+await p.click('#more');await p.uncheck('#anim');await p.click('#more');await p.click('#libbtn');await p.click('#libgorge');await p.waitForTimeout(2500);
 const S=()=>p.evaluate(()=>window.__dustmap());
 const scr=async(x,y)=>{const d=await S(),box=await (await p.$('#map')).boundingBox();return[box.x+(x-d.cam.x)*d.Z,box.y+(y-d.cam.y)*d.Z]};
 const lib=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('dustmap-library')));
