@@ -185,6 +185,17 @@ body.notray .hint{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .signcard .plank::before,.signcard .plank::after{content:"";position:absolute;top:4px;width:4px;height:4px;background:#5c3b24;border-radius:1px}
 .signcard .plank::before{left:4px}.signcard .plank::after{right:4px}
 .signcard .plank.blank{font-family:var(--ui);font-size:12px;font-style:italic;color:#5c3b24}
+/* the same card in other materials: carved stone (gravestones, statues), parchment (scrolls, papers, books), cloth (banners), glowing runes (sigils) */
+.signcard .plank.m-stone{background:repeating-linear-gradient(115deg,rgba(0,0,0,0) 0 9px,rgba(40,40,48,.07) 9px 11px),linear-gradient(#a7a4a8,#87848c);border-color:#4a4850;border-radius:10px 10px 3px 3px;color:#2a2830;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 3px 0 #34323a,0 10px 22px rgba(0,0,0,.45)}
+.signcard .plank.m-parch{background:radial-gradient(ellipse at 50% 40%,rgba(255,250,232,.55),rgba(0,0,0,0) 70%),linear-gradient(#ecdcb4,#d8c08c);border:1px solid #9c8050;border-radius:3px;color:#3a2a18;font-family:var(--ui);font-size:14px;text-align:left;
+  box-shadow:inset 0 0 14px rgba(140,100,40,.35),0 10px 22px rgba(0,0,0,.45)}
+.signcard .plank.m-cloth{background:repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 3px,rgba(0,0,0,.06) 3px 4px),linear-gradient(#8c2a24,#6e1e1a);border-color:#3e100c;color:#f3dcae;
+  box-shadow:inset 0 2px 0 rgba(255,200,160,.2),0 3px 0 #2c0c08,0 10px 22px rgba(0,0,0,.45)}
+.signcard .plank.m-rune{background:radial-gradient(ellipse at 50% 50%,#3a1a14,#1c0f10);border:2px solid #b8502a;border-radius:8px;color:#ffb070;text-shadow:0 0 6px rgba(255,120,50,.8);
+  box-shadow:0 0 16px rgba(255,100,40,.35),0 10px 22px rgba(0,0,0,.5)}
+.signcard.wide{max-width:min(440px,calc(100% - 16px))}
+.signcard .plank:not(.m-wood)::before,.signcard .plank:not(.m-wood)::after{display:none}
 .signcard canvas{display:block;image-rendering:pixelated;max-width:100%}
 .sgtr{background:var(--glass);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12px;line-height:1.4;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:var(--shadow);max-width:100%}
 .sgtr b{color:var(--accent);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.06em;margin-right:7px}
@@ -575,7 +586,7 @@ a.btn{text-decoration:none;color:var(--fg)}
   <div class="float selbar" id="selbar" hidden></div>
   <div class="float qmenu" id="qmenu" role="menu" hidden></div>
   <div class="signcard" id="signcard" hidden><div class="sgtr" id="sgtrn" hidden></div><div class="plank" id="sgplank"></div></div>
-  <div class="float signedit" id="signedit" hidden role="dialog" aria-label="Edit sign">
+  <div class="float signedit" id="signedit" hidden role="dialog" aria-label="Edit the writing">
     <textarea id="sgtext" maxlength="300" rows="3" placeholder="What does the sign say?" aria-label="Sign text" spellcheck="true"></textarea>
     <div class="row"><label class="note" for="sglang">Written in</label><select id="sglang"></select></div>
     <label class="check note" id="sgtrrow" for="sgtr"><input type="checkbox" id="sgtr"> Players can read the translation</label>
@@ -2168,7 +2179,7 @@ function draw(ts){
     if(hv){const t=(d==='r'||d==='l')?'Add 10 columns':'Add 10 rows';ctx.font='600 12px "Work Sans", system-ui, sans-serif';const tw=ctx.measureText(t).width;
       const tx=d==='l'?x:d==='r'?x+32-tw-12:x+16-(tw+12)/2,ty=d==='t'?y-26:y+38;ctx.fillStyle='rgba(29,27,34,.95)';ctx.beginPath();ctx.roundRect(tx,ty,tw+12,22,5);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(t,tx+6,ty+15)}
     edgeTabs.push({d,x,y})});
-  portalDraw();zoneDraw();wallDraw();spanMarks();
+  portalDraw();zoneDraw();wallDraw();spanMarks();readMarks();
   if(busy&&dRect){const op=st.ops[drag.i];if(op&&op.pts.length){
     if(op.kind==='poly'){pathPoly(op.pts.map(sc));ctx.closePath();ctx.fillStyle=paintRGBA(op,.5);ctx.fill()}
     else{ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=paintRGBA(op,.5);strokeOp(op)}}}
@@ -2919,7 +2930,8 @@ function buildSelbar(){const bar=$('selbar');bar.replaceChildren();const add=(ic
   zoneSelbar(bar,add);
   wallSelbar(bar,add);
   spanSelbar(bar,add);
-  if(sel.type==='obj'&&isSign(sel.i))add('sign','Edit sign','Enter','Write the message and pick its language',()=>signEdit(sel.i));
+  if(sel.type==='obj'&&isSign(sel.i)){const o=st.objects[sel.i],sign=o.k==='sign';
+    add(sign?'sign':'write',sign?'Edit sign':hasTxt(o)?'Edit the writing':'Write on it','Enter',sign?'Write the message and pick its language':'Players hover it to read it. Pick a language too',()=>signEdit(sel.i))}
   if(sel.type==='obj'||sel.type==='objs')add('stamp','Save as stamp','','Reuse this group from the Objects tray',saveStamp);
   add('trash','Delete','Del','',delSel,'danger')}
 function placeSelbar(){const bar=$('selbar'),b=tool==='select'&&sel&&!drag&&!boxSel&&mp.role!=='player'&&selBox();
@@ -2946,6 +2958,7 @@ function openQuick(cx,cy,p){const m=$('qmenu'),pl=mp.role==='player';m.replaceCh
       add('copy','Duplicate '+nm,()=>{pickIt();dupSel()});
       // objects with looks (a chest open or shut, a banner's colour...): one item per other look; new ones then take that look
       if(h.type==='obj'){const o=st.objects[h.i],L=LOOKS[o.k];if(L){const cur=lookOf(o);L.forEach((lk,j)=>{if(j!==cur)add('look',nm+': '+lk,()=>{push();o.v=(o.v||0)-cur+j;objLook[o.k]=j;objDirty=true;save()})})}}
+      if(h.type==='obj'&&readOf(st.objects[h.i])){const i=h.i;add('write',(hasTxt(st.objects[i])?'Edit the writing on ':'Write on ')+nm.toLowerCase(),()=>{setTool('select');setObjSel([i]);signEdit(i);syncUI()})}
       if(h.type==='token'){hidQuick(add,h.i,nm);tieQuick(add,h.i,nm)}
       add('trash','Delete '+nm,()=>{pickIt();delSel()},'danger')}
     const ts=tokKind()>=0?tokKind():+lastTokKind.slice(4);
@@ -4426,6 +4439,23 @@ window.__ini={get:()=>JSON.parse(JSON.stringify({ini,iniView})),start:iniStart};
 OBJ.push({k:'sign',name:'Signpost',sub:'Hover to read. Double-click to write it.',g:'Signs'});
 SIZE.sign=[13,15];
 ICON.sign='M12 21v-8 M4 4h13l3 3.5-3 3.5H4z';
+ICON.write='M4 20l4-1L19 8l-3-3L5 16z M14 7l3 3';
+// Other props carry writing the same way (txt, lang, tr): an epitaph on a gravestone, a letter among scattered papers,
+// a page of a book. Only signposts show a blank card; the others show nothing until the DM writes on them.
+// m = the card's material, max = longest message.
+const READ={sign:{n:'sign',m:'wood',max:300,ask:'What does the sign say?'},
+  grave:{n:'gravestone',m:'stone',max:300,ask:'What does the headstone say?'},
+  coffin:{n:'coffin',m:'wood',max:300,ask:'What’s carved on the lid?'},
+  dstatue:{n:'statue',m:'stone',max:300,ask:'What’s carved on the plinth?'},
+  banner:{n:'banner',m:'cloth',max:200,ask:'What’s stitched on the banner?'},
+  sigil:{n:'sigil',m:'rune',max:200,ask:'What do the runes say?'},
+  scroll:{n:'scroll',m:'parch',max:1000,ask:'What’s written on the scroll?'},
+  papers:{n:'papers',m:'parch',max:1000,ask:'What do the notes say?'},
+  books:{n:'book',m:'parch',max:1000,ask:'What’s written in the book?'}};
+const readOf=o=>o&&READ[o.k]||null;
+const hasTxt=o=>!!String(o&&o.txt||'').trim();
+// a card is worth showing: there's writing, or it's a blank signpost and the DM is looking
+const readShow=o=>hasTxt(o)||o.k==='sign'&&mp.role!=='player';
 const SCRIPTS=[
  {id:'common',name:'Common',sub:'Plain text, everyone can read it'},
  {id:'abyssal',name:'Abyssal',ink:'#6e1410',sub:'Demons'},
@@ -4484,34 +4514,41 @@ function scriptCanvas(text,id,s=2,maxW=128){const g=glyphs(id),sc=scriptOf(id),g
   return c}
 // ---- the card ----
 let signPin=null,signEd=null,signShown='';
-const signAt=p=>{if(!p)return-1;for(let i=st.objects.length-1;i>=0;i--){const o=st.objects[i];if(o.k!=='sign')continue;const[w,h]=SIZE.sign;if(Math.abs(p[0]-o.x)<=w/2+1&&Math.abs(p[1]-o.y)<=h/2+1)return i}return-1};
-const isSign=i=>i!=null&&i>=0&&st.objects[i]&&st.objects[i].k==='sign';
+const signAt=p=>{if(!p)return-1;for(let i=st.objects.length-1;i>=0;i--){const o=st.objects[i];if(!READ[o.k])continue;const[w,h]=osz(o);if(Math.abs(p[0]-o.x)<=w/2+1&&Math.abs(p[1]-o.y)<=h/2+1)return i}return-1};
+const isSign=i=>i!=null&&i>=0&&!!readOf(st.objects[i]);
 // players (and the DM previewing) can't read a sign standing in fog
 const signHidden=o=>{const f=fogView();return!!f&&fogAt(f,o.x,o.y)};
 function signTarget(){if(signEd&&isSign(signEd.i))return signEd.i;
   if(!$('libmodal').hidden||!$('mpmodal').hidden||!$('modal').hidden)return-1;
-  if(isSign(signPin)&&!signHidden(st.objects[signPin])&&(st.objects[signPin].txt||mp.role!=='player'))return signPin;
-  if(tool==='select'&&sel&&sel.type==='obj'&&isSign(sel.i)&&mp.role!=='player'&&!drag)return sel.i;
+  if(isSign(signPin)&&!signHidden(st.objects[signPin])&&readShow(st.objects[signPin]))return signPin;
+  if(tool==='select'&&sel&&sel.type==='obj'&&isSign(sel.i)&&mp.role!=='player'&&!drag&&readShow(st.objects[sel.i]))return sel.i;
   if(drag||panning||boxSel)return-1;
   if(!['select','measure','ping','pan'].includes(tool)&&mp.role!=='player')return-1;
-  const i=signAt(hover);if(i<0)return-1;const o=st.objects[i];if(signHidden(o))return-1;if(!o.txt&&mp.role==='player')return-1;return i}
+  const i=signAt(hover);if(i<0)return-1;const o=st.objects[i];if(signHidden(o)||!readShow(o))return-1;return i}
 function signCard(o){const card=$('signcard'),pl=$('sgplank'),tr=$('sgtrn'),sc=scriptOf(o.lang),dm=mp.role!=='player'&&!fogPreview,txt=String(o.txt||'');
-  const key=[o.lang,txt,o.tr,dm].join('|');if(key===signShown)return;signShown=key;pl.replaceChildren();tr.replaceChildren();tr.hidden=true;
-  if(!txt.trim()){pl.classList.add('blank');pl.textContent=dm?'A blank sign. Double-click it to write on it.':'';return}
-  pl.classList.remove('blank');
+  const key=[o.k,o.lang,txt,o.tr,dm].join('|');if(key===signShown)return;signShown=key;pl.replaceChildren();tr.replaceChildren();tr.hidden=true;
+  pl.className='plank m-'+readOf(o).m;$('signcard').classList.toggle('wide',readOf(o).m==='parch');
+  if(!txt.trim()){pl.classList.add('blank');pl.textContent=dm?'A blank '+readOf(o).n+'. Double-click it to write on it.':'';return}
   if(sc.id==='common'){pl.textContent=txt}
-  else{pl.append(scriptCanvas(txt,sc.id));tr.hidden=false;const b=document.createElement('b');b.textContent=sc.name;tr.append(b);
+  else{pl.append(scriptCanvas(txt,sc.id,2,readOf(o).m==='parch'?200:128));tr.hidden=false;const b=document.createElement('b');b.textContent=sc.name;tr.append(b);
     if(dm||o.tr)tr.append(document.createTextNode(txt));else tr.append(document.createTextNode('You can’t read this script.'));
     if(dm&&!o.tr){const n=document.createElement('i');n.textContent=' Only you see the translation.';tr.append(n)}}}
 function signTick(){const card=$('signcard'),i=signTarget();cv.classList.toggle('onsign',i>=0&&!signEd&&signAt(hover)===i);
   if(i<0){card.hidden=true;signShown='';signPlaceEd();return}
-  const o=st.objects[i],[w,h]=SIZE.sign;signCard(o);card.hidden=false;
+  const o=st.objects[i],[w,h]=osz(o);signCard(o);card.hidden=false;
   const sx=(o.x-cam.x)*Z,sy=(o.y-h/2-cam.y)*Z-6,cw=card.offsetWidth,ch=card.offsetHeight;
   card.style.left=Math.max(cw/2+8,Math.min(viewW-cw/2-8,sx))+'px';card.style.top=Math.max(ch+8,sy)+'px';signPlaceEd()}
+// a slow twinkle at the corner of a prop that has writing on it, so players know to hover it (signposts don't need one)
+function readMarks(){const t=performance.now()/1000,s=Math.max(1.5,Math.min(4,Z*.9));
+  st.objects.forEach((o,i)=>{if(o.k==='sign'||!READ[o.k]||!hasTxt(o)||signHidden(o))return;const[w,h]=osz(o),x=(o.x+w/2-1)*Z,y=(o.y-h/2+1)*Z;
+    const a=.45+.4*Math.sin(t*2.2+i*1.7),r=s*(1.6+.5*Math.sin(t*2.2+i*1.7));
+    ctx.globalAlpha=a;ctx.fillStyle='#fff3c8';ctx.beginPath();ctx.moveTo(x,y-r*1.6);ctx.lineTo(x+r*.4,y-r*.4);ctx.lineTo(x+r*1.6,y);ctx.lineTo(x+r*.4,y+r*.4);
+    ctx.lineTo(x,y+r*1.6);ctx.lineTo(x-r*.4,y+r*.4);ctx.lineTo(x-r*1.6,y);ctx.lineTo(x-r*.4,y-r*.4);ctx.closePath();ctx.fill()});ctx.globalAlpha=1}
 // ---- the DM's editor: text, script, who can read it, board shape ----
 function signEdit(i){if(!isSign(i)||mp.role==='player')return;signClose();const o=st.objects[i];
   signEd={i,before:JSON.stringify(st),start:JSON.stringify([o.txt||'',o.lang||'common',o.tr||0,o.v])};
-  $('sgtext').value=o.txt||'';$('sglang').value=scriptOf(o.lang).id;$('sgtr').checked=!!o.tr;signSyncEd();$('signedit').hidden=false;signPlaceEd();
+  const r=readOf(o),ta=$('sgtext');ta.maxLength=r.max;ta.placeholder=r.ask;ta.setAttribute('aria-label','Text on the '+r.n);$('sgstyle').hidden=o.k!=='sign';
+  ta.value=o.txt||'';$('sglang').value=scriptOf(o.lang).id;$('sgtr').checked=!!o.tr;signSyncEd();$('signedit').hidden=false;signPlaceEd();
   setTimeout(()=>{$('sgtext').focus();$('sgtext').select()},0)}
 function signSyncEd(){if(!signEd)return;const o=st.objects[signEd.i];if(!o)return;$('sgtrrow').hidden=scriptOf(o.lang).id==='common';
   [...$('sgstyle').children].forEach((b,k)=>b.setAttribute('aria-pressed',String(o.v%3===k)))}
@@ -4520,14 +4557,16 @@ function signClose(){if(!signEd)return;const e=signEd;signEd=null;$('signedit').
   const o=st.objects[e.i];if(o&&JSON.stringify([o.txt||'',o.lang||'common',o.tr||0,o.v])!==e.start){hist.push(e.before);if(hist.length>80)hist.shift();updUndo()}
   if(document.activeElement&&$('signedit').contains(document.activeElement))document.activeElement.blur()}
 function signPlaceEd(){const ed=$('signedit');if(!signEd)return;if(!isSign(signEd.i)){signClose();return}
-  const o=st.objects[signEd.i],[w,h]=SIZE.sign,sx=(o.x-cam.x)*Z,sy=(o.y+h/2-cam.y)*Z+10,ew=ed.offsetWidth,eh=ed.offsetHeight;
+  const o=st.objects[signEd.i],[w,h]=osz(o),sx=(o.x-cam.x)*Z,sy=(o.y+h/2-cam.y)*Z+10,ew=ed.offsetWidth,eh=ed.offsetHeight;
   ed.style.left=Math.max(8,Math.min(viewW-ew-8,sx-ew/2))+'px';ed.style.top=Math.max(64,Math.min(viewH-eh-8,sy))+'px'}
 function signInit(o){if(o.k==='sign'){o.v=0;o.txt=o.txt||'';o.lang=o.lang||'common'}return o}
 {const ls=$('sglang');SCRIPTS.forEach(s=>{const op=document.createElement('option');op.value=s.id;op.textContent=s.name;op.title=s.sub;ls.append(op)});
  ['Plank','Arrow right','Arrow left'].forEach((nm,k)=>{const b=document.createElement('button');const c=document.createElement('canvas');const sp=sprite('sign',k);
    c.width=sp.sw;c.height=sp.sh;const g=c.getContext('2d'),im=g.createImageData(sp.sw,sp.sh);im.data.set(sp.px);g.putImageData(im,0,0);b.append(c);
    b.setAttribute('aria-label',nm);b.dataset.tip=nm;b.onclick=()=>signApply(o=>{o.v=k});$('sgstyle').append(b)});
- $('sgtext').addEventListener('input',e=>signApply(o=>{o.txt=e.target.value.slice(0,300)}));
+ $('sgtext').addEventListener('input',e=>signApply(o=>{o.txt=e.target.value.slice(0,readOf(o).max)}));
+ // the Objects tray tells the DM which props take writing
+ Object.keys(READ).forEach(k=>{const d=OBJ.find(q=>q.k===k);if(d&&k!=='sign'&&!/write on it/.test(d.sub||''))d.sub=(d.sub?d.sub+'. ':'')+'Double-click to write on it'});
  ls.onchange=e=>signApply(o=>{o.lang=e.target.value});$('sgtr').onchange=e=>signApply(o=>{o.tr=e.target.checked?1:0});
  $('sgdone').onclick=signClose;
  $('signedit').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'||(e.key==='Enter'&&(e.ctrlKey||e.metaKey))){e.preventDefault();signClose()}});
