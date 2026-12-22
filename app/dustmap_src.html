@@ -56,6 +56,29 @@ kbd{font-family:ui-monospace,monospace;font-size:11px;background:var(--bg);borde
 .roomtab .rtn{max-width:160px;overflow:hidden;text-overflow:ellipsis}
 .roomtab .rtc{min-width:18px;height:18px;border-radius:9px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;background:#2b3a2b;color:#d8f0d3}
 #libbtn .chev{color:var(--muted);font-size:10px}
+.roomtab .rtb{margin-left:-2px;padding:0 3px;border-radius:4px;color:var(--muted);opacity:0;font-size:12px}.roomtab:hover .rtb,.roomtab:focus-visible .rtb{opacity:1}.roomtab .rtb:hover{background:var(--line);color:var(--fg)}
+.roomtab.beside{box-shadow:inset 0 -2px 0 #8fb6d9;color:var(--fg)}.roomtab.beside .rtb{opacity:1;color:#8fb6d9}
+.roomtab.extra{font-style:italic}
+.rtsep{width:1px;align-self:stretch;margin:4px 2px;background:var(--line);flex:none}
+.rtfold{flex:none;max-width:180px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:3px 6px;font:600 12px var(--ui);cursor:pointer}
+.app.split .stage{right:var(--peekw,45%)}
+.app.split .zoom{right:calc(var(--peekw,45%) + 6px)}
+.peek{top:calc(max(10px,env(safe-area-inset-top,0px)) + 52px);right:var(--gapr);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:calc(var(--peekw,45%) - var(--gapr) - 6px);display:flex;flex-direction:column;overflow:hidden;z-index:4}
+.peek[hidden]{display:none}
+.peekbar{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 8px;border-bottom:1px solid var(--line)}
+.peekbar .lbl{font-size:12px;color:var(--muted);white-space:nowrap}
+.peekbar select{flex:1 1 auto;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:4px 6px;font:600 13px var(--ui)}
+.peekbar .ib{width:30px;height:30px;font-size:16px}
+#peekcv{flex:1 1 auto;min-height:0;width:100%;display:block;cursor:grab;background:#120f14;border-radius:0 0 12px 12px}
+#peekcv.pan{cursor:grabbing}
+.peekgrip{position:absolute;left:0;top:0;bottom:0;width:7px;cursor:ew-resize;z-index:1}
+.peekgrip:hover{background:rgba(242,196,159,.25)}
+.libfold{display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.libfold:first-child{margin-top:0}
+.libfold .btn{padding:2px 7px;font-size:11px;text-transform:none;letter-spacing:0;font-weight:500}
+.libfold input{background:var(--bg);color:var(--fg);border:1px solid var(--accent);border-radius:5px;padding:3px 6px;font:600 12px var(--ui)}
+.libmap select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:3px 4px;font:12px var(--ui);max-width:130px}
+.libmap .fin{background:var(--bg);color:var(--fg);border:1px solid var(--accent);border-radius:5px;padding:3px 6px;font:12px var(--ui);width:130px}
 .topr{top:max(10px,env(safe-area-inset-top,0px));right:var(--gapr);display:flex;align-items:center;gap:2px;padding:4px;z-index:10}
 .vsep{width:1px;height:22px;background:var(--line);margin:0 4px;flex:none}
 .mpbtn{height:36px;border:0;border-radius:8px;padding:0 12px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:13px;background:var(--raised)}
@@ -237,7 +260,7 @@ body.notray .hint{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .modal .card>.row:first-child b{font-size:15px}
 .modal img{width:100%;height:auto;image-rendering:pixelated;border-radius:6px}
 /* Map library */
-.lib{width:min(620px,100%)}
+.lib{width:min(720px,100%)}
 .lib .acts{display:flex;gap:8px;flex-wrap:wrap}
 .libmaps{display:flex;flex-direction:column;gap:4px}
 .libmap{display:flex;align-items:center;gap:4px;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
@@ -520,7 +543,15 @@ a.btn{text-decoration:none;color:var(--fg)}
     <button class="ib dmonly" id="newbtn" aria-label="New map" data-tip="New map" data-key="N" data-sub="Pick a size and ground, then start fresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
 
-  <div class="float roomtabs dmonly" id="roomtabs" role="tablist" aria-label="Rooms the party is in" hidden></div>
+  <div class="float roomtabs dmonly" id="roomtabs" role="tablist" aria-label="Maps" hidden></div>
+
+  <div class="float peek dmonly" id="peek" role="region" aria-label="Map shown beside" hidden>
+    <div class="peekgrip" id="peekgrip" title="Drag to resize"></div>
+    <div class="peekbar"><span class="lbl">Beside:</span><select id="peeksel" aria-label="Map shown beside"></select>
+      <button class="ib" id="peekswap" aria-label="Swap the two maps" data-tip="Swap" data-sub="Open this map for editing and move the current one here">⇄</button>
+      <button class="ib" id="peekclose" aria-label="Close side by side" data-tip="Close side by side">×</button></div>
+    <canvas id="peekcv" aria-label="The map shown beside, view only"></canvas>
+  </div>
 
   <div class="float topr">
     <button class="ib dmonly" id="undo" aria-label="Undo" data-tip="Undo" data-key="Ctrl Z"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
@@ -1403,7 +1434,7 @@ function paintMap(img,R,seed,opts={}){
     // all rail shadows before any steel, so a track drawn upward looks the same as one drawn downward
     for(const[x,y,nx,ny]of smp)for(const side of [-3,3])P2(x+nx*side,y+ny*side+1,C.raild);
     for(const[x,y,nx,ny]of smp)for(const side of [-3,3])P2(x+nx*side,y+ny*side,C.rail)}
-  const cov=new Uint8Array(W*H);drawCastles(R,data,put,cov,seed,opts.noScatter?null:CPARTS);
+  const cov=new Uint8Array(W*H);drawCastles(R,data,put,cov,seed,opts.cparts!==undefined?opts.cparts:opts.noScatter?null:CPARTS);
   if(opts.noScatter)return gen;
   const emit=(pre,o,tw)=>{const key=`${pre}:${Math.round(o.x+OX)}:${Math.round(o.y+OY)}`;gen.push({key,o:{...o,x:o.x+OX,y:o.y+OY},...tw?{oi:tw.oi,sg:tw.sg,pre}:{}});if(!skip.has(key))drawObject(data,W,H,o)};
   // a town or citadel whose layout was kept (op.lk, see Keep buildings in place) puts back the same buildings in the same spots,
@@ -2333,7 +2364,7 @@ function toRaise(){if(!sculpt||sculpt.phase!=='paint')return;
   const base=levelUnder(sculpt.pts);
   Object.assign(sculpt,{phase:'raise',y0:sculpt.cy,base,delta:0});syncHint()}
 let last=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-function loop(ts){mpTick();zoneTick();if(sculpt&&sculpt.phase==='paint'&&performance.now()-sculpt.t>DWELL)toRaise();if($('anim').checked&&!reduce.matches&&ts-last>150){frame=(frame+1)%8;last=ts}blastTick();killTick();draw(ts);placeSelbar();signTick();portalTick();requestAnimationFrame(loop)}
+function loop(ts){mpTick();zoneTick();if(sculpt&&sculpt.phase==='paint'&&performance.now()-sculpt.t>DWELL)toRaise();if($('anim').checked&&!reduce.matches&&ts-last>150){frame=(frame+1)%8;last=ts}blastTick();killTick();draw(ts);peekDraw(ts);placeSelbar();signTick();portalTick();requestAnimationFrame(loop)}
 
 // ================= interaction =================
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -3024,7 +3055,7 @@ const LIBKEY='dustmap-library',MAPKEY='dustmap-map:',FILEVER=1;
 const libId=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const libMeta=s=>({cols:s.cols,rows:s.rows,updated:Date.now()});
 const libCur=()=>lib.maps.find(m=>m.id===lib.cur);
-function libStore(){try{localStorage.setItem(LIBKEY,JSON.stringify(roomCtx?{...lib,cur:roomCtx.base.id}:lib));return true}catch(e){return false}}   // a room in the background is never the map that opens next time
+function libStore(){roomTabs();try{localStorage.setItem(LIBKEY,JSON.stringify(roomCtx?{...lib,cur:roomCtx.base.id}:lib));return true}catch(e){return false}}   // a room in the background is never the map that opens next time
 function libPut(id,j){try{localStorage.setItem(MAPKEY+id,j);return true}catch(e){return false}}
 function libGet(id){try{return libClean(JSON.parse(localStorage.getItem(MAPKEY+id)))}catch(e){return null}}
 function libSaved(j){if(!lib)return;const m=libCur();if(!m)return;Object.assign(m,libMeta(st));groupSync(m,j);
@@ -3053,9 +3084,15 @@ function libClean(s){s=migrate(s&&typeof s==='object'?s:null);if(!s||!Array.isAr
 // the four cowboys start near the middle, moved in whole squares so they stay snapped
 function blankMap(base,cols,rows){cols=cols||40;rows=rows||28;const ex=example(),dx=Math.round((cols*GRID/2-208)/GRID)*GRID,dy=Math.round((rows*GRID/2+56-374)/GRID)*GRID;
   return{v:3,cols,rows,base:BASES.includes(base)?base:0,seed:Math.floor(Math.random()*100000),rag:5,ops:[],objects:[],tokens:mp.role==='dm'?[]:ex.tokens.map(t=>({...t,x:t.x+dx,y:t.y+dy})),skip:[]}}   // in a live session the party is already somewhere: a new map starts empty
+// ---- folders: the DM files maps together (a dungeon's levels, a town's buildings); the map tabs show one folder ----
+const natCmp=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:'base'});
+const folderClean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,40);
+const folderOf=m=>m&&typeof m.folder==='string'?m.folder:'';
+const folderNames=()=>[...new Set(lib.maps.map(folderOf).filter(Boolean))].sort(natCmp);
+function folderSet(m,f){f=folderClean(f);if(f)m.folder=f;else delete m.folder}
 function libInit(){try{lib=JSON.parse(localStorage.getItem(LIBKEY))}catch(e){lib=null}
   if(!lib||!Array.isArray(lib.maps))lib={cur:null,maps:[]};
-  lib.maps=lib.maps.filter(m=>m&&typeof m.id==='string');lib.maps.forEach(m=>m.name=String(m.name||'Untitled map').slice(0,60));
+  lib.maps=lib.maps.filter(m=>m&&typeof m.id==='string');lib.maps.forEach(m=>{m.name=String(m.name||'Untitled map').slice(0,60);folderSet(m,m.folder)});
   // a first visit lands on the tour map (it's built here, once signs and every object kind are registered)
   const tour=fresh&&!lib.maps.length?libClean(tourMap()):null;if(tour){st=tour;applySize()}
   if(!libCur()){const id=libId();lib.maps.unshift({id,name:libUniq(tour?'Dustmap tour':lib.maps.length?'Recovered map':'My first map'),...libMeta(st)});lib.cur=id}
@@ -3064,11 +3101,11 @@ function libInit(){try{lib=JSON.parse(localStorage.getItem(LIBKEY))}catch(e){lib
 function libLabel(){const m=libCur();$('libname').textContent=m?m.name:'';document.title=m?`${m.name} · Dustmap`:'Dustmap'}
 // replace the open map with s (already cleaned); undo history belongs to the old map
 function libOpen(id,s){if(!s){libSay('That map could not be read.');return false}trigLinkCarry(id);mp.rooms.delete(id);
-  const old=libCur();if(old)libPut(old.id,JSON.stringify(st));
+  const old=libCur();if(old)libPut(old.id,JSON.stringify(st));tabFolder=null;
   st=s;lib.cur=id;hist=[];updUndo();sel=null;draft=[];stroke=null;sculpt=null;drag=null;objDirty=true;measure=null;pings=[];fuses=fuses.filter(f=>f.o&&f.rm&&mp.role==='dm');blasts=[];
   try{localStorage.setItem('dustmap-v2',JSON.stringify(st))}catch(e){}libStore();
-  applySize();fit();syncUI();libLabel();mpChanged();trigLinkSay();return true}
-function libAdd(name,s,open){const id=libId(),m={id,name:libUniq(name),...libMeta(s)};lib.maps.push(m);
+  applySize();fit();syncUI();libLabel();mpChanged();trigLinkSay();if(peek.id===id)peekSet(old?old.id:null);return true}
+function libAdd(name,s,open,folder){const id=libId(),m={id,name:libUniq(name),...libMeta(s)};folderSet(m,folder);lib.maps.push(m);
   if(!libPut(id,JSON.stringify(s))){lib.maps.pop();libSay('Browser storage is full, so the map was not added.');return null}
   libStore();if(open)libOpen(id,s);return m}
 
@@ -3077,8 +3114,35 @@ let libRename=null,libArmed=null,libArmT=0;
 function libSay(t){$('libmsg').textContent=t||''}
 function ago(t){const s=(Date.now()-t)/1000;if(!(s>=0)||s<45)return'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';
   return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'})}
-function libRender(){const box=$('libmaps');box.replaceChildren();
-  [...lib.maps].sort((a,b)=>(b.id===lib.cur)-(a.id===lib.cur)||b.updated-a.updated).forEach(m=>{
+// maps are listed by folder (folders by name, their maps by name), then the maps in no folder (open one first, then newest)
+let libFoldRen=null;   // the folder being renamed
+function libRender(){const box=$('libmaps');box.replaceChildren();const folders=folderNames();
+  const sections=folders.map(f=>[f,lib.maps.filter(m=>folderOf(m)===f).sort((a,b)=>natCmp(a.name,b.name))]);
+  const loose=lib.maps.filter(m=>!folderOf(m)).sort((a,b)=>(b.id===lib.cur)-(a.id===lib.cur)||b.updated-a.updated);if(loose.length)sections.push(['',loose]);
+  sections.forEach(([f,ms])=>{if(folders.length)box.append(libFoldHead(f,ms));ms.forEach(m=>box.append(libRow(m,folders)))});
+  if(mp.gm)groupRender(box)}
+function libFoldHead(f,ms){const h=document.createElement('div');h.className='libfold';
+  if(f&&libFoldRen===f){const inp=document.createElement('input');inp.value=f;inp.maxLength=40;inp.setAttribute('aria-label','Folder name');
+    const done=keep=>{if(libFoldRen!==f)return;libFoldRen=null;const v=folderClean(inp.value);
+      if(keep&&v&&v!==f){lib.maps.forEach(m=>{if(folderOf(m)===f)folderSet(m,v)});if(tabFolder===f)tabFolder=v;libStore();libSay(`Renamed the folder to “${v}”.`)}libRender()};
+    inp.onkeydown=e=>{if(e.key==='Enter')done(true);else if(e.key==='Escape'){e.stopPropagation();done(false)}};inp.onblur=()=>done(true);
+    h.append(inp);setTimeout(()=>{inp.focus();inp.select()},0)}
+  else{const t=document.createElement('span');t.textContent=f||'Not in a folder';h.append(t)}
+  const n=document.createElement('span');n.className='note';n.textContent=`· ${ms.length} map${ms.length>1?'s':''}`;h.append(n);
+  const btn=(t,fn,tip)=>{const b=document.createElement('button');b.className='btn ghost';b.textContent=t;b.title=tip;b.onclick=fn;h.append(b);return b};
+  if(f&&libFoldRen!==f){btn('Rename',()=>{libFoldRen=f;libRender()},'Rename this folder');btn('Export',()=>libExport(ms,f),'Save every map in this folder to one file')}
+  return h}
+// a map's folder: pick one, or type a new one (moving the last map out of a folder removes the folder)
+function libFoldPick(row,m,folders){const sel=document.createElement('select');sel.setAttribute('aria-label','Folder for '+m.name);sel.title='Folder';
+  const opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)};
+  opt('','No folder');folders.forEach(f=>opt('f:'+f,f));opt('new','New folder…');sel.value=folderOf(m)?'f:'+folderOf(m):'';
+  sel.onchange=()=>{if(sel.value!=='new'){folderSet(m,sel.value.slice(2));libStore();libRender();return}
+    const inp=document.createElement('input');inp.className='fin';inp.maxLength=40;inp.placeholder='Folder name';inp.setAttribute('aria-label','New folder name');
+    let gone=false;const done=keep=>{if(gone)return;gone=true;const v=folderClean(inp.value);if(keep&&v){folderSet(m,v);libStore();libSay(`Moved “${m.name}” to “${v}”.`)}libRender()};
+    inp.onkeydown=e=>{if(e.key==='Enter')done(true);else if(e.key==='Escape'){e.stopPropagation();done(false)}};inp.onblur=()=>done(true);
+    sel.replaceWith(inp);inp.focus()};
+  row.append(sel)}
+function libRow(m,folders){{
     const row=document.createElement('div');row.className='libmap'+(m.id===lib.cur?' cur':'');
     const nm=document.createElement('div');nm.className='nm';
     if(libRename===m.id){const inp=document.createElement('input');inp.value=m.name;inp.maxLength=60;inp.setAttribute('aria-label','Map name');
@@ -3093,9 +3157,10 @@ function libRender(){const box=$('libmaps');box.replaceChildren();
     const btn=(t,fn,cls)=>{const b=document.createElement('button');b.className='btn '+(cls||'ghost');b.textContent=t;b.onclick=fn;row.append(b);return b};
     if(m.id===lib.cur){const p=document.createElement('span');p.className='pill';p.textContent='Open';row.insertBefore(p,nm.nextSibling)}
     else btn('Open',()=>{libSay('');if(mp.rooms.has(m.id)?roomView(m.id):libOpen(m.id,libGet(m.id)))libHide()},'primary');   // a room players are in: switch to it, like its tab
+    libFoldPick(row,m,folders);
     btn('Rename',()=>{libRename=m.id;libRender()});
     btn('Duplicate',()=>{const s=m.id===lib.cur?libClean(JSON.parse(JSON.stringify(st))):libGet(m.id);if(!s)return libSay('That map could not be read.');
-      if(libAdd(m.name+' copy',s,false)){libSay(`Made a copy of “${m.name}”.`);libRender()}});
+      if(libAdd(m.name+' copy',s,false,folderOf(m))){libSay(`Made a copy of “${m.name}”.`);libRender()}});
     btn('Export',()=>libExport([m]));
     if(mp.gm){const mine=m.gid&&m.gid.startsWith(mp.gm.me+'_');
       if(mine){const p=document.createElement('span');p.className='pill';p.textContent='In group';p.title='Your changes reach the group library automatically';row.append(p)}
@@ -3107,8 +3172,7 @@ function libRender(){const box=$('libmaps');box.replaceChildren();
       if(was){const next=[...lib.maps].sort((a,b)=>b.updated-a.updated)[0];lib.cur=null;libOpen(next.id,libGet(next.id)||blankMap())}
       libStore();libSay(`Deleted “${m.name}”.`);libRender()},libArmed===m.id?'warn':'ghost');
     if(lib.maps.length<2)del.disabled=true;
-    box.append(row)});
-  if(mp.gm)groupRender(box)}
+    return row}}
 // ---- group maps (Firebase): everyone in the room sees them; a copy opens in your own library ----
 let gArmed=null;
 const gLocal=gid=>lib.maps.find(m=>m.gid===gid);
@@ -3146,12 +3210,12 @@ function libHide(){$('libmodal').hidden=true;libRename=null;$('libbtn').focus()}
 const slug=n=>(n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)||'map');
 // export: through the artifact's downloads capability when there is one, else a normal browser download;
 // if neither works, the text goes in the box so it can be copied by hand
-async function libExport(ms){const now=new Date().toISOString();
+async function libExport(ms,label){const now=new Date().toISOString();
   const body=m=>m.id===lib.cur?JSON.parse(JSON.stringify(st)):libGet(m.id);
   let data,filename;
-  if(ms.length===1){const m=ms[0];data={format:'dustmap',kind:'map',version:FILEVER,name:m.name,id:m.id,exported:now,map:body(m)};filename=slug(m.name)+'.dustmap.json'}
-  else{data={format:'dustmap',kind:'library',version:FILEVER,exported:now,maps:ms.map(m=>({name:m.name,id:m.id,map:body(m)})).filter(x=>x.map)};filename='dustmap-maps-'+now.slice(0,10)+'.dustmap.json'}
-  const text=JSON.stringify(data);const what=ms.length===1?`“${ms[0].name}”`:`${ms.length} maps`;
+  if(ms.length===1){const m=ms[0];data={format:'dustmap',kind:'map',version:FILEVER,name:m.name,id:m.id,...(folderOf(m)?{folder:folderOf(m)}:{}),exported:now,map:body(m)};filename=slug(m.name)+'.dustmap.json'}
+  else{data={format:'dustmap',kind:'library',version:FILEVER,exported:now,maps:ms.map(m=>({name:m.name,id:m.id,...(folderOf(m)?{folder:folderOf(m)}:{}),map:body(m)})).filter(x=>x.map)};filename=(label?slug(label):'dustmap-maps-'+now.slice(0,10))+'.dustmap.json'}
+  const text=JSON.stringify(data);const what=ms.length===1?`“${ms[0].name}”`:label?`“${label}” (${ms.length} maps)`:`${ms.length} maps`;
   libSay('Saving '+what+'…');
   const dl=window.claude&&typeof window.claude.use==='function'?await window.claude.use('downloads').catch(()=>null):undefined;
   if(dl){try{await dl.save({filename,data:text});libSay(`Saved ${what} as ${filename}.`)}
@@ -3164,13 +3228,13 @@ function libFallback(text,what){$('libtx').open=true;const t=$('libtext');t.valu
 // import: never overwrites; every map comes in as a new entry, and a single map opens
 function libImport(text){let d;try{d=JSON.parse(text)}catch(e){return{n:0,bad:1}}
   let list=[];
-  if(d&&d.format==='dustmap'&&d.kind==='library'&&Array.isArray(d.maps))list=d.maps.map(x=>[x&&x.name,x&&x.map,x&&typeof x.id==='string'?x.id:'']);
-  else if(d&&d.format==='dustmap'&&d.map)list=[[d.name,d.map,typeof d.id==='string'?d.id:'']];
+  if(d&&d.format==='dustmap'&&d.kind==='library'&&Array.isArray(d.maps))list=d.maps.map(x=>[x&&x.name,x&&x.map,x&&x.folder,x&&typeof x.id==='string'?x.id:'']);
+  else if(d&&d.format==='dustmap'&&d.map)list=[[d.name,d.map,d.folder,typeof d.id==='string'?d.id:'']];
   else if(d&&Array.isArray(d.ops))list=[['Imported map',d]];
   else if(Array.isArray(d))list=d.map(x=>[x&&x.name,x&&(x.map||x)]);
   let n=0,bad=0,last=null;
   const added=[];
-  for(const[name,raw,oid]of list){const s=libClean(JSON.parse(JSON.stringify(raw||null)));if(!s){bad++;continue}const m=libAdd(name,s,false);if(m){n++;last=m;added.push({m,name:String(name||''),oid})}else break}
+  for(const[name,raw,folder,oid]of list){const s=libClean(JSON.parse(JSON.stringify(raw||null)));if(!s){bad++;continue}const m=libAdd(name,s,false,typeof folder==='string'?folder:'');if(m){n++;last=m;added.push({m,name:String(name||''),oid})}else break}
   if(!list.length)bad=1;return{n,bad,last,added}}
 // doors (to / toN) and trigger links to other maps (xl m / mN) in maps imported together point at the maps from that same
 // import, even when a map came in renamed (“Cellar (2)”): by the id the file carried, else by the name it had in the file
@@ -3204,7 +3268,7 @@ function newShow(){if(mp.role==='player')return;menuShow(false);$('newname').val
 function newHide(){$('newmodal').hidden=true;$('newbtn').focus()}
 function newCreate(){newPick.size=$('newsize').value;try{localStorage.setItem(NEWKEY,JSON.stringify(newPick))}catch(e){}
   const[c,r]=newPick.size.split('x').map(Number),name=$('newname').value.replace(/\s+/g,' ').trim()||'New map';
-  const m=libAdd(name,blankMap(newPick.base,c,r),true);if(!m){newHide();libShow();return}$('newmodal').hidden=true;$('map').focus&&$('map').focus()}
+  const m=libAdd(name,blankMap(newPick.base,c,r),true,tabFolderNow());if(!m){newHide();libShow();return}$('newmodal').hidden=true;$('map').focus&&$('map').focus()}
 $('newbtn').onclick=newShow;$('newclose').onclick=newHide;$('newgo').onclick=newCreate;
 $('newsize').onchange=e=>newPick.size=e.target.value;
 $('newmodal').onclick=e=>{if(e.target.id==='newmodal')newHide()};
@@ -3274,18 +3338,91 @@ function roomView(id){if(mp.role!=='dm'||roomCtx||id===lib.cur)return false;cons
 // which room each played token is in (the DM's map first)
 function roomWhere(){const a=(mp.sess||{assign:{}}).assign,w={};
   for(const k of Object.keys(a))for(const id of roomIds()){const m=id===lib.cur?st:mp.rooms.get(id);if(m&&m.tokens.some(t=>t.s===+k)){w[k]=id;break}}return w}
-// the room tabs: the DM's way between rooms, shown once the party has split up
-let roomTabsKey='';
-function roomTabs(){if(roomCtx)return;const box=$('roomtabs'),ids=mp.role==='dm'&&mp.rooms.size?roomIds():[],a=(mp.sess||{assign:{}}).assign;
-  const info=ids.map(id=>{const m=id===lib.cur?st:mp.rooms.get(id),who=m?m.tokens.filter(roomPlayed).map(t=>tokName(t.s)):[];return{id,name:roomName(id),who}});
-  const key=JSON.stringify([lib.cur,info]);if(key===roomTabsKey)return;roomTabsKey=key;box.replaceChildren();box.hidden=!ids.length;
-  info.forEach(r=>{const b=document.createElement('button');b.className='roomtab';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(r.id===lib.cur));
-    const n=document.createElement('span');n.className='rtn';n.textContent=r.name;const c=document.createElement('span');c.className='rtc';c.textContent=String(r.who.length);
-    b.append(n,c);b.dataset.tip=r.name;b.dataset.sub=r.who.length?r.who.join(', ')+(r.who.length>1?' are':' is')+' here':'Nobody is playing a token here';
-    if(r.id!==lib.cur&&!r.who.length){const x=document.createElement('span');x.className='rtx';x.textContent='×';x.setAttribute('role','button');x.setAttribute('aria-label','Close '+r.name);
+// the map tabs (DM): every map in one folder (the open map's, or the one picked at the left of the tabs), plus, after a
+// divider, the open map and any room the party is in when they're in another folder. A tab counts the players in it.
+// Shown once there are two maps or a folder. ⧉ on a tab shows that map beside the open one (see side by side).
+let roomTabsKey='',tabFolder=null;   // tabFolder: the folder the tabs show; null follows the open map
+const tabFolderNow=()=>tabFolder!==null&&(tabFolder===''?lib.maps.some(m=>!folderOf(m)):folderNames().includes(tabFolder))?tabFolder:folderOf(libCur());
+function roomTabs(){if(roomCtx||!lib)return;const box=$('roomtabs'),dm=mp.role!=='player',folders=dm?folderNames():[],f=tabFolderNow();
+  const inF=dm?lib.maps.filter(m=>folderOf(m)===f).sort((a,b)=>natCmp(a.name,b.name)).map(m=>m.id):[];
+  const extra=dm?[lib.cur,...(mp.role==='dm'?mp.rooms.keys():[])].filter((id,i,a)=>id&&a.indexOf(id)===i&&!inF.includes(id)):[];
+  const live=mp.role==='dm'&&!!(mp.sess&&mp.sess.live);
+  const info=(ids,x)=>ids.map(id=>{const m=id===lib.cur?st:mp.role==='dm'?mp.rooms.get(id):null,who=m?m.tokens.filter(roomPlayed).map(t=>tokName(t.s)):[];
+    return{id,name:roomName(id),who,room:mp.role==='dm'&&mp.rooms.has(id),x}});
+  const list=[...info(inF,0),...info(extra,1)],show=dm&&(list.length>1||folders.length>0||mp.role==='dm'&&mp.rooms.size>0);
+  const key=JSON.stringify([lib.cur,f,folders,list,peek.id,live,show,mp.role==='dm'&&mp.rooms.size>0]);if(key===roomTabsKey)return;roomTabsKey=key;box.replaceChildren();box.hidden=!show;peekOpts();if(!show)return;
+  if(folders.length){const sel=document.createElement('select');sel.className='rtfold';sel.setAttribute('aria-label','Folder the tabs show');sel.title='Folder';
+    folders.forEach(n=>{const o=document.createElement('option');o.value='f:'+n;o.textContent=n;sel.append(o)});
+    if(lib.maps.some(m=>!folderOf(m))){const o=document.createElement('option');o.value='';o.textContent='Not in a folder';sel.append(o)}
+    sel.value=f?'f:'+f:'';sel.onchange=()=>{tabFolder=sel.value.slice(2);roomTabs()};box.append(sel)}
+  list.forEach((r,i)=>{if(r.x&&!list[i-1].x){const d=document.createElement('span');d.className='rtsep';box.append(d)}
+    const b=document.createElement('button');b.className='roomtab'+(r.x?' extra':'')+(peek.id===r.id?' beside':'');b.setAttribute('role','tab');b.setAttribute('aria-selected',String(r.id===lib.cur));
+    const n=document.createElement('span');n.className='rtn';n.textContent=r.name;b.append(n);
+    if(r.who.length||live&&(r.room||r.id===lib.cur&&mp.rooms.size)){const c=document.createElement('span');c.className='rtc';c.textContent=String(r.who.length);b.append(c)}
+    b.dataset.tip=r.name;b.dataset.sub=r.who.length?r.who.join(', ')+(r.who.length>1?' are':' is')+' here':live?'Nobody is playing a token here':r.id===lib.cur?'The map you’re editing':'Click to open';
+    if(r.id!==lib.cur){const v=document.createElement('span');v.className='rtb';v.textContent='⧉';v.setAttribute('role','button');
+      const on=peek.id===r.id;v.setAttribute('aria-label',(on?'Stop showing ':'Show ')+r.name+' beside this map');v.title=on?'Stop showing it beside':'Show beside the open map (view only)';
+      v.onclick=e=>{e.stopPropagation();peekSet(on?null:r.id)};b.append(v)}
+    if(r.room&&r.id!==lib.cur&&!r.who.length){const x=document.createElement('span');x.className='rtx';x.textContent='×';x.setAttribute('role','button');x.setAttribute('aria-label','Close '+r.name);
       x.title='Close this room (nobody plays a token in it). The map stays in your maps.';x.onclick=e=>{e.stopPropagation();roomClose(r.id)};b.append(x)}
-    b.onclick=()=>{if(r.id!==lib.cur){portalSay('');roomView(r.id)}};box.append(b)})
-  if(ids.length){const mv=document.createElement('button');mv.className='rtmove';mv.textContent='Move players…';mv.dataset.tip='Move players';mv.dataset.sub='Send anyone to another map, or bring them to this one';mv.onclick=()=>moveOpen();box.append(mv)}}
+    b.onclick=()=>tabOpen(r.id);box.append(b)})
+  if(mp.role==='dm'&&mp.rooms.size){const mv=document.createElement('button');mv.className='rtmove';mv.textContent='Move players…';mv.dataset.tip='Move players';mv.dataset.sub='Send anyone to another map, or bring them to this one';mv.onclick=()=>moveOpen();box.append(mv)}}
+
+// open a map from its tab: in a live session it's the DM switching rooms (the one they leave keeps running if the party is in it)
+function tabOpen(id){if(id===lib.cur||roomCtx)return;portalSay('');if(mp.role==='dm')return roomView(id);const s=libGet(id);return s?libOpen(id,s):false}
+// ---- side by side (DM): a second map beside the open one, view only. It shows what's there live (players moving in
+// another room, a door a trigger opened), with the DM's fog veil and hidden tokens. Scroll zooms it, drag pans it,
+// double-click or ⇄ swaps the two. It draws through its own layers, so the open map's terrain and caches are untouched.
+const PEEKW='dustmap-peekw';
+const peek={id:null,t:null,o:null,fog:null,sig:'',chk:0,lib:null,libT:-1,z:1,cx:0,cy:0,fitted:false,pan:null};
+try{const w=+localStorage.getItem(PEEKW);if(w>=25&&w<=70)document.documentElement.style.setProperty('--peekw',w+'%')}catch(e){}
+function peekSet(id){if(mp.role==='player'||id===lib.cur||!lib.maps.some(m=>m.id===id))id=null;if(id===peek.id)return;const was=!!peek.id;
+  Object.assign(peek,{id,sig:'',lib:null,libT:-1,fitted:false,pan:null});$('peek').hidden=!id;document.querySelector('.app').classList.toggle('split',!!id);
+  roomTabs();peekOpts();if(was!==!!id)requestAnimationFrame(()=>{sizeCanvas();fit()})}
+function peekOpts(){const sel=$('peeksel');if(!peek.id){sel.replaceChildren();return}const folders=folderNames();sel.replaceChildren();
+  const add=(par,m)=>{const o=document.createElement('option');o.value=m.id;o.textContent=m.name;par.append(o)};
+  const others=lib.maps.filter(m=>m.id!==lib.cur).sort((a,b)=>natCmp(a.name,b.name));
+  if(!folders.length)others.forEach(m=>add(sel,m));
+  else[...folders,''].forEach(f=>{const ms=others.filter(m=>folderOf(m)===f);if(!ms.length)return;const g=document.createElement('optgroup');g.label=f||'Not in a folder';ms.forEach(m=>add(g,m));sel.append(g)});
+  sel.value=peek.id}
+// the map beside: a room the party is in (live), else the saved copy (read again whenever it's saved)
+function peekMap(){const id=peek.id;if(!id||id===lib.cur)return null;if(mp.role==='dm'&&mp.rooms.has(id))return mp.rooms.get(id);
+  const m=lib.maps.find(m=>m.id===id);if(!m)return null;if(!peek.lib||peek.libT!==m.updated){peek.lib=libGet(id);peek.libT=m.updated}return peek.lib}
+function peekWith(s,fn){const was={st,W,H};st=s;W=s.cols*GRID;H=s.rows*GRID;try{return fn()}finally{st=was.st;W=was.W;H=was.H}}
+// terrain, objects and fog veil, painted again only when they change (checked a few times a second)
+function peekLayers(s,now){if(peek.t&&peek.sig&&now-peek.chk<400)return;peek.chk=now;
+  const sig=JSON.stringify([s.cols,s.rows,s.seed,s.rag,s.base,s.ops,s.skip,s.objects,s.fog]);if(sig===peek.sig)return;peek.sig=sig;
+  peekWith(s,()=>{const cv=()=>document.createElement('canvas'),t=peek.t||(peek.t=cv()),o=peek.o||(peek.o=cv()),fg=peek.fog||(peek.fog=cv());
+    t.width=o.width=fg.width=W;t.height=o.height=fg.height=H;
+    const img=new ImageData(W,H);paintMap(img,rasterize(st.ops,st.seed,st.rag,st.base),st.seed,{skip:new Set(st.skip||[]),cparts:new Map()});t.getContext('2d').putImageData(img,0,0);
+    const oi=new ImageData(W,H);st.objects.filter(objDrawn).sort(objOrder).forEach(q=>drawObject(oi.data,W,H,q));o.getContext('2d').putImageData(oi,0,0);
+    const f=st.fog,g=fg.getContext('2d');g.clearRect(0,0,W,H);if(f){g.fillStyle='rgba(20,14,30,.5)';for(let r=0;r<st.rows;r++)for(let c=0;c<st.cols;c++)if(f[r*st.cols+c]==='1')g.fillRect(c*GRID,r*GRID,GRID,GRID)}})}
+function peekDraw(ts){if(!peek.id)return;if(mp.role==='player'||peek.id===lib.cur)return peekSet(null);const s=peekMap();if(!s){if(!lib.maps.some(m=>m.id===peek.id))peekSet(null);return}
+  const c=$('peekcv'),vw=c.clientWidth,vh=c.clientHeight,w=Math.max(1,Math.round(vw*dpr)),h=Math.max(1,Math.round(vh*dpr));if(!vw||!vh)return;if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  peekLayers(s,ts);const MW=s.cols*GRID,MH=s.rows*GRID;
+  if(!peek.fitted){peek.z=Math.min(vw/MW,vh/MH)*.96;peek.cx=MW/2;peek.cy=MH/2;peek.fitted=true}   // cx,cy: the map point in the middle of the pane
+  const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.fillStyle='#120f14';g.fillRect(0,0,w,h);
+  const z=peek.z;g.setTransform(z*dpr,0,0,z*dpr,(vw/2-peek.cx*z)*dpr,(vh/2-peek.cy*z)*dpr);g.imageSmoothingEnabled=false;
+  g.drawImage(peek.t,0,0);g.drawImage(peek.o,0,0);
+  peekWith(s,()=>{drawFires(g,ts,null);drawLamps(g,ts,null);drawVents(g,ts,null);
+    st.tokens.filter(t=>tokSeen(null,t)).sort((a,b)=>a.y-b.y).forEach(t=>{tokAura(g,t);tokDraw(g,t,true,null,ts)})});
+  g.drawImage(peek.fog,0,0);
+  if($('grid').checked&&GRID*z>=6){g.strokeStyle='rgba(60,40,40,.18)';g.lineWidth=1/z;g.beginPath();for(let x=GRID;x<MW;x+=GRID){g.moveTo(x,0);g.lineTo(x,MH)}for(let y=GRID;y<MH;y+=GRID){g.moveTo(0,y);g.lineTo(MW,y)}g.stroke()}
+  g.strokeStyle='rgba(242,196,159,.35)';g.lineWidth=1/z;g.strokeRect(0,0,MW,MH)}
+{const c=$('peekcv');
+  c.addEventListener('wheel',e=>{e.preventDefault();if(!peek.fitted)return;const r=c.getBoundingClientRect(),sx=e.clientX-r.left-r.width/2,sy=e.clientY-r.top-r.height/2;
+    const wx=peek.cx+sx/peek.z,wy=peek.cy+sy/peek.z;peek.z=Math.max(.15,Math.min(6,peek.z*Math.exp(-e.deltaY*.0015)));peek.cx=wx-sx/peek.z;peek.cy=wy-sy/peek.z},{passive:false});
+  c.addEventListener('pointerdown',e=>{if(e.button!==0)return;peek.pan={x:e.clientX,y:e.clientY,cx:peek.cx,cy:peek.cy};c.setPointerCapture(e.pointerId);c.classList.add('pan')});
+  c.addEventListener('pointermove',e=>{const p=peek.pan;if(!p)return;peek.cx=p.cx-(e.clientX-p.x)/peek.z;peek.cy=p.cy-(e.clientY-p.y)/peek.z});
+  const up=()=>{peek.pan=null;c.classList.remove('pan')};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+  c.addEventListener('dblclick',()=>{if(peek.id)tabOpen(peek.id)});
+  $('peeksel').onchange=e=>peekSet(e.target.value);$('peekswap').onclick=()=>{if(peek.id)tabOpen(peek.id)};$('peekclose').onclick=()=>peekSet(null);
+  // the grip on the pane's left edge sets how much of the window it takes (25-70%), remembered
+  const grip=$('peekgrip');let gw=null;
+  grip.addEventListener('pointerdown',e=>{gw=true;grip.setPointerCapture(e.pointerId);e.preventDefault()});
+  grip.addEventListener('pointermove',e=>{if(!gw)return;const a=document.querySelector('.app').getBoundingClientRect();gw=Math.round(Math.max(25,Math.min(70,(a.right-e.clientX)/a.width*100)));
+    document.documentElement.style.setProperty('--peekw',gw+'%');peek.fitted=false});
+  grip.addEventListener('pointerup',()=>{if(typeof gw==='number')try{localStorage.setItem(PEEKW,String(gw))}catch(e){}gw=null})}
 // players: the room my token is in, else the lobby
 function roomMine(){const d=mp.roomsDoc,k=mySheet();if(!d||typeof d!=='object')return null;
   const w=d.where&&typeof d.where==='object'&&k!==null?d.where[k]:null;return roomOk(w)?w:roomOk(d.lobby)?d.lobby:null}
