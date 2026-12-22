@@ -79,13 +79,44 @@ try{
   await p.click('#shinitgo');
   await until(()=>p.evaluate(()=>window.__ini.get().ini.list.some(e=>e.nm==='Elmira Thorn'&&e.v===15+5)),'my roll joins the order');
   if(await p.isVisible('#shinitgo'))fail('banner goes once rolled');
-  await p.click('#inirest');const L=(await p.evaluate(()=>window.__ini.get().ini.list));const n=(await S()).st.tokens.length;
+  // the picker: nothing ticked, the token selected on the map pre-ticked, hidden ones marked, Select all / Clear
+  await p.evaluate(()=>{const d=window.__dustmap();d.st.tokens[d.st.tokens.length-1].hd=1});
+  await p.click('#iniadd');await until(()=>p.isVisible('#inipick'),'token picker');
+  const rows=await p.$$eval('#inipick .iplist li',ls=>ls.map(l=>({on:l.querySelector('input').checked,hid:l.classList.contains('hid')&&/hidden/.test(l.textContent)})));
+  if(!rows.length||rows.some(r=>r.on))fail('nothing is ticked by default: '+JSON.stringify(rows));
+  if(rows.filter(r=>r.hid).length!==1)fail('the hidden token is marked: '+JSON.stringify(rows));
+  if(!await p.isDisabled('#iniproll'))fail('Roll is off with nothing ticked');
+  await p.click('#inipall');if(await p.locator('#inipick .iplist input:not(:checked)').count())fail('Select all ticks everything');
+  await p.click('#inipnone');if(await p.locator('#inipick .iplist input:checked').count())fail('Clear unticks everything');
+  // close, select a token on the map, reopen: it comes pre-ticked; roll only that one
+  await p.click('#iniadd');
+  const pre=await p.evaluate(()=>{const d=window.__dustmap(),i=d.st.tokens.findIndex(t=>t.s!==3);return i});
+  await p.evaluate(i=>window.__ini.selTok(i),pre);
+  await p.click('#iniadd');const ticked=await p.$$eval('#inipick .iplist input:checked',a=>a.map(x=>x.dataset.id));
+  const preId=await p.evaluate(i=>window.__dustmap().st.tokens[i].id,pre);
+  if(ticked.length!==1||ticked[0]!==preId)fail('the selected token comes pre-ticked: '+JSON.stringify(ticked)+' vs '+preId);
+  await p.screenshot({path:path.join(OUT,'extras_initiative_picker.png')});
+  await p.click('#iniproll');let L=(await p.evaluate(()=>window.__ini.get().ini.list));
+  if(L.length!==2||!L.some(e=>e.id===preId))fail('only the ticked token rolls: '+JSON.stringify(L));
+  // the rest join the order after that
+  await p.click('#iniadd');await p.click('#inipall');await p.click('#iniproll');
+  L=(await p.evaluate(()=>window.__ini.get().ini.list));const n=(await S()).st.tokens.length;
   if(L.length!==n)fail(`everyone on the map is in the order: ${L.length} of ${n}`);
   if(L.some((e,i)=>i&&e.v>L[i-1].v))fail('sorted high to low');
   await p.click('#ininext');eq((await p.evaluate(()=>window.__ini.get().ini)).turn,0,'first turn');
   for(let i=0;i<n;i++)await p.click('#ininext');eq((await p.evaluate(()=>window.__ini.get().ini)).rd,2,'round 2 after everyone');
   await p.screenshot({path:path.join(OUT,'extras_initiative_solo.png')});
   await p.click('#iniend');if(await p.isVisible('#initrk'))fail('end clears it');
+  // tokens added mid-combat
+  await p.evaluate(()=>window.__ini.start());const two=await p.evaluate(()=>{const d=window.__dustmap();return [0,1].map(i=>{d.st.tokens[i].id=d.st.tokens[i].id||('t'+i);return i})});
+  await p.evaluate(()=>window.__ini.rollFor([0]));await p.click('#ininext');await p.evaluate(()=>window.__ini.rollFor([1]));
+  L=(await p.evaluate(()=>window.__ini.get().ini));if(L.list.length!==2||L.turn<0)fail('a token added mid-combat joins the running order: '+JSON.stringify(L));
+  // initiative is per map: another map has its own (none yet), and coming back finds this one still running
+  await p.click('#libbtn');await p.click('#libnew');await p.click('#newgo');await p.waitForTimeout(800);
+  if(await p.isVisible('#initrk'))fail('another map has no initiative of its own yet');
+  await p.click('#libbtn');await p.click('.libmap:not(.cur) .btn.primary');await p.waitForTimeout(800);
+  if(!await p.isVisible('#initrk'))fail('coming back to the first map finds its initiative');
+  await p.click('#iniend');
   if(errs.length)fail('page errors: '+errs.join(' | '));await ctx.close();
 
   // ---- initiative, live ----
@@ -109,13 +140,24 @@ try{
   await until(async()=>(await p1.textContent('.chtop b').catch(()=>''))==='Elmira Thorn','player card');await p1.click('#chclose');
   await until(()=>p1.isVisible('#mysheet'),'sheet button');await p1.click('#mysheet');await until(()=>p1.isVisible('#sheet'),'player sheet');
   if(await p1.locator('#inistart').count()&&await p1.isVisible('#inistart'))fail('players can’t start initiative');
+  // before the DM starts initiative the player's Init is just the modifier
+  if(await p1.locator('#shinit.roll').count()||await p1.isVisible('#shinitgo'))fail('players can’t roll initiative before the DM starts it');
   // hide one token, then call for initiative
   await dm.evaluate(()=>{const d=window.__dustmap();const t=d.st.tokens.find(t=>t.s!==3);t.hd=1});
   await dm.click('#more');await dm.click('#inistart');
   await until(()=>p1.isVisible('#initrk'),'player sees the tracker');await until(()=>p1.isVisible('#shinitgo'),'player is asked to roll');
   await p1.click('#shinitgo');
   await until(()=>dm.evaluate(()=>window.__ini.get().ini.list.some(e=>e.nm==='Elmira Thorn'&&e.s===3)),'player roll reaches the DM order');
-  await dm.click('#inirest');await dm.click('#ininext');
+  // one roll per player per combat: Init and the banner go once rolled
+  await until(async()=>!(await p1.isVisible('#shinitgo'))&&!(await p1.locator('#shinit.roll').count()),'player can’t roll twice');
+  // the DM allows a reroll
+  await dm.click('#initrk li:has-text("Elmira Thorn") .rr');
+  await until(()=>p1.isVisible('#shinitgo'),'player is asked to roll again');
+  await p1.evaluate(()=>{const o=crypto.getRandomValues.bind(crypto);window.__q=[2];crypto.getRandomValues=a=>{if(window.__q.length){a[0]=window.__q.shift();return a}return o(a)}});
+  await p1.click('#shinitgo');
+  await until(()=>dm.evaluate(()=>window.__ini.get().ini.list.some(e=>e.s===3&&e.v===3+5)),'the reroll replaces the first');
+  await until(async()=>!(await p1.isVisible('#shinitgo')),'reroll used up');
+  await dm.click('#iniadd');await dm.click('#inipall');await dm.click('#iniproll');await dm.click('#ininext');
   const dmL=await dm.evaluate(()=>window.__ini.get().ini.list);
   await until(async()=>{const v=await p1.evaluate(()=>window.__ini.get().iniView);return v&&v.list.length===dmL.filter(e=>!e.hd).length},'player sees the visible order');
   const pv=await p1.evaluate(()=>window.__ini.get().iniView);if(pv.list.some(e=>/hidden/i.test(e.nm))||dmL.filter(e=>e.hd).length!==1)fail('hidden token stays off the player copy');

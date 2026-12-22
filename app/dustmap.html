@@ -372,6 +372,15 @@ body.mp-player .dmonly{display:none!important}
 .initrk .ilist b{font-variant-numeric:tabular-nums;min-width:16px;text-align:right}
 .initrk .ilist input{width:38px;padding:1px 3px;font-size:12px;font-weight:600;text-align:right}
 .initrk .ilist .ib{width:20px;height:20px;font-size:14px}
+.initrk .ilist .ib.rr{font-size:12px;opacity:.6}
+.initrk .ilist .ib.rr[aria-pressed="true"]{opacity:1;color:var(--accent)}
+.initrk .inipick{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:5px}
+.initrk .ipbar{display:flex;gap:6px;align-items:center}
+.initrk .ipbar .btn{padding:3px 8px;font-size:12px}
+.initrk .ipbar .btn.primary{margin-left:auto}
+.initrk .iplist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 10px;max-height:150px;overflow-y:auto;font-size:12.5px}
+.initrk .iplist li.hid{opacity:.75}
+.initrk .iplist .tag{margin-left:5px;font-size:10.5px;padding:0 5px;border:1px dashed var(--line);border-radius:999px;color:var(--muted,#b9a)}
 @media (max-width:1000px){.initrk{top:calc(max(10px,env(safe-area-inset-top,0px)) + 52px);max-width:calc(100% - 2*var(--gap))}}
 .shcall{display:flex;align-items:center;gap:8px;margin:0 10px 8px;padding:6px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--raised);font-size:12.5px}
 .shcall .btn{margin-left:auto}
@@ -2770,7 +2779,7 @@ function kPres(){const k=kLive();if(!k)return null;const t=st.tokens[kTok()];if(
   return{id:t.id,n:k.n,p:k.path.map(q=>[Math.round(q[0]),Math.round(q[1])])}}
 
 // ================= UI sync =================
-function syncUI(){if(roomCtx)return;
+function syncUI(){if(roomCtx)return;if(iniShown!==lib.cur)iniRender();
   if(mp.role!=='player'&&tool==='attack')tool='select';
   const pl=mp.role==='player',r=railOf();document.body.classList.toggle('mp-player',pl);
   TOOLS.forEach(t=>{if(t.sep)return;const b=$('t-'+t.id),mv=pl&&t.id==='select',nm=mv?'Move':t.name;b.setAttribute('aria-pressed',String(r===t.id));b.hidden=pl?!!t.dm:!!t.pl;
@@ -3505,7 +3514,7 @@ function mpSwapLook(from,to){const maps=[st,...mp.rooms.values()];
   if(from===to||maps.some(m=>m.tokens.some(t=>t.s===to))||!maps.some(m=>m.tokens.some(t=>t.s===from)))return false;
   for(const id of roomIds())inRoom(id,()=>{let n=0;for(const t of st.tokens)if(t.s===from){t.s=to;n++}if(n&&id!==lib.cur)save()});
   if(chars[from]&&!chars[to]){chars[to]=chars[from];delete chars[from];saveChars()}
-  if(ini.list.some(e=>e.s===from)){ini.list.forEach(e=>{if(e.s===from)e.s=to});iniChanged()}
+  let ic=false;inis.forEach(I=>I.list.forEach(e=>{if(e.s===from){e.s=to;ic=true}}));if(ic)iniChanged()
   return true}
 // a free square near the other tokens (or the middle of the map)
 function mpFreeSpot(){const ts=st.tokens,cx=ts.length?ts.reduce((q,t)=>q+t.x,0)/ts.length:W/2,cy=ts.length?ts.reduce((q,t)=>q+t.y,0)/ts.length:H/2;
@@ -4016,7 +4025,7 @@ function rollPeer(key,rl,by){if(!Array.isArray(rl))rl=[];const seen=rlSeen.get(k
     if(mp.role==='player'&&!roomSees(e.rm))continue;   // rolls stay in their room; the DM sees every room's
     const s=v=>typeof v==='string'?v.slice(0,60):'',dice=Array.isArray(e.d)?e.d.slice(0,50).filter(x=>Array.isArray(x)&&x.length>=2&&x.length<=3&&x.every(fin)).map(x=>x.map(Number)):[];
     const sh2=Number.isInteger(e.s)&&e.s>=0&&e.s<SHEETS.length?e.s:null;
-    rollAdd({w:s(e.w)||'Someone',l:s(e.l),e:typeof e.e==='string'&&diceParse(e.e)?e.e:'',d:dice,t:fin(e.t)?Math.round(+e.t):null,a:e.a==='a'||e.a==='d'?e.a:'',nat:e.nat===20||e.nat===1?e.nat:0,s:sh2,p:mpName(by)+(mp.role==='dm'&&roomOk(e.rm)&&e.rm!==lib.cur?' · in '+roomName(e.rm):''),ts:fin(e.ts)?+e.ts:0,sd:fin(e.sd)?Math.floor(+e.sd)%99999:1},false)}}
+    rollAdd({w:s(e.w)||'Someone',l:s(e.l),e:typeof e.e==='string'&&diceParse(e.e)?e.e:'',d:dice,t:fin(e.t)?Math.round(+e.t):null,a:e.a==='a'||e.a==='d'?e.a:'',nat:e.nat===20||e.nat===1?e.nat:0,s:sh2,p:mpName(by)+(mp.role==='dm'&&roomOk(e.rm)&&e.rm!==lib.cur?' · in '+roomName(e.rm):''),ts:fin(e.ts)?+e.ts:0,sd:fin(e.sd)?Math.floor(+e.sd)%99999:1,rm:roomOk(e.rm)?e.rm:null},false)}}
 function rlRender(){const box=$('rollfeed'),now=performance.now();box.replaceChildren();
   const list=(rlOpen?rolls.slice(-30):rolls.filter(r=>now-r.at<16000).slice(-4)).filter(r=>r.ready);
   if(rolls.length){const h=el('button','rlhead',rlOpen?'Hide roll history':'Rolls ('+rolls.length+')');h.setAttribute('aria-expanded',String(rlOpen));h.onclick=()=>{rlOpen=!rlOpen;rlRender()};box.append(h)}
@@ -4113,15 +4122,16 @@ function shRender(){const box=$('sheet');if(box.hidden||sh.s===null)return;const
   const stat=(lbl,val,fn,tip)=>{const d=el(fn?'button':'div','shstat'+(fn?' roll':''));d.append(el('span','lbl',lbl),el('b',null,val));if(fn){d.onclick=fn;d.dataset.tip=tip||'Roll';}top.append(d);return d};
   const hp=stat('HP',`${c.hp.cur}${c.hp.tmp?'+'+c.hp.tmp:''}/${c.hp.max}`,()=>openChar(s),'Change hit points');hp.classList.add('hp');hp.style.setProperty('--hpc',hpCol(c));hp.id='shhp';
   stat('AC',String(c.ac));
-  const init=ps?ps.init:abMod(c.ab[1]),rollIni=e=>rollDo(c,s,'Initiative','1d20'+sgn(init).replace('−','-'),'d20','',e),called=edit&&!iniRolled(s);
-  const ib=stat('Init',sgn(init),rollIni,'Roll initiative');ib.id='shinit';ib.dataset.sub='1d20'+sgn(init)+'. Shift-click for advantage';if(called)ib.classList.add('call');
+  const init=ps?ps.init:abMod(c.ab[1]),may=iniCanRoll(s),rollIni=e=>{if(iniCanRoll(s))rollDo(c,s,'Initiative','1d20'+sgn(init).replace('−','-'),'d20','',e)},called=edit&&may&&!iniRolled(s);
+  // initiative rolls only once the DM has called for it (and a player only once per combat): until then Init is just the modifier
+  const ib=stat('Init',sgn(init),may?rollIni:null,'Roll initiative');ib.id='shinit';ib.dataset.sub=may?'1d20'+sgn(init)+'. Shift-click for advantage':'';if(!may){ib.dataset.tip=iniNow()?'You’ve rolled this combat':'Initiative modifier';ib.dataset.sub=iniNow()?'The DM can let you roll again':'You roll when the DM starts initiative'}if(called)ib.classList.add('call');
   stat('Speed',c.spd+' ft');if(ps)stat('Prof',sgn(ps.prof));box.append(top);
-  if(called){const cl=el('div','shcall');cl.append(el('span',null,'Initiative! Roll to get your place in the order.'));const b=el('button','btn primary sm','Roll initiative '+sgn(init));b.id='shinitgo';b.onclick=rollIni;cl.append(b);box.append(cl)}
+  if(called){const I0=iniNow(),k0=s==='me'?mySheet():s,re=!!I0&&I0.list.some(e=>e.s===k0);const cl=el('div','shcall');cl.append(el('span',null,re?'The DM is letting you roll initiative again.':'Initiative! Roll to get your place in the order.'));const b=el('button','btn primary sm','Roll initiative '+sgn(init));b.id='shinitgo';b.onclick=rollIni;cl.append(b);box.append(cl)}
   // advantage for the next d20s, and (DM) private rolls
   const bar=el('div','shbar'),seg=el('div','seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','d20 rolls');
   [['','Normal'],['a','Advantage'],['d','Disadvantage']].forEach(([k,n])=>{const b=el('button',null,n);b.setAttribute('aria-pressed',String(sh.adv===k));b.dataset.tip=k?n+' on every d20':'One d20';b.dataset.sub=k?'Shift-click a roll for advantage, Alt-click for disadvantage':'';b.onclick=()=>{sh.adv=k;shRender()};seg.append(b)});bar.append(seg);
   if(mp.role==='dm'){const l=el('label','check note'),cb=el('input');cb.type='checkbox';cb.checked=sh.priv;cb.id='shpriv';cb.onchange=()=>{sh.priv=cb.checked;try{localStorage.setItem('dustmap-rollpriv',sh.priv?'1':'0')}catch(e){}};l.append(cb,' Roll privately');bar.append(l)}
-  if(iniOwner()&&!ini.on){const ib2=el('button','btn sm shinibtn','Initiative');ib2.id='shinistart';ib2.dataset.tip='Start initiative';ib2.dataset.sub='Everyone rolls from their sheet; the order shows at the top';ib2.onclick=iniStart;bar.append(ib2)}
+  if(iniOwner()&&!roomCtx&&!iniOf().on){const ib2=el('button','btn sm shinibtn','Initiative');ib2.id='shinistart';ib2.dataset.tip='Start initiative';ib2.dataset.sub='Everyone rolls from their sheet; the order shows at the top';ib2.onclick=iniStart;bar.append(ib2)}
   box.append(bar);
   const tabs=el('div','shtabs');tabs.setAttribute('role','tablist');
   const TABS=[['act','Actions'],['spl','Spells'],['inv','Inventory'],['chk','Checks'],['dice','Dice']].filter(t=>t[0]!=='spl'||ps&&ps.sp.list.length);if(!TABS.some(t=>t[0]===sh.tab))sh.tab='act';
@@ -4355,54 +4365,94 @@ function shDice(body,c,s){const g=el('div','shdice');
 $('sheet').addEventListener('keydown',e=>{if(e.key==='Escape'){shClose();e.stopPropagation()}});
 window.__sheet={ddbPlay,diceParse,diceRoll,rolls:()=>rolls.map(r=>({...r})),open:shOpen};
 // ================= initiative =================
-// The DM (or anyone playing alone) starts initiative; everyone's "Initiative" rolls from their sheet after that land in the
-// order on the DM's page, and the DM can roll for every other token on the map in one click. The DM's page owns the order
-// and sends it in its presence (ini), so players see the same strip at the top and whose turn it is (a ring on the map).
-// Tokens the DM has hidden stay off the players' copy.
-let ini={on:false,n:0,at:0,list:[],turn:-1,rd:1},iniView=null;
+// The DM (or anyone playing alone) starts initiative; players can't roll it from their sheet until then (the sheet shows the
+// Init modifier as plain text). Each player rolls once per combat unless the DM allows a reroll. The DM rolls for the other
+// tokens through a picker (nothing ticked, the selected token pre-ticked, hidden ones marked) and can add more mid-combat.
+// Initiative is per room (map id, lib.cur on the DM's screen), so a split party can run separate fights. The DM's page owns
+// every room's order and sends them in its presence (ini:{r:{<room>:…}}); each player reads the one for their room. Tokens the
+// DM has hidden stay off the players' copy.
+const inis=new Map();let iniN=0,iniView=null,iniShown=null;
+const iniBlank=()=>({on:false,n:0,at:0,list:[],turn:-1,rd:1,rr:[]});
+// the order for a room (the room on screen when none is given)
+function iniOf(rm){rm=rm||lib.cur;let I=inis.get(rm);if(!I){I=iniBlank();inis.set(rm,I)}return I}
 const iniOwner=()=>mp.role!=='player';
-const iniSort=()=>{const cur=ini.list[ini.turn];ini.list.sort((a,b)=>b.v-a.v||(b.dx||0)-(a.dx||0)||a.nm.localeCompare(b.nm));if(cur)ini.turn=ini.list.indexOf(cur)};
-function iniChanged(){iniSort();if(mp.role==='dm')mp.pres.ini=iniPres();iniRender();shRender()}
-function iniStart(){ini={on:true,n:ini.n+1,at:netNow(),list:[],turn:-1,rd:1};rollPost({w:mp.role==='dm'?'DM':'Initiative',l:'Roll for initiative!',e:'',d:[],t:null,a:'',nat:0,s:null});iniChanged()}
-function iniEnd(){ini.on=false;ini.list=[];ini.turn=-1;iniChanged()}
-// an Initiative roll from anyone's sheet (mine or a peer's) joins the order, replacing that token's earlier roll
-function iniTake(r){if(!iniOwner()||!ini.on||r.l!=='Initiative'||r.t===null||r.priv&&!r.me)return;if(r.ts&&r.ts<ini.at-3000)return;
-  const tk=Number.isInteger(r.s)?st.tokens.find(t=>t.s===r.s):null,c=Number.isInteger(r.s)?charFor(r.s):null;
-  const e={id:tk&&tk.id||'',s:Number.isInteger(r.s)?r.s:null,nm:String(r.w||'Someone').slice(0,24),v:r.t,dx:c?abMod(c.ab[1]):0,hd:tk&&tk.hd?1:0};
-  const i=ini.list.findIndex(q=>e.s!==null?q.s===e.s:q.nm===e.nm);if(i>=0)ini.list[i]={...ini.list[i],v:e.v};else if(ini.list.length<30)ini.list.push(e);iniChanged()}
-// everyone on the map who hasn't rolled: d20 + DEX (from their character, if they have one)
-function iniRest(){const named=new Map();
-  for(const t of st.tokens){if(ini.list.length>=30)break;if(ini.list.some(q=>q.id&&q.id===t.id||!q.npc&&q.s===t.s))continue;   // a character's own roll covers its token
-    if(mp.role==='dm'&&mp.sess&&mp.sess.live&&mp.sess.assign[t.s])continue;   // players roll their own
-    const c=charFor(t.s),dx=c?abMod(c.ab[1]):0,base=c?c.name:tokLabel(t.s),k=(named.get(base)||0)+1;named.set(base,k);
-    const same=st.tokens.filter(q=>(charFor(q.s)?charFor(q.s).name:tokLabel(q.s))===base).length;
-    ini.list.push({id:t.id||'',s:t.s,nm:(same>1?base+' '+k:base).slice(0,24),v:rnd(20)+dx,dx,hd:t.hd?1:0,npc:1})}
-  iniChanged()}
-function iniStep(d){const n=ini.list.length;if(!n)return;if(ini.turn<0){ini.turn=0;ini.rd=1}else{let t=ini.turn+d;if(t>=n){t=0;ini.rd++}if(t<0){t=n-1;ini.rd=Math.max(1,ini.rd-1)}ini.turn=t}iniChanged()}
-// what players get: the visible entries and whose turn it is (-1 when it's a hidden monster's)
-function iniPres(){if(!ini.on)return null;const vis=ini.list.filter(e=>!e.hd),cur=ini.list[ini.turn];
-  return{n:ini.n,rd:ini.rd,c:cur&&!cur.hd?vis.indexOf(cur):-1,l:vis.slice(0,30).map(e=>[e.id,e.s===null?-1:e.s,e.nm,e.v])}}
-function iniPeer(p){let v=null;
+const iniSort=I=>{const cur=I.list[I.turn];I.list.sort((a,b)=>b.v-a.v||(b.dx||0)-(a.dx||0)||a.nm.localeCompare(b.nm));if(cur)I.turn=I.list.indexOf(cur)};
+function iniChanged(){inis.forEach(iniSort);if(mp.role==='dm')mp.pres.ini=iniPres();iniRender();shRender()}
+function iniStart(){if(roomCtx)return;const I=iniOf();Object.assign(I,{on:true,n:++iniN,at:netNow(),list:[],turn:-1,rd:1,rr:[]});iniPick=null;
+  rollPost({w:mp.role==='dm'?'DM':'Initiative',l:'Roll for initiative!',e:'',d:[],t:null,a:'',nat:0,s:null});iniChanged()}
+function iniEnd(){const I=iniOf();Object.assign(I,{on:false,list:[],turn:-1,rr:[]});iniPick=null;iniChanged()}
+// an Initiative roll from anyone's sheet (mine or a peer's) joins the order of the room it was rolled in.
+// A player gets one roll per combat; another one only counts if the DM allowed a reroll (rr). My own rolls (the DM, or solo) always count.
+function iniTake(r){if(!iniOwner()||r.l!=='Initiative'||r.t===null||r.priv&&!r.me)return;
+  const rm=roomOk(r.rm)?r.rm:lib.cur,I=inis.get(rm);if(!I||!I.on)return;if(r.ts&&r.ts<I.at-3000)return;
+  const sk=Number.isInteger(r.s)?r.s:null;let tk=null;if(sk!==null)inRoom(rm,()=>{tk=st.tokens.find(t=>t.s===sk)||null});
+  const c=sk!==null?charFor(sk):null,e={id:tk&&tk.id||'',s:sk,nm:String(r.w||'Someone').slice(0,24),v:r.t,dx:c?abMod(c.ab[1]):0,hd:tk&&tk.hd?1:0};
+  const i=I.list.findIndex(q=>e.s!==null?q.s===e.s:q.nm===e.nm),again=sk!==null&&I.rr.includes(sk);
+  if(i>=0&&!r.me&&!again)return;   // already rolled this combat
+  if(again)I.rr=I.rr.filter(k=>k!==sk);
+  if(i>=0)I.list[i]={...I.list[i],v:e.v};else if(I.list.length<30)I.list.push(e);iniChanged()}
+// the DM lets a player roll again (once)
+function iniReroll(s){const I=iniOf();if(!I.on||!Number.isInteger(s))return;if(!I.rr.includes(s))I.rr.push(s);iniChanged()}
+// may this sheet roll initiative now? Only while initiative is on in its room, and for a player only once (or after a reroll is allowed)
+function iniCanRoll(s){const I=iniNow();if(!I||!I.on)return false;if(iniOwner())return true;const k=s==='me'?mySheet():s;
+  return !I.list.some(e=>e.s===k)||(I.rr||[]).includes(k)}
+// tokens the DM rolls for: everyone on the map on screen without a player who isn't in the order yet
+function iniCands(){const I=iniOf(),a=mp.role==='dm'&&mp.sess&&mp.sess.live?mp.sess.assign||{}:{};
+  return st.tokens.map((t,i)=>({t,i})).filter(({t})=>!a[t.s]&&!I.list.some(q=>q.id&&q.id===t.id||!q.npc&&q.s===t.s))}
+// roll d20 + DEX for the ticked tokens (token indexes on the map on screen); works mid-combat too
+function iniRollFor(idx){const I=iniOf();if(!I.on)return 0;const named=new Map();let n=0;
+  const base=t=>charFor(t.s)?charFor(t.s).name:tokLabel(t.s);
+  I.list.forEach(q=>{if(q.npc){const m=/^(.*?)(?: (\d+))?$/.exec(q.nm);if(m)named.set(m[1],Math.max(named.get(m[1])||0,+(m[2]||1)))}});
+  for(const i of idx){const t=st.tokens[i];if(!t||I.list.length>=30)continue;if(!t.id)t.id=tokId();if(I.list.some(q=>q.id===t.id))continue;
+    const c=charFor(t.s),dx=c?abMod(c.ab[1]):0,b=base(t),same=st.tokens.filter(q=>base(q)===b).length,k=(named.get(b)||0)+1;named.set(b,k);
+    I.list.push({id:t.id,s:t.s,nm:(same>1?b+' '+k:b).slice(0,24),v:rnd(20)+dx,dx,hd:t.hd?1:0,npc:1});n++}
+  if(n)save();iniChanged();return n}
+// the picker: null (closed) or {tick:Set of token ids}
+let iniPick=null;
+function iniPickOpen(){const s=sel&&sel.type==='token'&&tool==='select'?st.tokens[sel.i]:null;iniPick={tick:new Set()};
+  for(const{t}of iniCands())if(t===s){if(!t.id)t.id=tokId();iniPick.tick.add(t.id)}iniRender()}
+function iniStep(d){const I=iniOf(),n=I.list.length;if(!n)return;if(I.turn<0){I.turn=0;I.rd=1}else{let t=I.turn+d;if(t>=n){t=0;I.rd++}if(t<0){t=n-1;I.rd=Math.max(1,I.rd-1)}I.turn=t}iniChanged()}
+// what players get: per room, the visible entries, whose turn it is (-1 when it's a hidden monster's) and who may reroll
+function iniPres1(I){const vis=I.list.filter(e=>!e.hd),cur=I.list[I.turn];
+  return{n:I.n,rd:I.rd,c:cur&&!cur.hd?vis.indexOf(cur):-1,l:vis.slice(0,30).map(e=>[e.id,e.s===null?-1:e.s,e.nm,e.v]),rr:I.rr.slice(0,12)}}
+function iniPres(){const r={};let k=0;for(const[id,I]of inis)if(I.on&&k++<6)r[id]=iniPres1(I);return k?{r,d:lib.cur}:null}
+function iniPeer(p){let v=null;const want=mp.myRoom||(p&&p.d);p=p&&typeof p==='object'&&p.r&&typeof p.r==='object'?p.r[want]:null;
   if(p&&typeof p==='object'&&Array.isArray(p.l)){const l=p.l.slice(0,30).filter(e=>Array.isArray(e)&&e.length===4&&fin(e[3])).map(e=>({id:typeof e[0]==='string'?e[0].slice(0,40):'',s:Number.isInteger(e[1])&&e[1]>=0?e[1]:null,nm:typeof e[2]==='string'?e[2].slice(0,24):'?',v:Math.round(+e[3])}));
-    v={n:fin(p.n)?+p.n:0,rd:fin(p.rd)?Math.max(1,Math.round(+p.rd)):1,turn:Number.isInteger(p.c)&&p.c<l.length?p.c:-1,list:l,on:true}}
+    v={n:fin(p.n)?+p.n:0,rd:fin(p.rd)?Math.max(1,Math.round(+p.rd)):1,turn:Number.isInteger(p.c)&&p.c<l.length?p.c:-1,list:l,on:true,rr:Array.isArray(p.rr)?p.rr.filter(Number.isInteger).slice(0,12):[]}}
   const was=JSON.stringify(iniView);iniView=v;if(JSON.stringify(v)!==was){iniRender();shRender()}}
-const iniNow=()=>iniOwner()?(ini.on?ini:null):iniView;
+const iniNow=()=>{if(!iniOwner())return iniView;const I=inis.get(lib.cur);return I&&I.on?I:null};
 // has this sheet's token rolled yet?
-const iniRolled=s=>{const I=iniNow();if(!I)return true;const k=s==='me'?mySheet():s;return I.list.some(e=>e.s===k)};
-function iniRender(){const box=$('initrk'),I=iniNow();if(!I){box.hidden=true;box.replaceChildren();return}box.hidden=false;box.replaceChildren();
+const iniRolled=s=>{const I=iniNow();if(!I)return true;const k=s==='me'?mySheet():s;return I.list.some(e=>e.s===k)&&!(I.rr||[]).includes(k)};
+function iniRender(){if(roomCtx)return;const box=$('initrk'),I=iniNow();iniShown=lib.cur;if(!I){box.hidden=true;box.replaceChildren();return}box.hidden=false;box.replaceChildren();
   const own=iniOwner(),hd=el('div','ihd');hd.append(el('b',null,'Initiative'),el('span','note',I.turn>=0?'Round '+I.rd:I.list.length?'Waiting to start':'Waiting for rolls'));
   if(own){const b=(t,tip,fn,id)=>{const x=el('button','btn sm',t);x.dataset.tip=tip;x.onclick=fn;if(id)x.id=id;hd.append(x);return x};
-    b('Roll for the rest','Every token without a player rolls d20 + DEX',iniRest,'inirest');
+    const ap=b(iniPick?'Close':'Add tokens…',iniPick?'Close the token list':'Pick which other tokens roll d20 + DEX',()=>{if(iniPick){iniPick=null;iniRender()}else iniPickOpen()},'iniadd');ap.setAttribute('aria-expanded',String(!!iniPick));
     if(I.list.length){b('◀','Back a turn',()=>iniStep(-1),'iniprev').setAttribute('aria-label','Previous turn');b(I.turn<0?'Start':'Next ▶',I.turn<0?'First turn: top of the order':'Next turn',()=>iniStep(1),'ininext')}
     b('End','End combat and clear the order',iniEnd,'iniend')}
-  box.append(hd);const row=el('ol','ilist');
-  if(!I.list.length)row.append(el('li','note',own?'Players roll from their sheet (Init). Use “Roll for the rest” for everyone else.':'Roll initiative from your sheet.'));
+  box.append(hd);
+  if(own&&iniPick){const cands=iniCands(),pk=el('div','inipick');pk.id='inipick';
+    cands.forEach(({t})=>{if(!t.id)t.id=tokId()});for(const id of[...iniPick.tick])if(!cands.some(c=>c.t.id===id))iniPick.tick.delete(id);
+    const tb=el('div','ipbar');const btn=(t,id,fn)=>{const x=el('button','btn sm',t);x.id=id;x.onclick=fn;tb.append(x);return x};
+    btn('Select all','inipall',()=>{cands.forEach(c=>iniPick.tick.add(c.t.id));iniRender()});btn('Clear','inipnone',()=>{iniPick.tick.clear();iniRender()});
+    const go=btn('Roll '+iniPick.tick.size,'iniproll',()=>{const ids=iniPick.tick;const idx=st.tokens.map((t,i)=>ids.has(t.id)?i:-1).filter(i=>i>=0);iniPick=null;iniRollFor(idx)});
+    go.classList.add('primary');go.disabled=!iniPick.tick.size;pk.append(tb);
+    const ul=el('ul','iplist');if(!cands.length)ul.append(el('li','note','Every other token is in the order.'));
+    const base=t=>charFor(t.s)?charFor(t.s).name:tokLabel(t.s),cnt=new Map();
+    cands.forEach(({t})=>{const b=base(t),k=(cnt.get(b)||0)+1;cnt.set(b,k);const same=cands.filter(c=>base(c.t)===b).length;
+      const li=el('li',t.hd?'hid':''),lb=el('label','check'),cb=el('input');cb.type='checkbox';cb.checked=iniPick.tick.has(t.id);cb.dataset.id=t.id;
+      cb.onchange=()=>{if(cb.checked)iniPick.tick.add(t.id);else iniPick.tick.delete(t.id);iniRender()};
+      lb.append(cb,' '+(same>1?b+' '+k:b));if(t.hd)lb.append(el('span','tag','hidden'));li.append(lb);ul.append(li)});
+    pk.append(ul);box.append(pk)}
+  const row=el('ol','ilist');
+  if(!I.list.length)row.append(el('li','note',own?'Players roll from their sheet (Init). Use “Add tokens…” for everyone else.':'Roll initiative from your sheet.'));
   I.list.forEach((e,i)=>{const li=el('li',i===I.turn?'cur':'');if(e.hd)li.classList.add('hid');
     if(own){const v=el('input');v.type='number';v.value=String(e.v);v.setAttribute('aria-label','Initiative for '+e.nm);v.onkeydown=ev=>ev.stopPropagation();
       v.onchange=()=>{const n=Math.round(+v.value);if(Number.isFinite(n)&&Math.abs(n)<100){e.v=n;iniChanged()}};li.append(v)}
     else li.append(el('b',null,String(e.v)));
     li.append(el('span','nm',e.nm+(e.hd?' (hidden)':'')));
-    if(own){const x=el('button','ib','×');x.setAttribute('aria-label','Take '+e.nm+' out');x.onclick=()=>{const cur=ini.list[ini.turn];ini.list.splice(i,1);ini.turn=cur?ini.list.indexOf(cur):-1;if(ini.turn<0&&cur)ini.turn=Math.min(i,ini.list.length-1);iniChanged()};li.append(x)}
+    if(own&&!e.npc&&e.s!==null&&mp.role==='dm'){const on=I.rr.includes(e.s),x=el('button','ib rr','↻');x.setAttribute('aria-label',(on?'Reroll allowed for ':'Let ')+e.nm+(on?'':' roll again'));
+      x.dataset.tip=on?'Reroll allowed':'Allow a reroll';x.dataset.sub=on?'Waiting for '+e.nm+' to roll again':e.nm+' can roll initiative once more';x.setAttribute('aria-pressed',String(on));x.onclick=()=>iniReroll(e.s);li.append(x)}
+    if(own){const x=el('button','ib','×');x.setAttribute('aria-label','Take '+e.nm+' out');x.onclick=()=>{const cur=I.list[I.turn];I.list.splice(i,1);I.turn=cur?I.list.indexOf(cur):-1;if(I.turn<0&&cur)I.turn=Math.min(i,I.list.length-1);iniChanged()};li.append(x)}
     row.append(li)});
   box.append(row);const cur=row.querySelector('.cur');if(cur)cur.scrollIntoView({block:'nearest',inline:'nearest'})}
 // a ring at the feet of whoever's turn it is
@@ -4410,7 +4460,7 @@ function iniDraw(){const I=iniNow();if(!I||I.turn<0)return;const e=I.list[I.turn
   const t=st.tokens.find(t=>e.id?t.id===e.id:e.s!==null&&t.s===e.s);if(!t||!tokSeen(fogView(),t))return;
   const q=(performance.now()%1400)/1400,r=(9+2*Math.sin(q*Math.PI*2))*Z*tsz(t.s)/32*1.4;
   ctx.save();ctx.strokeStyle='#f2c49f';ctx.lineWidth=2;ctx.globalAlpha=.9;ctx.beginPath();ctx.ellipse(t.x*Z,t.y*Z,r,r*.45,0,0,Math.PI*2);ctx.stroke();ctx.restore()}
-window.__ini={get:()=>JSON.parse(JSON.stringify({ini,iniView})),start:iniStart};
+window.__ini={get:()=>JSON.parse(JSON.stringify({ini:iniOf(),rooms:Object.fromEntries(inis),iniView})),start:iniStart,end:iniEnd,rollFor:iniRollFor,canRoll:iniCanRoll,selTok:i=>{setTool('select');sel={type:'token',i};syncUI()}};
 // ================= signs =================
 // A signpost is an object like any other ({k:'sign',x,y,v}) that also carries its message: txt (what the DM typed),
 // lang (a SCRIPTS id) and tr (1 = players may read the plain text under the script). v picks the board: 0 plank, 1 arrow right, 2 arrow left.
