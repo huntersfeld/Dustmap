@@ -83,7 +83,7 @@ await p.keyboard.press('Control+z');await p.waitForTimeout(200);st=(await S()).s
 if(st.tokens.filter(t=>pl.tk.includes(t.id)).some(t=>t.hd!==1))fail('undo should hide them again');
 
 // the cave dungeon: the plates are triggers themselves, and the Vault zone brings up the hidden Vault Warden
-await p.click('#more');await p.click('#cave');await p.waitForTimeout(2500);st=(await S()).st;
+await p.click('#libbtn');await p.click('#libcave');await p.waitForTimeout(2500);st=(await S()).st;
 if(st.objects.some(o=>o.k==='zone'&&/plate/i.test(o.nm)))fail('the cave plates should not need zones on top any more');
 const flame=st.objects.find(o=>o.id==='cave-p1');if(!flame||flame.k!=='plate'||flame.v!==1)fail('the flame plate should be a plate: '+JSON.stringify(flame));
 const warden=st.tokens.find(t=>t.id==='cave-warden'),vault=st.objects.find(o=>o.id==='cave-vault');

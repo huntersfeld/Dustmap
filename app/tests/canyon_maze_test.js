@@ -8,7 +8,7 @@ const fail=m=>{throw new Error(m)};
 try{const ctx=await b.newContext({viewport:{width:1600,height:1060}});const p=await ctx.newPage();
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto(PAGE);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(1500);
-await p.click('#more');await p.uncheck('#anim');await p.click('#canyon');await p.waitForTimeout(2500);await p.keyboard.press('0');await p.waitForTimeout(300);
+await p.click('#more');await p.uncheck('#anim');await p.click('#more');await p.click('#libbtn');await p.click('#libcanyon');await p.waitForTimeout(2500);await p.keyboard.press('0');await p.waitForTimeout(300);
 const S=()=>p.evaluate(()=>window.__dustmap());
 const lib=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('dustmap-library')));
 const NAME='Hunter’s canyon maze';

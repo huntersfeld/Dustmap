@@ -35,7 +35,7 @@ try{
   const same=async(dm,p1)=>until(async()=>{const a=await tok(dm),c=await tok(p1);return a&&c&&a.x===c.x&&a.y===c.y},'the DM’s page takes the move');
 
   const dm=await open('u_dm',{owner:true,admin:true});
-  await dm.click('#more');await dm.uncheck('#anim');await dm.click('#cave');await dm.waitForTimeout(2500);
+  await dm.click('#more');await dm.uncheck('#anim');await dm.click('#more');await dm.click('#libbtn');await dm.click('#libcave');await dm.waitForTimeout(2500);
   const p1=await open('u_p1');
   await dm.click('#mpbtn');await dm.click('#mpbody button:has-text("Start session")');
   await until(async()=>(await S(dm)).role==='dm','DM role');

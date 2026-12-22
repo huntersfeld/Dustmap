@@ -487,11 +487,6 @@ a.btn{text-decoration:none;color:var(--fg)}
         <label class="mrow dmonly" for="mbase"><span>Ground</span><select id="mbase" aria-label="Ground texture under the whole map"></select></label>
         <label class="mrow dmonly" for="rag"><span>Edges</span><input type="range" id="rag" min="0" max="9" step="1" value="5" aria-label="Edge roughness"></label>
         <button class="mi dmonly" id="reroll" role="menuitem">Reroll details</button>
-        <button class="mi dmonly" id="example" role="menuitem">Load example map</button>
-        <button class="mi dmonly" id="tour" role="menuitem">Open the tour map</button>
-        <button class="mi dmonly" id="cave" role="menuitem">Open the cave dungeon</button>
-        <button class="mi dmonly" id="canyon" role="menuitem">Open Hunter’s canyon maze</button>
-        <button class="mi dmonly" id="gorge" role="menuitem">Open Outlaw Gorge</button>
         <hr class="dmonly">
         <label class="mi check" for="grid"><input type="checkbox" id="grid" checked> Grid <kbd>G</kbd></label>
         <label class="mi check" for="anim"><input type="checkbox" id="anim" checked> Animate tokens</label>
@@ -2581,7 +2576,6 @@ function setMapSize(cols,rows,ox,oy,keepView){if(cols===st.cols&&rows===st.rows)
   st.tokens.forEach(t=>{t.x=Math.max(8,Math.min(nw-8,t.x));t.y=Math.max(30,Math.min(nh-2,t.y))});
   if(keepView){cam.x+=dx;cam.y+=dy;clampCam()}else fit();save();syncUI()}
 $('reroll').onclick=()=>{push();st.seed=Math.floor(Math.random()*100000);st.ops.forEach(o=>o.sid=Math.floor(Math.random()*1000));dirty=true;save()};
-$('example').onclick=()=>{push();const ex=example();Object.assign(st,{ops:ex.ops,objects:ex.objects,tokens:ex.tokens,seed:ex.seed,cols:ex.cols,rows:ex.rows,skip:[],base:0});applySize();fit();save();syncUI()};
 const clr=$('clear');
 clr.onclick=()=>{if(!armedClear){armedClear=true;clr.textContent='Click again to clear';clr.classList.add('armed');setTimeout(()=>{armedClear=false;clr.textContent='Clear map';clr.classList.remove('armed')},3000);return}
   push();st.ops=[];st.objects=[];sel=null;draft=[];dirty=objDirty=true;armedClear=false;clr.textContent='Clear map';clr.classList.remove('armed');save();syncUI();menuShow(false)};
@@ -2589,7 +2583,7 @@ clr.onclick=()=>{if(!armedClear){armedClear=true;clr.textContent='Click again to
 function menuShow(on){$('menu').hidden=!on;$('more').setAttribute('aria-expanded',on)}
 $('more').onclick=e=>{e.stopPropagation();menuShow($('menu').hidden)};
 document.addEventListener('pointerdown',e=>{if(!$('menu').hidden&&!e.target.closest('.menuwrap'))menuShow(false)});
-['reroll','example','snap'].forEach(id=>$(id).addEventListener('click',()=>menuShow(false)));
+['reroll','snap'].forEach(id=>$(id).addEventListener('click',()=>menuShow(false)));
 $('rag').oninput=e=>{st.rag=+e.target.value;dirty=true};$('rag').onchange=save;
 $('fog-hide').onclick=()=>{fogMode='hide';syncUI()};$('fog-reveal').onclick=()=>{fogMode='reveal';syncUI()};
 $('fog-brush').onclick=()=>{fogShape='brush';syncUI()};$('fog-box').onclick=()=>{fogShape='box';syncUI()};
@@ -6371,12 +6365,12 @@ function canyonMap(){return JSON.parse(JSON.stringify(CANYON))}
 const BUILTIN={'Dustmap tour':()=>tourMap(),'Rattlesnake Deep':()=>caveMap(),'Hunter’s canyon maze':()=>canyonMap(),'Outlaw Gorge':()=>gorgeMap()};
 function builtinAdd(name){const make=BUILTIN[name];if(!make)return null;const s=libClean(make());return s?libAdd(name,s,false):null}
 function caveOpen(){const s=libClean(caveMap());if(!s)return;const m=libAdd('Rattlesnake Deep',s,true);if(m)libHide()}
-$('inistart').onclick=()=>{menuShow(false);iniStart()};$('libtour').onclick=tourOpen;$('tour').onclick=()=>{menuShow(false);tourOpen()};
-$('libcave').onclick=caveOpen;$('cave').onclick=()=>{menuShow(false);caveOpen()};
+$('inistart').onclick=()=>{menuShow(false);iniStart()};$('libtour').onclick=tourOpen;
+$('libcave').onclick=caveOpen;
 function canyonOpen(){const s=libClean(canyonMap());if(!s)return;const m=libAdd('Hunter’s canyon maze',s,true);if(m)libHide()}
-$('libcanyon').onclick=canyonOpen;$('canyon').onclick=()=>{menuShow(false);canyonOpen()};
+$('libcanyon').onclick=canyonOpen;
 function gorgeOpen(){const s=libClean(gorgeMap());if(!s)return;const m=libAdd('Outlaw Gorge',s,true);if(m)libHide()}
-$('libgorge').onclick=gorgeOpen;$('gorge').onclick=()=>{menuShow(false);gorgeOpen()};
+$('libgorge').onclick=gorgeOpen;
 // read-only peek for the tests
 window.__burning=()=>[...burnNow].map(([t,b])=>({s:t.s,i:st.tokens.indexOf(t.ref||t),k:b.k}));
 window.__vents=()=>({shown:ventsShown,puffs:(o,t)=>vaporPuffs(o,0,t)});
