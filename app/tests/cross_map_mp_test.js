@@ -80,6 +80,20 @@ try{
   await clickMap(dm,56,56);await dm.keyboard.press('Enter');await dm.click('#ztest');await dm.click('#zdone');
   await until(async()=>(await S(p1)).st.objects.find(o=>o.id==='olamp').off,'the lamp goes out when the lever goes back up');
 
+  // the DM's trigger log has the lever (pulled and pushed back up), with what it did in the Cellar
+  let TL=await dm.evaluate(()=>window.__tlog.get());
+  if(TL.length!==2||TL[0].nm!=='Big lever'||TL[0].kind!=='pulled'||TL[1].kind!=='pushed up'||!TL[0].said.some(x=>/on “Cellar”/.test(x)))fail('the DM’s log has the lever: '+JSON.stringify(TL));
+  // Sam pulls a jammed lever at home: it does nothing, and the DM's log says so
+  const sam=(await S(p2)).st.tokens.find(t=>t.s===1),jc=Math.floor(sam.x/16),jr=Math.floor((sam.y-1)/16),JL=[(jc+1)*16+8,jr*16+8];
+  await dm.evaluate(([x,y])=>{window.__dustmap().st.objects.push({k:'lever',x,y,v:0,id:'jam',nm:'Rusty lever',rep:1,rv:0,tg:[],off:1});window.__rooms.addObj({k:'rock',x:300,y:170,v:0})},JL);
+  await until(async()=>(await S(p2)).st.objects.some(o=>o.id==='jam'),'Sam sees the rusty lever');
+  await clickMap(p2,...JL);
+  await until(async()=>(await dm.evaluate(()=>window.__tlog.get())).some(e=>e.kind==='jam'&&e.nm==='Rusty lever'&&/Sam/.test(e.by)),'the jammed pull is logged with who pulled it');
+  // players never get the log: no panel, no button, nothing in presence or the shared documents
+  for(const q of [p1,p2]){if(await q.isVisible('#tlogbtn')||await q.isVisible('#triglog'))fail('players don’t see the trigger log');
+    if((await q.evaluate(()=>window.__tlog.get())).some(e=>e.nm==='Big lever'||e.nm==='Rusty lever'))fail('a player page has log entries')}
+  const shared=JSON.stringify([...store.values()])+JSON.stringify([...pres.values()]);if(/pushed up|"said"|Rusty lever” is jammed|"kind":"jam"/.test(shared))fail('the log must not reach shared documents or presence');
+
   const pe=pages.flatMap(q=>q.errs);if(pe.length)fail('page errors: '+pe.join(' | '));
   console.log('PASS: cross-map triggers in a live session');
 }catch(e){console.log('FAIL',e.message);code=1}

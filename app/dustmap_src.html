@@ -396,6 +396,18 @@ body.mp-player .dmonly{display:none!important}
 @keyframes inipulse{50%{box-shadow:0 0 0 3px rgba(242,196,159,.35)}}
 @media (prefers-reduced-motion:reduce){.shstat.call{animation:none}}
 .rollfeed{position:absolute;left:calc(var(--gap) + 64px);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:6;width:min(270px,calc(100% - 2*var(--gap)));display:flex;flex-direction:column;gap:6px;max-height:calc(100% - 120px)}
+.tlogbtn{position:relative}
+.tlogbtn .tlogn{position:absolute;right:1px;top:1px;font:600 9.5px var(--ui);color:var(--accent);line-height:1}
+.triglog{background:rgba(29,27,34,.97);top:calc(max(10px,env(safe-area-inset-top,0px)) + 64px);right:var(--gapr,12px);width:min(340px,calc(100% - 2*var(--gap)));max-height:calc(100% - 220px);display:flex;flex-direction:column;gap:6px;padding:8px;z-index:8}
+.triglog[hidden]{display:none}
+.triglog .tlhd{display:flex;align-items:center;gap:6px}.triglog .tlhd b{font-family:var(--display);color:var(--accent);font-size:15px;margin-right:auto}
+.triglog .tllist{list-style:none;margin:0;padding:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px}
+.triglog .tl{background:var(--bg);border:1px solid var(--line);border-left:3px solid #b49cff;border-radius:8px;padding:5px 8px;font-size:12px;display:flex;flex-direction:column;gap:2px}
+.triglog .tl.quiet{border-left-color:var(--line)}.triglog .tl.undone{opacity:.6}
+.triglog .tltop{display:flex;gap:6px;color:var(--muted);font-size:11px}.triglog .tltop .mp{margin-left:auto}
+.triglog .what{font-weight:600}.triglog .by,.triglog .msg{color:var(--muted)}
+.triglog .tlact{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px}.triglog .tlact .btn{padding:2px 8px;font-size:11.5px}
+.triglog .cant{color:#e8a08f}
 .rollfeed.open{overflow-y:auto;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:var(--shadow)}
 .rlhead{align-self:flex-start;background:var(--glass);border:1px solid var(--line);border-radius:999px;color:var(--muted);font:500 12px var(--ui);padding:3px 10px;cursor:pointer;order:9}
 .rollfeed.open .rlhead{order:-1}
@@ -494,6 +506,7 @@ a.btn{text-decoration:none;color:var(--fg)}
 
   <div class="float topr">
     <button class="ib dmonly" id="undo" aria-label="Undo" data-tip="Undo" data-key="Ctrl Z"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
+    <button class="ib dmonly tlogbtn" id="tlogbtn" aria-label="Trigger log" aria-expanded="false" aria-controls="triglog" data-tip="Trigger log" data-sub="What your triggers, plates and levers did. Only you see it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span class="tlogn" id="tlogn"></span></button>
     <button class="ib dmonly" id="fogprev" aria-label="See what players see" aria-pressed="false" data-tip="See what players see" data-sub="Hidden ground turns dark, the way players see it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <span class="vsep dmonly"></span>
     <button class="mpbtn" id="mpbtn" hidden data-tip="Play together" data-sub="Run a live session: invite players, see who's here">Play together</button>
@@ -582,6 +595,7 @@ a.btn{text-decoration:none;color:var(--fg)}
   <div class="hint" id="hint" role="status"></div>
   <div class="float sheet" id="sheet" role="complementary" aria-label="Character sheet" hidden></div>
   <div class="rollfeed" id="rollfeed" aria-live="polite" hidden></div>
+  <div class="float triglog dmonly" id="triglog" role="region" aria-label="Trigger log" hidden></div>
   <div class="float initrk" id="initrk" role="region" aria-label="Initiative order" hidden></div>
   <div class="rollstage" id="rollstage" aria-hidden="true" hidden></div>
   <div class="float selbar" id="selbar" hidden></div>
@@ -5816,7 +5830,7 @@ function dynNow(o){dynExplode(o);for(let k=0;k<20;k++){const due=fuses.filter(f=
 function trigCross(o,down,depth,en){const by=new Map(),out=[];
   trigXl(o).forEach(e=>{const id=xlMapId(e);if(!id||id===lib.cur)return;if(!by.has(id))by.set(id,[]);by.get(id).push(e)});
   for(const[id,es]of by){const nm=roomName(id);es.forEach(e=>{e.mN=nm});
-    const said=inMap(id,()=>{const said=[],cnt={};let ch=false,k=0;const n=(w,c=1)=>{cnt[w]=(cnt[w]||0)+c};
+    const said=inMap(id,()=>{recTouch();const said=[],cnt={};let ch=false,k=0;const n=(w,c=1)=>{cnt[w]=(cnt[w]||0)+c};
       for(const e of es){
         if(typeof e.t==='string'){const i=st.tokens.findIndex(t=>t.id===e.t),t=st.tokens[i];if(!t||!down)continue;
           if(e.a==='k'){if(killable(t)){tokKill(i,klStyle(t),true);n('killed');ch=true}}
@@ -5848,15 +5862,22 @@ const zoneWait=[];   // zones waiting for the DM's Fire / Skip
 // the DM's page: where each player-dragged token has been during the drag (start first), so a zone it crosses goes off
 const zonePaths=new Map();
 function zonePathAdd(t,gp){let a=zonePaths.get(t.id);if(!a){a=[[t.x,t.y]];zonePaths.set(t.id,a)}a.push(gp);if(a.length>400)a.splice(1,a.length-400)}
-function zoneTrip(o,t){if(o.ask){zoneWait.push({id:o.id,who:tokName(t.s)||'A party token',rm:lib.cur});zoneAskShow();return}zoneFire(o)}
+function zoneTrip(o,t){if(o.ask){zoneWait.push({id:o.id,who:tokName(t.s)||'A party token',by:trigWho(t),rm:lib.cur});zoneAskShow();return}trigBy=trigWho(t);zoneFire(o)}
 // ---- death triggers ----
 const trigDie=o=>!!o&&o.on==='die';
 const zoneWatched=o=>Array.isArray(o.dk)?o.dk:[];
 // the DM's page (or a room it runs): token t was just killed; every armed trigger watching it goes off (or asks first)
 function zoneDeath(t){if(mp.role==='player'||!t||!t.id)return;
   st.objects.filter(o=>isTrig(o)&&!isLever(o)&&trigDie(o)&&zoneWatched(o).includes(t.id)&&!o.done&&!o.off&&!zoneWait.some(w=>w.id===o.id)).forEach(o=>{
-    if(o.ask){zoneWait.push({id:o.id,who:tokName(t.s)||'A character',die:1,rm:lib.cur});zoneAskShow()}else zoneFire(o,false,true)})}
-function zoneFire(o,test,np,depth){if(mp.role==='player'||!o||st.objects.indexOf(o)<0)return;if(!np)push();const said=[];depth=depth||0;
+    if(o.ask){zoneWait.push({id:o.id,who:tokName(t.s)||'A character',by:(tokName(t.s)||'A character')+' died',die:1,rm:lib.cur});zoneAskShow()}else{trigBy=(tokName(t.s)||'A character')+' died';zoneFire(o,false,true)}})}
+// every trigger that goes off is recorded for the DM's trigger log: what it changed on each map it touched (diffed from a
+// snapshot of each map taken as it's first touched), so the log can undo it later
+function zoneFire(o,test,np,depth){if(mp.role==='player'||!o||st.objects.indexOf(o)<0)return;
+  if(trigRec){recTouch();return zoneFire0(o,test,np,depth)}
+  const rec=trigRec={maps:new Map(),cant:new Set(),by:trigBy||'DM',said:null,msg:''};trigBy=null;const rm=lib.cur,id=o.id,nm=trigName(o),lv=isLever(o),down=!lv||!o.v;
+  try{recTouch();zoneFire0(o,test,np,depth)}finally{trigRec=null}
+  trigLogFire(rec,rm,id,nm,lv?(down?'pulled':'pushed up'):'fired',test)}
+function zoneFire0(o,test,np,depth){if(!np)push();const said=[];depth=depth||0;
   // a lever flips each pull: pulled down (v 1) it does everything; pushed back up it puts its lights out again, undoes its
   // door lock / unlock and turns its invisible walls back on (one-way things, like fuses and reveals, only happen going down)
   const lv=isLever(o),down=!lv||!o.v;if(lv)o.v=down?1:0;
@@ -5878,9 +5899,9 @@ function zoneFire(o,test,np,depth){if(mp.role==='player'||!o||st.objects.indexOf
   said.push(...far);
   if(dyn.length){dynLight(dyn);said.push(`lit ${dyn.length} fuse${dyn.length>1?'s':''}`)}
   const msg=String(o.msg||'').trim().slice(0,ZMSG_MAX);if(msg)bmEmit({f:2,x:Math.round(o.x),y:Math.round(o.y),m:msg});
-  zoneFlash.push({id:o.id,t0:performance.now()});
+  zoneFlash.push({id:o.id,t0:performance.now()});if(trigRec&&!depth){trigRec.said=said.slice();trigRec.msg=msg}
   portalSay(`“${trigName(o)}” ${lv?(down?'was pulled down':'was pushed back up'):'went off'}`+(said.length?': '+said.join(', '):'')+'.'+(msg?` Everyone sees: “${msg}”`:''));
-  if(doors.length&&dr==='go'){const id=doors[0].id,rm=lib.cur;setTimeout(()=>inRoom(rm,()=>{const j=st.objects.findIndex(q=>q.id===id);if(j>=0)portalGo(j)}),msg?900:150)}
+  if(doors.length&&dr==='go'){if(trigRec)trigRec.cant.add('sending the party through the door');const id=doors[0].id,rm=lib.cur;setTimeout(()=>inRoom(rm,()=>{const j=st.objects.findIndex(q=>q.id===id);if(j>=0)portalGo(j)}),msg?900:150)}
   syncUI()}
 // rv 2: clear the squares the DM marked (ra: [[c0,r0,c1,r1],...], inclusive) and nothing else
 const zoneAreas=o=>(Array.isArray(o.ra)?o.ra:[]).filter(a=>Array.isArray(a)&&a.length===4&&a.every(Number.isInteger));
@@ -5903,7 +5924,7 @@ function zoneAskShow(){const card=$('zoneask');const w=zoneWait[0];if(!w){card.h
   const away=mp.role==='dm'&&w.rm&&w.rm!==roomBase().id,m=away?roomGet(w.rm):roomBase().st,o=m&&m.objects.find(q=>q.id===w.id);
   if(!o){zoneWait.shift();return zoneAskShow()}
   $('zatext').textContent=(away?`In “${roomName(w.rm)}”: `:'')+(w.die?`${w.who} died, which sets off “${trigName(o)}”.`:(isLever(o)?`${w.who} wants to pull “${trigName(o)}”.`:`${w.who} stepped ${isPlate(o)?'on':'into'} “${trigName(o)}”.`))+(zoneWait.length>1?` (${zoneWait.length-1} more waiting)`:'');card.hidden=false}
-function zoneAnswer(go){const w=zoneWait.shift();if(w&&go)inRoom(w.rm,()=>{const o=st.objects.find(q=>q.id===w.id);if(o)zoneFire(o)});zoneAskShow()}
+function zoneAnswer(go){const w=zoneWait.shift();if(w)inRoom(w.rm,()=>{const o=st.objects.find(q=>q.id===w.id);if(!o)return;if(go){trigBy=w.by||w.who;zoneFire(o)}else trigLogNote('skip',o,w.by||w.who)});zoneAskShow()}
 // ---- the DM's editor ----
 let zoneEd=null,zoneLinking=false,zoneMarking=false,zoneWatching=false,zoneKilling=false,zoneMarkDrag=null;const zoneFlash=[];let zoneXlNames=new Map();
 const zoneKey=o=>JSON.stringify([o.nm,o.w,o.h,o.x,o.y,o.rv,o.ra,o.tg,o.tk,o.kt,o.xl,o.en,o.dr,o.msg,o.rep,o.ask,o.done,o.off,o.on,o.dk,(o.tk||[]).map(id=>{const t=st.tokens.find(q=>q.id===id);return t&&t.hd})]);
@@ -6079,6 +6100,80 @@ function trigLinkAt(p){const L=trigLink;if(!L||L.map===lib.cur)return;let e=null
   portalSay(un?`Unlinked ${what} on “${hereN}”.`:`Linked: “${L.nm}” ${e.a==='k'?'kills':'reaches'} ${what} on “${hereN}”.`)}
 {cv.addEventListener('pointerdown',e=>{if(!trigLink||trigLink.map===lib.cur||e.button!==0||mp.role==='player')return;e.stopImmediatePropagation();e.preventDefault();trigLinkAt(toMap(e))},true);
  window.addEventListener('keydown',e=>{if(trigLink&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();trigLinkCancel()}},true)}
+// ================= trigger log (DM only) =================
+// A history of triggers on the DM's page, like the roll history: time, map, trigger, who set it off (or DM) and what
+// changed, on every map it reached. Skipped "Ask me first" cards and pulls on jammed levers are logged too. Each entry has
+// Go to (opens that map at the trigger) and Undo (puts back what it changed on each map and re-arms it; what can't be
+// undone, like a blast, is named). It lives only on the DM's page (localStorage 'dustmap-triglog'), never in a shared
+// document or presence, so players never get it.
+const TLOG_KEY='dustmap-triglog',TLOG_MAX=60;let trigRec=null,trigBy=null,tlog=[],tlogOpen=false,tlogN=0;
+try{const a=JSON.parse(localStorage.getItem(TLOG_KEY)||'[]');if(Array.isArray(a))tlog=a.filter(e=>e&&typeof e==='object'&&fin(e.n)).slice(-TLOG_MAX);tlogN=Math.max(0,...tlog.map(e=>+e.n))}catch(e){}
+function tlogSave(){try{localStorage.setItem(TLOG_KEY,JSON.stringify(tlog))}catch(e){}}
+const trigWho=t=>{const n=tokName(t.s)||'A party token',a=mp.sess&&mp.sess.live&&mp.sess.assign[t.s];return a&&a!==mp.me?`${n} (${mpName(a)})`:n};
+// a light snapshot of the map in hand: the fields triggers change on objects that have ids, tokens with ids, the fog
+function trigSnap(){const o={},t={};st.objects.forEach(q=>{if(q.id)o[q.id]={k:q.k,off:q.off,lock:q.lock,done:q.done,v:isLever(q)?q.v:undefined}});
+  st.tokens.forEach(q=>{if(q.id)t[q.id]=JSON.stringify(q)});return{o,t,fog:st.fog,ops:st.ops.length}}
+function recTouch(){if(trigRec&&!trigRec.maps.has(lib.cur))trigRec.maps.set(lib.cur,trigSnap())}
+const TF=['off','lock','done','v'];
+// what changed on the map in hand since snapshot b, and what of it can't be undone
+function trigDiff(b,cant,id){const a=trigSnap(),c={objs:[],shows:[],kills:[],fog:[]};
+  for(const k in b.o){const x=b.o[k],y=a.o[k];
+    if(!y){cant.add(x.k==='dynamite'?'the dynamite blast':'what a blast destroyed');continue}
+    if(x.k==='dynamite'&&fuses.some(f=>f.o&&f.o.id===k&&f.rm===id))cant.add('the dynamite blast');
+    TF.forEach(f=>{if(x[f]!==y[f])c.objs.push([k,f,x[f]===undefined?null:x[f]])})}
+  if(a.ops>b.ops)cant.add('the dynamite blast');
+  for(const k in b.t){const x=JSON.parse(b.t[k]);if(!a.t[k]){c.kills.push(b.t[k]);continue}const y=JSON.parse(a.t[k]);if(!!x.hd!==!!y.hd)c.shows.push(k)}
+  const C=st.cols*st.rows;if(b.fog&&b.fog.length===C)for(let i=0;i<C;i++)if(b.fog[i]==='1'&&(!a.fog||a.fog[i]!=='1'))c.fog.push(i);
+  return c}
+function trigLogFire(rec,rm,id,nm,act,test){if(mp.role==='player')return;const ch=[];
+  for(const[m,b]of rec.maps)inMap(m,()=>{const c=trigDiff(b,rec.cant,m);if(c.objs.length||c.shows.length||c.kills.length||c.fog.length)ch.push({m,mN:roomName(m),...c})});
+  if(ch.some(c=>c.kills.length))rec.cant.add('the blood left where tokens died');
+  trigLogPush({kind:act,rm,id,nm,by:rec.by,said:(rec.said||[]).slice(0,12),msg:rec.msg||'',ch,cant:[...rec.cant],test:test?1:0})}
+// a skipped Ask me first card, or a pull on a jammed lever: nothing changed, so there's nothing to undo
+function trigLogNote(kind,o,by){if(mp.role==='player')return;trigLogPush({kind,rm:lib.cur,id:o.id,nm:trigName(o),by:by||'DM',said:[],msg:'',ch:[],cant:[]})}
+function trigLogPush(e){e.n=++tlogN;e.at=Date.now();e.mN=roomName(e.rm);tlog.push(e);if(tlog.length>TLOG_MAX)tlog.shift();tlogSave();tlogRender()}
+// Undo: put back each change on each map (re-hiding revealed squares and tokens, bringing killed tokens back), which re-arms it
+function trigUndo(n){const e=tlog.find(x=>x.n===n);if(!e||e.undone||!e.ch.length)return;
+  for(const c of e.ch){const id=lib.maps.some(m=>m.id===c.m)?c.m:(lib.maps.find(m=>m.name===c.mN)||{}).id;if(!id)continue;
+    inMap(id,()=>{if(!roomCtx)push();
+      c.objs.forEach(([k,f,v])=>{const q=st.objects.find(x=>x.id===k);if(!q)return;if(v===null)delete q[f];else q[f]=v});
+      c.shows.forEach(k=>{const t=st.tokens.find(x=>x.id===k);if(t&&!tokPlayed(t)){t.hd=1;delete t.rv;delete t.re}});
+      c.kills.forEach(j=>{const t=JSON.parse(j);if(!st.tokens.some(x=>x.id===t.id))st.tokens.push(t)});
+      if(c.fog.length){const C=st.cols*st.rows,f=(st.fog&&st.fog.length===C?st.fog:'0'.repeat(C)).split('');c.fog.forEach(i=>{if(i<C)f[i]='1'});st.fog=f.join('')}
+      objDirty=true;save()})}
+  e.undone=1;tlogSave();tlogRender();syncUI();
+  portalSay(`Undid “${e.nm}”${e.mN&&e.rm!==lib.cur?' on “'+e.mN+'”':''}.`+(e.cant.length?` Couldn’t undo ${e.cant.join(', ')}.`:''))}
+// Go to: open that map (a room tab, or from the library) with the trigger selected and in view
+function trigGoTo(n){const e=tlog.find(x=>x.n===n);if(!e)return;let id=lib.maps.some(m=>m.id===e.rm)?e.rm:(lib.maps.find(m=>m.name===e.mN)||{}).id;
+  if(!id)return portalSay('That map is gone.');
+  if(id!==lib.cur){if(!(mp.role==='dm'&&roomView(id))&&!libOpen(id,libGet(id)))return}
+  const j=st.objects.findIndex(q=>q.id===e.id);if(j<0)return portalSay(`“${e.nm}” isn’t on this map any more.`);
+  const o=st.objects[j];setTool('select');setObjSel([j]);cam.x=o.x-viewW/Z/2;cam.y=o.y-viewH/Z/2;clampCam();syncUI()}
+const tlogTime=t=>{const d=new Date(t);return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+const TL_ACT={fired:'went off',pulled:'was pulled down','pushed up':'was pushed back up',skip:'was skipped (Ask me first)',jam:'is jammed: the pull did nothing'};
+function tlogRender(){const btn=$('tlogbtn'),box=$('triglog');if(!btn)return;const own=mp.role!=='player';
+  $('tlogn').textContent=tlog.length?String(tlog.length):'';box.hidden=!own||!tlogOpen;btn.setAttribute('aria-expanded',String(tlogOpen&&own));if(box.hidden)return;
+  box.replaceChildren();const hd=el('div','tlhd');hd.append(el('b',null,'Trigger log'));
+  if(tlog.length){const c=el('button','btn ghost sm','Clear');c.id='tlogclear';c.onclick=()=>{tlog=[];tlogSave();tlogRender()};hd.append(c)}
+  const x=el('button','ib','×');x.setAttribute('aria-label','Close the trigger log');x.onclick=()=>{tlogOpen=false;tlogRender()};hd.append(x);box.append(hd);
+  if(!tlog.length){box.append(el('p','note','Nothing has gone off yet. Triggers, plates and levers show up here, with what they changed. Only you see this.'));return}
+  const ul=el('ul','tllist');
+  for(const e of tlog.slice().reverse()){const li=el('li','tl'+(e.undone?' undone':'')+(e.kind==='skip'||e.kind==='jam'?' quiet':''));li.dataset.n=e.n;
+    const top=el('div','tltop');top.append(el('span','tm',tlogTime(e.at)),el('span','mp',e.mN||'?'));li.append(top);
+    li.append(el('div','what','“'+e.nm+'” '+(TL_ACT[e.kind]||e.kind)+(e.test?' (Set it off now)':'')));
+    li.append(el('div','by','By '+e.by));
+    if(e.said.length)li.append(el('div','ch',e.said.join('; ')+'.'));else if(e.kind!=='skip'&&e.kind!=='jam')li.append(el('div','ch','Nothing changed.'));
+    if(e.msg)li.append(el('div','msg','“'+e.msg+'”'));
+    const row=el('div','tlact'),go=el('button','btn sm','Go to');go.className+=' tlgo';go.onclick=()=>trigGoTo(e.n);row.append(go);
+    if(e.ch.length){const u=el('button','btn sm tlundo',e.undone?'Undone':'Undo');u.disabled=!!e.undone;u.onclick=()=>trigUndo(e.n);row.append(u)}
+    else if(e.kind!=='skip'&&e.kind!=='jam')row.append(el('span','note','Nothing to undo'));
+    if(e.cant.length&&!e.undone)row.append(el('span','note cant','Can’t undo '+e.cant.join(', ')));
+    li.append(row);ul.append(li)}
+  box.append(ul)}
+$('tlogbtn').onclick=()=>{tlogOpen=!tlogOpen;tlogRender()};$('triglog').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){tlogOpen=false;tlogRender();$('tlogbtn').focus()}});
+$('triglog').addEventListener('pointerdown',e=>e.stopPropagation());
+tlogRender();
+window.__tlog={get:()=>JSON.parse(JSON.stringify(tlog)),undo:trigUndo,go:trigGoTo};
 // ================= invisible walls =================
 // An invisible wall (Objects → Doors & stairs) is a box of whole squares that players' tokens can't walk into, like a
 // locked door nobody can see. Only the DM sees it (a dashed red box with its name); it's never drawn into the map image,
@@ -6177,12 +6272,13 @@ function drawLamps(g,ts,fv){const list=st.objects.filter(o=>isLamp(o)&&!o.off&&!
   list.forEach((o,i)=>lampLit(g,o,still?1:.92+.08*Math.sin((ts||0)*.004+i*1.7)))}
 // players: clicking a lever, or a light they may switch, next to your own token asks the DM's page to use it
 function switchAsk(i){const o=st.objects[i];if(!o)return;const lv=isLever(o),what=lv?'lever':o.k==='campfire'?'campfire':o.k==='torch'?'torch':'lamp';
-  if(lv&&(o.off||o.done))return portalSay('The lever won’t budge.');
   const mine=st.tokens.filter(t=>mp.sess&&mp.sess.assign[t.s]===mp.me);if(!mine.some(t=>portalNear(t,o)))return portalSay(`Walk up to the ${what} first.`);
+  // a jammed lever doesn't move, but the pull still goes to the DM's page, so it shows in the DM's trigger log
+  if(lv&&(o.off||o.done)){mp.pres.go={id:o.id,n:++myGo};return portalSay('The lever won’t budge.')}
   mp.pres.go={id:o.id,n:++myGo};portalSay(lv?(o.v?'You push the lever back up…':'You pull the lever…'):o.off?`You light the ${what}.`:`You put the ${what} out.`)}
 // the DM's page (or a room it runs): token t's player used a lever or a light beside it
 function switchUse(id,t){const o=st.objects.find(q=>q.id===id);if(!switchable(o))return;
-  if(isLever(o)){if(o.off||o.done||zoneWait.some(w=>w.id===o.id))return;zoneTrip(o,t);return}
+  if(isLever(o)){if(o.off||o.done){trigLogNote('jam',o,trigWho(t));return}if(zoneWait.some(w=>w.id===o.id))return;zoneTrip(o,t);return}
   push();if(o.off)delete o.off;else o.off=1;objDirty=true;save();if(!roomCtx){selKey='';syncUI()}
   portalSay(`${tokName(t.s)||'A player'} ${o.off?'put out':'lit'} the ${o.k==='lamp'?'lamp':o.k}.`)}
 {cv.addEventListener('pointerdown',e=>{if(mp.role!=='player'||e.button!==0)return;const p=toMap(e),h=hit(p);if(h&&h.type==='token'&&mpMayMove(st.tokens[h.i],mp.me))return;
