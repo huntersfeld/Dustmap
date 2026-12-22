@@ -197,6 +197,13 @@ body.notray .hint{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .signedit .seg canvas{width:26px;height:auto;image-rendering:pixelated}
 .portedit .seg canvas{width:22px}
 .portedit #ptnote{margin:0}.portedit #ptnote:empty{display:none}
+.moveedit{left:50%;top:110px;transform:translateX(-50%);width:min(300px,calc(100% - 16px))}
+.moveedit .mvhead{margin:0}.moveedit #mvnote{margin:0}.moveedit #mvnote:empty{display:none}
+.moveedit .mvwho{display:flex;flex-direction:column;gap:2px;max-height:220px;overflow-y:auto}
+.moveedit .mvwho label{display:flex;align-items:center;gap:8px;padding:3px 4px;border-radius:6px;font-size:13px;cursor:pointer}
+.moveedit .mvwho label:hover{background:var(--raised)}.moveedit .mvwho .mvwhere{margin-left:auto;color:var(--muted);font-size:12px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roomtabs .rtmove{border:0;border-radius:8px;padding:5px 10px;background:transparent;color:var(--muted);cursor:pointer;font-size:13px;white-space:nowrap;border-left:1px solid var(--line)}
+.roomtabs .rtmove:hover{background:var(--raised);color:var(--fg)}
 .zoneedit #zname,.walledit #wname{flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:inherit}
 .zoneedit .zsize{gap:4px}.zoneedit .zsize .btn{min-width:28px;padding:0 6px}.zoneedit .zsize span[id]{min-width:16px;text-align:center}
 .zoneedit.linking>*:not(.zlinkrow){display:none}.zoneedit.marking>*:not(.zmarkrow){display:none}.zoneedit.watching>*:not(.zwatchrow){display:none}.zoneedit #zwatched{flex:1}.zoneedit #zwatch[aria-pressed="true"]{background:var(--rust);color:#fff}.zoneedit #zmarked{flex:1}.zoneedit #zmark[aria-pressed="true"]{background:var(--rust);color:#fff}
@@ -597,6 +604,14 @@ a.btn{text-decoration:none;color:var(--fg)}
     <div class="row"><button class="btn sm" id="ptgo">Send the party through</button><button class="btn primary sm" id="ptdone" style="margin-left:auto">Done</button></div>
   </div>
   <div class="float portmsg" id="portmsg" role="status" hidden></div>
+  <div class="float signedit moveedit" id="moveedit" hidden role="dialog" aria-label="Move to another map">
+    <p class="note mvhead">Who goes</p>
+    <div class="mvwho" id="mvwho" role="group" aria-label="Who goes"></div>
+    <div class="row"><label class="note" for="mvto">To</label><select id="mvto"></select></div>
+    <div class="row"><label class="note" for="mvat">Arrive</label><select id="mvat"></select></div>
+    <p class="note" id="mvnote"></p>
+    <div class="row"><button class="btn ghost sm" id="mvcancel">Cancel</button><button class="btn primary sm" id="mvgo" style="margin-left:auto">Move</button></div>
+  </div>
   <div class="float signedit zoneedit" id="zoneedit" hidden role="dialog" aria-label="Edit trigger zone">
     <div class="row"><label class="note" for="zname">Name</label><input id="zname" maxlength="40" autocomplete="off"></div>
     <div class="row zsize"><span class="note">Size</span>
@@ -2915,6 +2930,7 @@ function buildSelbar(){const bar=$('selbar');bar.replaceChildren();const add=(ic
   killSelbar(bar,add);
   hidSelbar(bar,add);
   tieSelbar(bar,add);
+  if(sel.type==='token'&&lib.maps.length>1){const i=sel.i;add('move','Move to another map','','Send it to another map, no door needed',()=>moveOpen(i))}
   if(sel.type==='obj'&&isPortal(sel.i)){const i=sel.i;add('go','Send the party through','','Everyone in the party goes to where it leads',()=>portalGo(i));add('portal','Edit door','Enter','Where it leads and where tokens arrive',()=>portalEdit(i));add('link','Link','','Click where it leads, here or on another map',()=>portalLinkStart(i))}
   zoneSelbar(bar,add);
   wallSelbar(bar,add);
@@ -2946,11 +2962,12 @@ function openQuick(cx,cy,p){const m=$('qmenu'),pl=mp.role==='player';m.replaceCh
       add('copy','Duplicate '+nm,()=>{pickIt();dupSel()});
       // objects with looks (a chest open or shut, a banner's colour...): one item per other look; new ones then take that look
       if(h.type==='obj'){const o=st.objects[h.i],L=LOOKS[o.k];if(L){const cur=lookOf(o);L.forEach((lk,j)=>{if(j!==cur)add('look',nm+': '+lk,()=>{push();o.v=(o.v||0)-cur+j;objLook[o.k]=j;objDirty=true;save()})})}}
-      if(h.type==='token'){hidQuick(add,h.i,nm);tieQuick(add,h.i,nm)}
+      if(h.type==='token'){hidQuick(add,h.i,nm);tieQuick(add,h.i,nm);if(lib.maps.length>1)add('move','Move '+nm+' to another map…',()=>moveOpen(h.i))}
       add('trash','Delete '+nm,()=>{pickIt();delSel()},'danger')}
     const ts=tokKind()>=0?tokKind():+lastTokKind.slice(4);
     if(TOKINFO[ts]){const cvs=tokSwatch(ts);add(cvs,'Place '+tokLabel(ts),()=>{push();const sn=v=>altDown?Math.round(v):Math.round(v/8)*8;st.tokens.push({s:ts,x:Math.max(8,Math.min(W-8,sn(p[0]))),y:Math.max(30,Math.min(H-1,sn(p[1]))),o:Math.floor(Math.random()*8),...placeFlags(ts)});save()})}
     hidAllQuick(add);
+    if(moveAny())add('move','Move players to another map…',()=>moveOpen());
     if(p[0]>=0&&p[1]>=0&&p[0]<W&&p[1]<H){if(fogAt(st.fog,p[0],p[1]))add('reveal','Reveal around here',()=>fogQuick(p,'0'));else add('hide','Hide around here',()=>fogQuick(p,'1'))}}
   m.hidden=false;const w=m.offsetWidth,hh=m.offsetHeight;m.style.left=Math.max(8,Math.min(innerWidth-w-8,cx))+'px';m.style.top=Math.max(8,Math.min(innerHeight-hh-8,cy))+'px'}
 cv.addEventListener('wheel',qClose,{passive:true});
@@ -3217,7 +3234,8 @@ function roomTabs(){if(roomCtx)return;const box=$('roomtabs'),ids=mp.role==='dm'
     b.append(n,c);b.dataset.tip=r.name;b.dataset.sub=r.who.length?r.who.join(', ')+(r.who.length>1?' are':' is')+' here':'Nobody is playing a token here';
     if(r.id!==lib.cur&&!r.who.length){const x=document.createElement('span');x.className='rtx';x.textContent='×';x.setAttribute('role','button');x.setAttribute('aria-label','Close '+r.name);
       x.title='Close this room (nobody plays a token in it). The map stays in your maps.';x.onclick=e=>{e.stopPropagation();roomClose(r.id)};b.append(x)}
-    b.onclick=()=>{if(r.id!==lib.cur){portalSay('');roomView(r.id)}};box.append(b)})}
+    b.onclick=()=>{if(r.id!==lib.cur){portalSay('');roomView(r.id)}};box.append(b)})
+  if(ids.length){const mv=document.createElement('button');mv.className='rtmove';mv.textContent='Move players…';mv.dataset.tip='Move players';mv.dataset.sub='Send anyone to another map, or bring them to this one';mv.onclick=()=>moveOpen();box.append(mv)}}
 // players: the room my token is in, else the lobby
 function roomMine(){const d=mp.roomsDoc,k=mySheet();if(!d||typeof d!=='object')return null;
   const w=d.where&&typeof d.where==='object'&&k!==null?d.where[k]:null;return roomOk(w)?w:roomOk(d.lobby)?d.lobby:null}
@@ -5361,6 +5379,7 @@ OBJ.push({k:'geyser',name:'Fire geyser',sub:'An iron grate that goes off when th
   {k:'keg',name:'Brimstone keg',sub:'Light it to blast a crater, like dynamite',g:'Hell'});
 ICON.portal='M6 21V4h12v17 M3 21h18 M14 12h.5';
 ICON.go='M5 12h12 M12 6l6 6-6 6';
+ICON.move='M3 4h7v16H3z M13 12h8 M18 9l3 3-3 3';
 ICON.link='M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1 M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1';
 const isPortalK=k=>PORTALS.some(p=>p.k===k);
 // ---- size: a door, stairs or hole can cover several squares ({w, h} in squares, 1 to PMAX; left out when 1×1) ----
@@ -5540,12 +5559,87 @@ function portalFollow(id){if(mp.role==='dm'&&(id===lib.cur||roomView(id))){porta
   const s=libGet(id);if(!s)return portalSay('That map could not be read.');portalLast=null;portalFade();libOpen(id,s);portalArrive();save();
   const sp=s.tokens.filter(portalParty).map(t=>[t.x,t.y]);portalLook(sp);portalSay(`Now on “${(libCur()||{}).name||''}”.`)}
 // take the last trip back: they return to where they stood before it
-function portalBack(){const L=portalLast;portalLast=null;if(!L||mp.role==='player')return;const sheets=new Set(L.sheets);
+function portalBack(){const L=portalLast;portalLast=null;if(!L||mp.role==='player')return;if(L.mv)return moveBack(L);const sheets=new Set(L.sheets);
   if(L.split){if(lib.cur!==L.from)return;const s=roomGet(L.to);if(s){s.tokens=s.tokens.filter(t=>!sheets.has(t.s));roomPut(L.to,s)}
     st.tokens=[...st.tokens.filter(t=>!sheets.has(t.s)),...L.before];save();syncUI();return portalSay('Back where they were.')}
   if(lib.cur!==L.to)return;const s=roomGet(L.from);if(!s)return portalSay('That map could not be read.');
   st.tokens=st.tokens.filter(t=>!sheets.has(t.s));save();
   s.tokens=[...s.tokens.filter(t=>!sheets.has(t.s)),...L.before];portalFade();libOpen(L.from,s);mp.walkLast.clear();save();portalSay('Back where they were.')}
+// ---- the DM moves tokens to another map, no door needed ----
+// Pick who goes (party tokens on every map with players on it, or the token you right-clicked) and which map they go to.
+// They arrive at the spot picked, else the map's landing spot, else beside the party already there, else its middle.
+// In a live session each moved player's screen follows their token; the DM's screen stays put (Follow offers the switch).
+let mvEd=null;   // {pre: token ids ticked when it opened}
+// the maps the DM can move tokens from: every room in a live session, else the map on screen
+const moveRooms=()=>mp.role==='dm'?roomIds():[lib.cur];
+const moveMap=id=>id===lib.cur?st:mp.rooms.get(id);
+function moveWho(pre){const out=[];for(const id of moveRooms()){const s=moveMap(id);if(!s)continue;mpIds(s);
+    s.tokens.forEach(t=>{if(portalParty(t)||pre.includes(t.id))out.push({id:t.id,s:t.s,room:id,played:roomPlayed(t)})})}
+  return out.sort((a,b)=>(b.played-a.played)||(a.room===lib.cur?0:1)-(b.room===lib.cur?0:1)||tokName(a.s).localeCompare(tokName(b.s)))}
+const moveAny=()=>mp.role!=='player'&&lib.maps.length>1&&moveWho([]).length>0;
+// i = a token on the map on screen to start with ticked (none = every player)
+function moveOpen(i){if(mp.role==='player'||roomCtx)return;if(lib.maps.length<2)return portalSay('Make another map first, then you can move tokens to it.');
+  portalClose();qClose();const t=i!=null?st.tokens[i]:null;if(t)mpIds(st);
+  const pre=t?[t.id]:moveWho([]).filter(w=>w.played).map(w=>w.id);mvEd={pre:pre.length?pre:moveWho([]).map(w=>w.id)};
+  const who=$('mvwho');who.replaceChildren();const rooms=new Set(moveWho(mvEd.pre).map(w=>w.room));
+  moveWho(mvEd.pre).forEach(w=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=w.id;c.dataset.room=w.room;c.dataset.s=w.s;c.checked=mvEd.pre.includes(w.id);c.onchange=moveSync;
+    const n=document.createElement('span');n.textContent=tokName(w.s)||'A token';l.append(c,n);
+    if(rooms.size>1||w.room!==lib.cur){const r=document.createElement('span');r.className='mvwhere';r.textContent=roomName(w.room);l.append(r)}who.append(l)});
+  const to=$('mvto');to.replaceChildren();const from=t?lib.cur:null;
+  lib.maps.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(m=>{const q=document.createElement('option');q.value=m.id;q.textContent=m.name+(m.id===lib.cur?' (on screen)':'');to.append(q)});
+  // start on a map they aren't on: the first other map for one token, or the DM's map if someone is elsewhere
+  const away=moveWho(mvEd.pre).some(w=>mvEd.pre.includes(w.id)&&w.room!==lib.cur);
+  to.value=!from&&away?lib.cur:(lib.maps.filter(m=>m.id!==lib.cur).sort((a,b)=>a.name.localeCompare(b.name))[0]||{}).id;
+  moveSyncAt();moveSync();$('moveedit').hidden=false;setTimeout(()=>$('mvto').focus(),0)}
+function moveClose(){if(!mvEd)return;mvEd=null;$('moveedit').hidden=true;if(document.activeElement&&$('moveedit').contains(document.activeElement))document.activeElement.blur()}
+const movePicked=()=>[...$('mvwho').querySelectorAll('input:checked')].map(c=>({id:c.value,room:c.dataset.room}));
+function moveSync(){if(!mvEd)return;const to=$('mvto').value,pk=movePicked(),there=pk.filter(w=>w.room===to).length,go=pk.length-there;
+  $('mvgo').disabled=!go||!to;$('mvgo').textContent=go>1?`Move ${go}`:'Move';
+  $('mvnote').textContent=!pk.length?'Tick who goes.':there?(there===pk.length?(pk.length>1?'They are':'That token is')+' already on that map.':`${there} already there will stay put.`):''}
+// the spots on the chosen map to arrive at: its landing spots and doors
+function moveSyncAt(){const at=$('mvat'),id=$('mvto').value,s=id?roomGet(id):null;at.replaceChildren();
+  const opt=(v,t)=>{const q=document.createElement('option');q.value=v;q.textContent=t;at.append(q)};
+  opt('','Automatic (landing spot, else by the party)');opt('mid','The middle of the map');
+  if(s){let n=0;(s.objects||[]).forEach(q=>{const[c,r]=cellOf(q.x,q.y);
+    if(q.k==='landing'){n++;if(q.id)opt(q.id,`Landing spot ${n} (square ${c+1}, ${r+1})`)}
+    else if(isPortalK(q.k)&&q.id)opt(q.id,`Beside the ${portalName(q).toLowerCase()} at square ${c+1}, ${r+1}`)})}
+  at.disabled=!s}
+function moveAnchor(s,at){const objs=s.objects||[];
+  if(at==='mid')return{x:s.cols*GRID/2,y:s.rows*GRID/2};
+  if(at){const q=objs.find(q=>q.id===at);if(q)return isPortalK(q.k)?{x:q.x,y:q.y,door:true,w:pw(q),h:ph(q)}:{x:q.x,y:q.y}}
+  const ld=objs.find(q=>q.k==='landing');if(ld)return{x:ld.x,y:ld.y};
+  const pt=s.tokens.filter(portalParty);if(pt.length)return{x:pt.reduce((a,t)=>a+t.x,0)/pt.length,y:pt.reduce((a,t)=>a+t.y,0)/pt.length};
+  return{x:s.cols*GRID/2,y:s.rows*GRID/2}}
+// picked = [{id, room}] (token id, map it's on now); to = map id; at = '' | 'mid' | a landing spot or door id there
+function moveGo(picked,to,at,quiet){if(mp.role==='player'||roomCtx)return false;const s=roomGet(to);const m=lib.maps.find(m=>m.id===to);if(!s||!m){portalSay('That map could not be read.');return false}
+  const go=picked.filter(w=>w.room!==to),ids=new Set(go.map(w=>w.id)),froms=[...new Set(go.map(w=>w.room))];if(!go.length)return false;
+  // they leave the maps they're on...
+  const movers=[],before=[];
+  for(const f of froms){const run=fn=>f===lib.cur?fn():inRoom(f,fn);run(()=>{const out=st.tokens.filter(t=>ids.has(t.id));if(!out.length)return;
+    before.push({room:f,toks:out.map(t=>({...t}))});movers.push(...out);st.tokens=st.tokens.filter(t=>!ids.has(t.id));save()})}
+  if(!movers.length)return false;
+  // ...and arrive on the next one, replacing any copy of the same character there (party tokens only: a bandit can have many twins)
+  const sheets=new Set(movers.filter(portalParty).map(t=>t.s)),dest=to===lib.cur?st:s,keep=dest.tokens.filter(t=>!sheets.has(t.s)||!portalParty(t)),
+    sp=portalSpots(dest,moveAnchor(dest,at),movers.length,keep),arrived=movers.map((t,k)=>({...t,x:sp[k][0],y:sp[k][1]}));
+  if(mp.role==='dm')arrived.forEach(t=>roomAhead.add(t.id));
+  const replaced=dest.tokens.filter(t=>!keep.includes(t));dest.tokens=[...keep,...arrived];
+  if(to===lib.cur){arrived.forEach(t=>fogWalk(t,[t.x,t.y],[t.x,t.y]));save();portalLook(sp)}
+  else{roomPut(to,s);if(mp.role==='dm')inRoom(to,()=>{if(arrived.map(t=>fogWalk(t,[t.x,t.y],[t.x,t.y])).some(Boolean))save();if(!quiet)bmEmit({f:2,x:Math.round(sp[0][0]),y:Math.round(sp[0][1]),m:`${movers.length>1?'The party':tokName(movers[0].s)||'A token'} arrived.`})})}
+  if(mp.role==='dm'){roomPrune();roomTabs();mpChanged()}
+  portalLast={mv:1,to,before,ids:[...ids],replaced,t:Date.now()};
+  const nm=movers.length===1?(tokName(movers[0].s)||'A token'):movers.length+' tokens';
+  if(!quiet)portalSay(`${nm} moved to “${m.name}”.`,true,to===lib.cur?null:to);syncUI();return true}
+// Take it back: the moved tokens go back to where they stood, and anyone they replaced comes back
+function moveBack(L){const ids=new Set(L.ids),s=roomGet(L.to);if(s){const dest=L.to===lib.cur?st:s;dest.tokens=[...dest.tokens.filter(t=>!ids.has(t.id)),...(L.replaced||[])];if(L.to===lib.cur)save();else roomPut(L.to,s)}
+  for(const b of L.before){const back=s2=>{s2.tokens=[...s2.tokens.filter(t=>!ids.has(t.id)),...b.toks]};
+    if(b.room===lib.cur){back(st);save()}else if(mp.role==='dm'&&mp.rooms.has(b.room))inRoom(b.room,()=>{back(st);save()});else{const s2=roomGet(b.room);if(s2){back(s2);roomPut(b.room,s2)}}}
+  if(mp.role==='dm'){roomTabs();mpChanged()}syncUI();portalSay('Back where they were.')}
+{$('mvto').onchange=()=>{moveSyncAt();moveSync()};
+ $('mvcancel').onclick=moveClose;
+ $('mvgo').onclick=()=>{if(!mvEd)return;const pk=movePicked(),to=$('mvto').value,at=$('mvat').value;moveClose();moveGo(pk,to,at)};
+ $('moveedit').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();moveClose()}});
+ $('moveedit').addEventListener('pointerdown',e=>e.stopPropagation());
+ cv.addEventListener('pointerdown',()=>{if(mvEd)moveClose()})}
 // centre the view on the arrival if it's off screen
 function portalLook(sp){if(roomCtx||!sp.length)return;const x=sp.reduce((a,q)=>a+q[0],0)/sp.length,y=sp.reduce((a,q)=>a+q[1],0)/sp.length;
   const vx=(x-cam.x)*Z,vy=(y-cam.y)*Z;if(vx<80||vy<80||vx>viewW-80||vy>viewH-80){cam.x=x-viewW/Z/2;cam.y=y-viewH/Z/2;clampCam()}}
