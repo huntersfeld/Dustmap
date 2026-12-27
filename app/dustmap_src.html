@@ -297,6 +297,8 @@ body.mp-player .dmonly{display:none!important}
 .mpp img{width:24px;height:24px;border-radius:50%;flex:none}
 .mpp .nm{flex:1 1 140px;min-width:0;display:flex;flex-direction:column;gap:1px}
 .mpp .nm b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mprmnote{margin:8px 0 0;padding:8px 10px;border-radius:8px;border:1px solid var(--line);font-size:13px;line-height:1.4}
+.mprmnote.bad{border-color:rgba(230,120,90,.6);background:rgba(230,120,90,.12)}
 .mpp .nm span{font-size:12px;color:var(--muted)}
 .mpp.away{opacity:.6}
 .mpp .btn{padding:5px 9px;font-size:12px}
@@ -3566,14 +3568,19 @@ function mpKicked(){if(mp.kicked)return;mp.kicked=true;mp.avail=false;mp.owner=m
   mpRoleChanged();$('mpmodal').hidden=false;mpKey='';mpUI();mpRender()}
 // DM: remove someone from the room. Their assignment goes, and so does a token their own pick put on the map (a token
 // the DM placed stays, unplayed). Firebase rules then keep them out until the DM lets them back in.
-async function mpRemove(id){const nm=mpName(id);mpSay('');
-  try{await mp.user.ban(id,true)}catch(e){mpSay('Only the room’s owner or DM can remove someone.');return}
+// If the database refuses the ban (its rules predate removing players), they still leave the session, and the DM is told
+// why they could come back. The result shows right under the people list (mp.rmNote), where the DM clicked.
+async function mpRemove(id){const nm=mpName(id);mpSay('');mp.rmNote=null;let banned=true;
+  try{await mp.user.ban(id,true)}catch(e){banned=false}
   const s=mp.sess;
   if(s&&s.live&&mp.role==='dm'){const a={...s.assign};let had=false;Object.keys(a).forEach(k=>{if(a[k]===id){delete a[k];had=true}});
     for(const rid of roomIds())inRoom(rid,()=>{const n=st.tokens.length;st.tokens=st.tokens.filter(t=>t.auto!==id);
       if(st.tokens.length!==n){if(sel!==null&&!roomCtx)sel=null;save()}});
     if(had){mp.sess={...s,assign:a};await mpWrite({...s,assign:a})}}
-  mpKey='';mpUI();mpSay(nm+' was removed from the room.')}
+  mp.rmNote=banned?{ok:true,t:nm+' was removed from the room.'}
+    :{ok:false,t:nm+' is out of the session, but this room’s database rules don’t support removing players yet, so they can rejoin with the room link. To keep removed players out, publish firebase/database.rules.json in the Firebase console (Realtime Database → Rules).'};
+  clearTimeout(mp.rmNoteT);if(banned)mp.rmNoteT=setTimeout(()=>{mp.rmNote=null;mpKey='';mpRender()},6000);
+  mpKey='';mpUI();mpRender()}
 // who am I in the session, and what changes when that changes
 function mpRoleChanged(){const was=mp.role,now=mpRole();
   if(now!==was){
@@ -3803,6 +3810,7 @@ function mpRender(){if($('mpmodal').hidden)return;const box=$('mpbody');box.repl
         mpArmed=null;mpRemove(id)},row);rb.classList.add('mprm');rb.title='Take them out of the session and keep them out of this room until you let them back in'}
     list.append(row)});
   // removed people, and the way back in (owner or DM)
+  if(mp.rmNote&&amDM){const n=para('','mprmnote'+(mp.rmNote.ok?'':' bad'));n.textContent=mp.rmNote.t;n.setAttribute('role','status')}
   const out=mpBanned();if(out.length&&(amDM||mp.owner)&&mp.fb&&!TESTPLAYER){para('Removed from this room','note');const ol=document.createElement('div');ol.className='mppeople';box.append(ol);
     out.forEach(id=>{const row=document.createElement('div');row.className='mpp away';const nm=document.createElement('div');nm.className='nm';const bn=document.createElement('b');bn.textContent=mpName(id);
       const sub=document.createElement('span');sub.textContent='Removed';nm.append(bn,sub);row.append(nm);

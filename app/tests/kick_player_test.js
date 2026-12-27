@@ -73,9 +73,20 @@ try{
   // the DM lets them back in; the link works again
   await openMp(dm);await dm.click('.mpunban');await until(async()=>(await rest('GET',`rooms/${room}/banned`)).body==='null','ban lifted');
   await bv.reload();await until(async()=>(await S(bv)).role==='player','BEaver2 back as a player after Let back in',15000);
+  // a database still on the rules from before removing players: the ban is refused, but they still leave the session
+  // and the DM is told, right under the list, why they could come back
+  {const R=JSON.parse(fs.readFileSync(path.resolve(__dirname,'..','..','firebase','database.rules.json'),'utf8')),r=R.rules.rooms.$room;
+    delete r.banned;r['.read']='auth != null';if((await rest('PUT','.settings/rules',R)).status!==200)fail('could not load the old rules');
+    await openMp(dm);const srow=dm.locator('.mpp',{hasText:'Sam'});await srow.locator('.mprm').click();await srow.locator('.mprm').click();
+    await until(async()=>(await dm.locator('.mprmnote.bad').count())===1,'the DM is told the rules are out of date');
+    if(!(await dm.textContent('.mprmnote.bad')).includes('database.rules.json'))fail('the note should say which rules to publish');
+    await until(async()=>!Object.values(JSON.parse(JSON.parse((await rest('GET',`rooms/${room}/d/live/session`)).body).j).assign).includes('u_sam'),'Sam leaves the session anyway');
+    if((await rest('GET',`rooms/${room}/banned/u_sam`)).body!=='null')fail('old rules should refuse the ban');
+    await dm.screenshot({path:path.join(OUT,'kick_old_rules.png')});
+    await rest('PUT','.settings/rules',JSON.parse(fs.readFileSync(path.resolve(__dirname,'..','..','firebase','database.rules.json'),'utf8')))}
   // last, since the SDK shows its own write locally before the server refuses it: nobody can remove the owner
   if(await tryWrite(dm,`rooms/${room}/banned/u_dm`,true)!=='denied')fail('the owner could be removed');
   for(const p of pages)if(p.errs.length)fail(p.uid+' page errors: '+p.errs.join('; '));
-  console.log('PASS: DM removes a player (confirm, lockout by rules, token freed, others unaffected), reload stays out, Let back in');
+  console.log('PASS: DM removes a player (confirm, lockout by rules, token freed, others unaffected), reload stays out, Let back in, out-of-date rules explained');
 }catch(e){console.error('FAIL:',e.message.split('\n')[0],(e.stack.match(/kick_player_test.js:(\d+)/g)||[]).join(' '));code=1}
 finally{await b.close();process.exit(code)}})();
