@@ -17,7 +17,7 @@ try{
   async function open(uid,name,hash=''){const ctx=await b.newContext({viewport:{width:1280,height:860}});
     await ctx.route(/cdn\.jsdelivr\.net\/npm\/firebase@[^/]+\/(.+)$/,r=>{const f=r.request().url().match(/firebase@[^/]+\/(.+)$/)[1];r.fulfill({path:path.join(SDK,f),contentType:'text/javascript'})});
     await ctx.addInitScript(`window.__starterExample=true;window.__fbTest={host:'${HOST}',port:${PORT},uid:'${uid}'};localStorage.setItem('dustmap-name','${name}')`);
-    const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.uid=uid;await p.goto(page+hash);await p.waitForTimeout(1500);pages.push(p);return p}
+    const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message+' @ '+(e.stack||'').split('\n').slice(1,4).join(' | ')));p.uid=uid;await p.goto(page+hash);await p.waitForTimeout(1500);pages.push(p);return p}
   const S=p=>p.evaluate(()=>window.__dustmap());
   const openMp=async p=>{if(await p.locator('#mpmodal').isHidden())await p.click('#mpbtn')};
   const pick=async(p,i)=>{await p.waitForTimeout(500);if(await p.locator('#mpmodal').isHidden())await p.click('#mpbtn');await p.locator('.mppick .tokbtn').nth(i).click();await p.click('#mpplay')};
@@ -32,19 +32,36 @@ try{
   // BEaver2 picks a look that isn't on the map, so the DM's page puts a token down for them
   await pick(bv,9);await until(async()=>(await S(dm)).st.tokens.some(t=>t.s===9&&t.auto==='u_bv'),'BEaver2 has a token on the map');
   await pick(sam,3);await until(async()=>(await sam.textContent('#hint')).includes('Wizard'),'Sam plays the Wizard');
-  const tk0=(await S(dm)).st.tokens,tokBefore=tk0.length,autoBefore=tk0.filter(t=>t.auto==='u_bv').length;
 
   // rules before anyone is removed: a player can't remove anyone, and nobody can remove the owner
   if(await tryWrite(sam,`rooms/${room}/banned/u_bv`,true)!=='denied')fail('a player removed someone');
   if(await tryWrite(dm,`rooms/${room}/banned/u_bv`,'yes')!=='denied')fail('banned entries must be true');
 
-  // the DM sees Remove next to the players, not next to themselves; one click arms it, the second removes
+  // Remove (no ban): one click arms it, the second takes BEaver2 out of the session and frees their token; they can rejoin
   await openMp(dm);const row=dm.locator('.mpp',{hasText:'BEaver2'});
-  if(await dm.locator('.mpp',{hasText:'(you)'}).locator('.mprm').count())fail('the DM can remove themselves');
+  if(await dm.locator('.mpp',{hasText:'(you)'}).locator('.mprm, .mpban').count())fail('the DM can remove themselves');
   await row.locator('.mprm').click();await until(async()=>(await row.locator('.mprm').textContent()).includes('Click again'),'remove asks to confirm');
-  if((await rest('GET',`rooms/${room}/banned`)).body!=='null')fail('one click already removed them');
+  const sessOf=async()=>JSON.parse(JSON.parse((await rest('GET',`rooms/${room}/d/live/session`)).body).j);
+  if(Object.values((await sessOf()).assign).indexOf('u_bv')<0)fail('one click already removed them');
   await dm.screenshot({path:path.join(OUT,'kick_confirm.png')});
   await row.locator('.mprm').click();
+  await until(async()=>(await S(bv)).role==='off','BEaver2 out of the session');
+  await until(async()=>bv.isVisible('#mprejoin'),'BEaver2 offered Rejoin');
+  await bv.screenshot({path:path.join(OUT,'kick_removed_player.png')});
+  if(Object.values((await sessOf()).assign).includes('u_bv'))fail('Remove left their token taken');
+  if((await rest('GET',`rooms/${room}/banned`)).body!=='null')fail('Remove should not ban');
+  await until(async()=>!(await S(dm)).st.tokens.some(t=>t.auto==='u_bv'),'the token their pick placed goes');
+  await until(async()=>(await dm.locator('.mpp',{hasText:'BEaver2'}).count())===0,'BEaver2 drops off the DM list');
+  await until(async()=>(await dm.locator('.mprmnote').textContent()).includes('rejoin'),'the DM is told they can rejoin');
+  await dm.screenshot({path:path.join(OUT,'kick_dm_removed.png')});
+  if((await S(sam)).role!=='player')fail('Sam was affected by Remove');
+  await bv.click('#mprejoin');await until(async()=>{try{return (await S(bv)).role==='player'}catch(e){return false}},'BEaver2 rejoins',15000);
+  await pick(bv,9);await until(async()=>(await S(dm)).st.tokens.some(t=>t.s===9&&t.auto==='u_bv'),'BEaver2 picks again after rejoining');
+  const tk0=(await S(dm)).st.tokens,tokBefore=tk0.length,autoBefore=tk0.filter(t=>t.auto==='u_bv').length;
+
+  // Ban: the same, and the rules keep them out of the room
+  await openMp(dm);await row.locator('.mpban').click();await until(async()=>(await row.locator('.mpban').textContent()).includes('Click again'),'ban asks to confirm');
+  await row.locator('.mpban').click();
 
   // BEaver2 is out: told why, back on their own maps, no longer reading or writing the room
   await until(async()=>(await S(bv)).role==='off','BEaver2 back to solo');
@@ -77,7 +94,7 @@ try{
   // and the DM is told, right under the list, why they could come back
   {const R=JSON.parse(fs.readFileSync(path.resolve(__dirname,'..','..','firebase','database.rules.json'),'utf8')),r=R.rules.rooms.$room;
     delete r.banned;r['.read']='auth != null';if((await rest('PUT','.settings/rules',R)).status!==200)fail('could not load the old rules');
-    await openMp(dm);const srow=dm.locator('.mpp',{hasText:'Sam'});await srow.locator('.mprm').click();await srow.locator('.mprm').click();
+    await openMp(dm);const srow=dm.locator('.mpp',{hasText:'Sam'});await srow.locator('.mpban').click();await srow.locator('.mpban').click();
     await until(async()=>(await dm.locator('.mprmnote.bad').count())===1,'the DM is told the rules are out of date');
     if(!(await dm.textContent('.mprmnote.bad')).includes('database.rules.json'))fail('the note should say which rules to publish');
     await until(async()=>!Object.values(JSON.parse(JSON.parse((await rest('GET',`rooms/${room}/d/live/session`)).body).j).assign).includes('u_sam'),'Sam leaves the session anyway');
