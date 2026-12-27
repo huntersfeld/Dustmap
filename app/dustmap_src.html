@@ -3448,7 +3448,8 @@ const roomSees=rm=>!roomOk(rm)||(mp.role==='dm'?rm===lib.cur:mp.role==='player'?
 const CHUNK=150000,fin=v=>Number.isFinite(+v)&&v!==null&&v!=='';
 function mpCleanSess(d){if(!d||typeof d!=='object')return null;const assign={};
   if(d.assign&&typeof d.assign==='object')for(const[k,v]of Object.entries(d.assign))if(/^\d+$/.test(k)&&typeof v==='string')assign[k]=v;
-  return{live:!!d.live,dm:typeof d.dm==='string'?d.dm:null,assign,pc:!!d.pc}}
+  const out={};if(d.out&&typeof d.out==='object')for(const[k,v]of Object.entries(d.out))if(Number.isFinite(+v))out[k]=+v;   // out: {uid: when the DM took them out}
+  return{live:!!d.live,dm:typeof d.dm==='string'?d.dm:null,assign,pc:!!d.pc,out}}
 // players' mouse cursors stay private unless the DM turns on Show players' cursors (live/session pc). Pings, pointing and measuring always show.
 const curShared=()=>mp.role==='dm'?!curHide:!!(mp.sess&&mp.sess.pc);
 const peerCurOk=by=>!!(mp.sess&&(mp.sess.pc||by===mp.sess.dm));
@@ -3514,7 +3515,8 @@ async function fbRuntime(cfg){
     peers=Object.freeze(list);peerL.forEach(f=>f({peers,joined:joinedP,left,updated:list.filter(p=>old.has(p.peer)&&old.get(p.peer)!==p)}))};
   R.child('presence').on('value',s=>{raw=[];s.forEach(ch=>{raw.push([ch.key,ch.val()||{}])});peersOut()},()=>{});
   R.child('banned').on('value',s=>{const v=s.val();banned=v&&typeof v==='object'?v:{};peersOut();banL.forEach(f=>f())},()=>{});   // the owner's and DM's list of who they removed
-  R.child('banned/'+me).on('value',s=>{if(!s.val()||kicked)return;kicked=true;clearTimeout(ptimer);P.onDisconnect().cancel().catch(()=>{});P.remove().catch(()=>{});kickL.forEach(f=>f())},()=>{});
+  const goAway=()=>{kicked=true;clearTimeout(ptimer);P.onDisconnect().cancel().catch(()=>{});P.remove().catch(()=>{})};   // stop being in the room's presence
+  let isBanned=false;R.child('banned/'+me).on('value',s=>{if(!s.val()||isBanned)return;isBanned=true;if(!kicked)goAway();kickL.forEach(f=>f())},()=>{});
   const roomNs={presence:async patch=>{for(const[k,v]of Object.entries(patch)){if(v===null)delete mine[k];else mine[k]=v}if(!ptimer)ptimer=setTimeout(flush,60)},
     onPeers:f=>{peerL.push(f);setTimeout(()=>f({peers,joined:peers,left:[],updated:[]}),0);return()=>{}},peers:()=>peers,emit:async()=>{},on:()=>()=>{},connected:()=>true};
   flush();
@@ -3526,7 +3528,7 @@ async function fbRuntime(cfg){
     profiles:async ids=>{const r={};(Array.isArray(ids)?ids:[ids]).forEach(i=>{const n=people[i]&&people[i].name;r[i]={id:i,name:typeof n==='string'?n:'',avatarUrl:'',color:'',email:null,isMe:i===me,guest:false}});return r},
     setName,onNames:f=>nameL.push(f),joined,link:()=>location.href.split('#')[0]+'#room='+room,
     // the DM (or owner) removes someone from the room, or lets them back in; the owner can't be removed
-    ownerId:()=>owner,banned:()=>Object.keys(banned).filter(k=>banned[k]),onBanned:f=>banL.push(f),onKicked:f=>{kickL.push(f);if(kicked)setTimeout(f,0)},
+    ownerId:()=>owner,banned:()=>Object.keys(banned).filter(k=>banned[k]),onBanned:f=>banL.push(f),onKicked:f=>{kickL.push(f);if(isBanned)setTimeout(f,0)},leave:()=>{if(!kicked)goAway()},
     ban:async(id,on)=>{try{await R.child('banned/'+id).set(on?true:null)}catch(e){throw err(e)}}};
   // group map library: a small index everyone lists, and the map text fetched only when someone opens it.
   // Ids are <uid>_<local map id>, so each person writes only their own; the room owner may also delete.
@@ -3551,7 +3553,9 @@ async function mpInit(){
   if(user)[mp.me,mp.owner,mp.edit]=await Promise.all([user.id().catch(()=>null),user.isOwner().catch(()=>false),user.canEdit().catch(()=>false)]);
   mp.avail=!!(db&&room&&mp.me);
   if(!mp.avail){mpUI();return}
-  db.doc('live/session').onSnapshot(sn=>{if(mp.kicked)return;mp.ready.sess=true;mp.sess=mpCleanSess(sn.exists?sn.data():null);mpRoleChanged();roomFollow();if(mp.role==='dm')mpChanged()},mpFail);   // assignments change which tokens show through fog
+  db.doc('live/session').onSnapshot(sn=>{if(mp.kicked)return;const was=mp.ready.sess;mp.ready.sess=true;mp.sess=mpCleanSess(sn.exists?sn.data():null);
+    // taken out by the DM: only a mark newer than the one there when this page joined counts, so reopening the link rejoins
+    const o=mp.sess&&mp.me?mp.sess.out[mp.me]:undefined;if(!was)mp.outSeen=o;else if(o!==undefined&&o!==mp.outSeen&&mp.role==='player'){mp.outSeen=o;mpKicked(false);return}mpRoleChanged();roomFollow();if(mp.role==='dm')mpChanged()},mpFail);   // assignments change which tokens show through fog
   db.doc('live/rooms').onSnapshot(sn=>{mp.roomsDoc=sn.exists?sn.data():null;roomFollow()},mpFail);   // players: which room's map to show
   db.doc('live/chars').onSnapshot(sn=>charsArrived(sn.exists?sn.data():null),()=>{});
   room.onPeers(mpPeers);
@@ -3559,27 +3563,33 @@ async function mpInit(){
   // player, a friend from last week), take it back. A DM who is connected keeps it; the owner can still hand it over later.
   if(mp.owner&&!TESTPLAYER){let tries=0;const reclaim=()=>{if(!mp.ready.sess&&++tries<8){setTimeout(reclaim,1500);return}const s=mp.sess;
     if(!mp.kicked&&s&&s.live&&s.dm!==mp.me&&!mp.peers.some(p=>p.by===s.dm&&!p.sameTab))mpWrite({...s,dm:mp.me})};setTimeout(reclaim,3000)}
-  if(mp.fb){user.onBanned(()=>{mpKey='';mpUI()});user.onKicked(mpKicked);user.onNames(()=>{mp.profiles={};mpProfKey='';mpUI();if(!$('libmodal').hidden&&!libRename)libRender()});if(user.joined&&!mpName0)$('mpbtn').click()}   // arrived by a room link: ask their name
+  if(mp.fb){user.onBanned(()=>{mpKey='';mpUI()});user.onKicked(()=>mpKicked(true));user.onNames(()=>{mp.profiles={};mpProfKey='';mpUI();if(!$('libmodal').hidden&&!libRename)libRender()});if(user.joined&&!mpName0)$('mpbtn').click()}   // arrived by a room link: ask their name
   mpUI()}
 function mpFail(e){if(mp.kicked)return;mp.err=e&&e.code==='revoked'?'Access to the shared map was withdrawn.':'The shared map can’t be reached right now.';mpUI()}
 
-// removed by the DM: back to this browser's own maps, with a note saying why, and the way to start a room of their own
-function mpKicked(){if(mp.kicked)return;mp.kicked=true;mp.avail=false;mp.owner=mp.edit=false;mp.sess=null;mp.roomsDoc=null;mp.err='The DM removed you from this room.';
-  mpRoleChanged();$('mpmodal').hidden=false;mpKey='';mpUI();mpRender()}
-// DM: remove someone from the room. Their assignment goes, and so does a token their own pick put on the map (a token
-// the DM placed stays, unplayed). Firebase rules then keep them out until the DM lets them back in.
-// If the database refuses the ban (its rules predate removing players), they still leave the session, and the DM is told
-// why they could come back. The result shows right under the people list (mp.rmNote), where the DM clicked.
-async function mpRemove(id){const nm=mpName(id);mpSay('');mp.rmNote=null;let banned=true;
-  try{await mp.user.ban(id,true)}catch(e){banned=false}
+// taken out by the DM: back to this browser's own maps, with a note saying why. Removed (not banned): Rejoin reloads the
+// room, where they pick a token again. Banned: the rules keep them out, so the way on is a room of their own.
+function mpKicked(ban){if(mp.kicked==='ban'||mp.kicked&&!ban)return;mp.kicked=ban?'ban':'out';mp.avail=false;mp.owner=mp.edit=false;mp.sess=null;mp.roomsDoc=null;
+  mp.err=ban?'The DM removed you from this room.':'The DM took you out of the session. Rejoin to pick a token again.';
+  mpRoleChanged();if(!ban&&mp.user&&mp.user.leave)mp.user.leave();   // after the role change: leaving updates presence at once
+  $('mpmodal').hidden=false;mpKey='';mpUI();mpRender()}
+// DM: take someone out of the session. Their assignment goes (the token is free to pick again), so does a token their own
+// pick put on the map (a token the DM placed stays, unplayed), and their page leaves the session (live/session out[uid]).
+// They can come straight back with the room link and pick again. ban: also keep them out of the room (Firebase rules,
+// banned/<uid>) until the DM lets them back in; if the database refuses that (rules predate it), the DM is told why.
+// The result shows right under the people list (mp.rmNote), where the DM clicked.
+async function mpRemove(id,ban){const nm=mpName(id);mpSay('');mp.rmNote=null;let banned=false;
+  if(ban)try{await mp.user.ban(id,true);banned=true}catch(e){}
   const s=mp.sess;
-  if(s&&s.live&&mp.role==='dm'){const a={...s.assign};let had=false;Object.keys(a).forEach(k=>{if(a[k]===id){delete a[k];had=true}});
+  if(s&&s.live&&mp.role==='dm'){const a={...s.assign};Object.keys(a).forEach(k=>{if(a[k]===id)delete a[k]});
+    const now=netNow(),out={};for(const[k,v]of Object.entries(s.out||{}))if(now-v<864e5)out[k]=v;out[id]=now;   // marks older than a day are dropped
     for(const rid of roomIds())inRoom(rid,()=>{const n=st.tokens.length;st.tokens=st.tokens.filter(t=>t.auto!==id);
       if(st.tokens.length!==n){if(sel!==null&&!roomCtx)sel=null;save()}});
-    if(had){mp.sess={...s,assign:a};await mpWrite({...s,assign:a})}}
-  mp.rmNote=banned?{ok:true,t:nm+' was removed from the room.'}
-    :{ok:false,t:nm+' is out of the session, but this room’s database rules don’t support removing players yet, so they can rejoin with the room link. To keep removed players out, publish firebase/database.rules.json in the Firebase console (Realtime Database → Rules).'};
-  clearTimeout(mp.rmNoteT);if(banned)mp.rmNoteT=setTimeout(()=>{mp.rmNote=null;mpKey='';mpRender()},6000);
+    const d={...s,assign:a,out};mp.sess=d;await mpWrite(d)}
+  mp.rmNote=!ban?{ok:true,t:nm+' is out of the session and their token is free. They can rejoin with the room link and pick again.'}
+    :banned?{ok:true,t:nm+' was banned from the room.'}
+    :{ok:false,t:nm+' is out of the session, but this room’s database rules don’t support banning yet, so they can rejoin with the room link. To keep banned players out, publish firebase/database.rules.json in the Firebase console (Realtime Database → Rules).'};
+  clearTimeout(mp.rmNoteT);if(mp.rmNote.ok)mp.rmNoteT=setTimeout(()=>{mp.rmNote=null;mpKey='';mpRender()},6000);
   mpKey='';mpUI();mpRender()}
 // who am I in the session, and what changes when that changes
 function mpRoleChanged(){const was=mp.role,now=mpRole();
@@ -3777,6 +3787,7 @@ function mpRender(){if($('mpmodal').hidden)return;const box=$('mpbody');box.repl
     const inp=document.createElement('input');inp.id='mpname';inp.maxLength=40;inp.placeholder='How the table sees you';inp.value=mpName0;inp.autocomplete='nickname';
     inp.style.cssText='flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit';
     inp.onchange=()=>mp.user.setName(inp.value);inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()};row.append(inp);box.append(row)}
+  if(mp.kicked==='out'){para(mp.err);const a=document.createElement('div');a.className='mpacts';box.append(a);button('Rejoin','primary',()=>location.reload(),a).id='mprejoin';return}
   if(!mp.avail&&mp.fb){para(mp.err||'Connecting…');if(mp.kicked)mpNewRoom(box);return}
   if(!mp.avail){para('Live play works when this page is open on claude.ai and you’re signed in to an account it’s been shared with. Opened from a public link, it works as a map editor for just you.');para(invite,'note');return}
   if(mp.err)para(mp.err,'note');
@@ -3804,16 +3815,21 @@ function mpRender(){if($('mpmodal').hidden)return;const box=$('mpbody');box.repl
     const sub=document.createElement('span');sub.textContent=(id===s.dm?'DM':mine.length?'Playing '+mine.join(' & '):'Watching')+(here.has(id)?'':' · away');nm.append(bn,sub);row.append(nm);
     // the DM role goes to real people only: a test player closes with its tab and would leave the table without a DM
     if(mp.owner&&id!==s.dm&&id!==mp.me&&!isTest(id)){button('Make DM','',()=>mpWrite({...s,dm:id}),row).title=mp.fb?'':'They need Editor access to this page to change the map'}
-    // the DM can remove anyone but themselves and the room's owner; a second click confirms
-    if(amDM&&mp.fb&&!TESTPLAYER&&id!==mp.me&&id!==mp.user.ownerId()){const rb=button(mpArmed===id?'Click again to remove':'Remove','warn',()=>{
-        if(mpArmed!==id){mpArmed=id;clearTimeout(mpArmT);mpArmT=setTimeout(()=>{mpArmed=null;mpKey='';mpRender()},4000);mpKey='';mpRender();return}
-        mpArmed=null;mpRemove(id)},row);rb.classList.add('mprm');rb.title='Take them out of the session and keep them out of this room until you let them back in'}
+    // the DM can take anyone but themselves and the room's owner out of the session (Remove), or keep them out of the
+    // room as well (Ban, Firebase only); a second click confirms either
+    const ownerId=mp.user&&mp.user.ownerId?mp.user.ownerId():null;
+    if(amDM&&!TESTPLAYER&&id!==mp.me&&id!==ownerId){
+      const arm=(key,go)=>()=>{if(mpArmed!==key){mpArmed=key;clearTimeout(mpArmT);mpArmT=setTimeout(()=>{mpArmed=null;mpKey='';mpRender()},4000);mpKey='';mpRender();return}mpArmed=null;go()};
+      const rb=button(mpArmed===id?'Click again to remove':'Remove','warn',arm(id,()=>mpRemove(id,false)),row);rb.classList.add('mprm');
+      rb.title='Take them out of the session and free their token. They can rejoin with the room link and pick again.';
+      if(mp.fb){const bb=button(mpArmed==='ban:'+id?'Click again to ban':'Ban','sm',arm('ban:'+id,()=>mpRemove(id,true)),row);bb.classList.add('mpban');
+        bb.title='Remove them and keep them out of this room until you let them back in'}}
     list.append(row)});
   // removed people, and the way back in (owner or DM)
   if(mp.rmNote&&amDM){const n=para('','mprmnote'+(mp.rmNote.ok?'':' bad'));n.textContent=mp.rmNote.t;n.setAttribute('role','status')}
-  const out=mpBanned();if(out.length&&(amDM||mp.owner)&&mp.fb&&!TESTPLAYER){para('Removed from this room','note');const ol=document.createElement('div');ol.className='mppeople';box.append(ol);
+  const out=mpBanned();if(out.length&&(amDM||mp.owner)&&mp.fb&&!TESTPLAYER){para('Banned from this room','note');const ol=document.createElement('div');ol.className='mppeople';box.append(ol);
     out.forEach(id=>{const row=document.createElement('div');row.className='mpp away';const nm=document.createElement('div');nm.className='nm';const bn=document.createElement('b');bn.textContent=mpName(id);
-      const sub=document.createElement('span');sub.textContent='Removed';nm.append(bn,sub);row.append(nm);
+      const sub=document.createElement('span');sub.textContent='Banned';nm.append(bn,sub);row.append(nm);
       button('Let back in','',async()=>{try{await mp.user.ban(id,false);mpSay(mpName(id)+' can join again with the room link.')}catch(e){mpSay('Only the room’s owner or DM can do that.')}},row).classList.add('mpunban');ol.append(row)})}
   if(mp.fb){const a=document.createElement('div');a.className='mpacts';box.append(a);const link=mp.user.link();
     if(amDM&&!TESTPLAYER)button('Open a test player','',()=>{window.open(location.pathname+location.search+'#room='+link.split('#room=')[1],TPNAME);
